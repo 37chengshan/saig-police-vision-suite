@@ -1,0 +1,104 @@
+{
+  "generator": "Nano Banana 3 (Gemini Web)",
+  "items": [
+    {
+      "file": "s01.jpg",
+      "path": "public/scenes/s01.jpg",
+      "order_type": "01",
+      "kind": "客流密度",
+      "ai_generated": true,
+      "explicit_label": "AI生成 · 模拟示意",
+      "implicit_metadata": "JPEG COM AIGC=true",
+      "generator": "Nano Banana 3",
+      "no_real_surveillance": true
+    },
+    {
+      "file": "s02.jpg",
+      "path": "public/scenes/s02.jpg",
+      "order_type": "02",
+      "kind": "车辆驶入",
+      "ai_generated": true,
+      "explicit_label": "AI生成 · 模拟示意",
+      "implicit_metadata": "JPEG COM AIGC=true",
+      "generator": "Nano Banana 3",
+      "no_real_surveillance": true
+    },
+    {
+      "file": "s03.jpg",
+      "path": "public/scenes/s03.jpg",
+      "order_type": "03",
+      "kind": "倒地提示",
+      "ai_generated": true,
+      "explicit_label": "AI生成 · 模拟示意",
+      "implicit_metadata": "JPEG COM AIGC=true",
+      "generator": "Nano Banana 3",
+      "no_real_surveillance": true
+    },
+    {
+      "file": "s04.jpg",
+      "path": "public/scenes/s04.jpg",
+      "order_type": "04",
+      "kind": "肢体冲突",
+      "ai_generated": true,
+      "explicit_label": "AI生成 · 模拟示意",
+      "implicit_metadata": "JPEG COM AIGC=true",
+      "generator": "Nano Banana 3",
+      "no_real_surveillance": true
+    },
+    {
+      "file": "s05.jpg",
+      "path": "public/scenes/s05.jpg",
+      "order_type": "05",
+      "kind": "人员围聚",
+      "ai_generated": true,
+      "explicit_label": "AI生成 · 模拟示意",
+      "implicit_metadata": "JPEG COM AIGC=true",
+      "generator": "Nano Banana 3",
+      "no_real_surveillance": true
+    },
+    {
+      "file": "s06.jpg",
+      "path": "public/scenes/s06.jpg",
+      "order_type": "06",
+      "kind": "长条物品",
+      "ai_generated": true,
+      "explicit_label": "AI生成 · 模拟示意",
+      "implicit_metadata": "JPEG COM AIGC=true",
+      "generator": "Nano Banana 3",
+      "no_real_surveillance": true
+    },
+    {
+      "file": "s07.jpg",
+      "path": "public/scenes/s07.jpg",
+      "order_type": "07",
+      "kind": "外观候选",
+      "ai_generated": true,
+      "explicit_label": "AI生成 · 模拟示意",
+      "implicit_metadata": "JPEG COM AIGC=true",
+      "generator": "Nano Banana 3",
+      "no_real_surveillance": true
+    },
+    {
+      "file": "s08.jpg",
+      "path": "public/scenes/s08.jpg",
+      "order_type": "08",
+      "kind": "大件包裹",
+      "ai_generated": true,
+      "explicit_label": "AI生成 · 模拟示意",
+      "implicit_metadata": "JPEG COM AIGC=true",
+      "generator": "Nano Banana 3",
+      "no_real_surveillance": true
+    },
+    {
+      "file": "s09.jpg",
+      "path": "public/scenes/s09.jpg",
+      "order_type": "09",
+      "kind": "检索候选",
+      "ai_generated": true,
+      "explicit_label": "AI生成 · 模拟示意",
+      "implicit_metadata": "JPEG COM AIGC=true",
+      "generator": "Nano Banana 3",
+      "no_real_surveillance": true
+    }
+  ]
+}

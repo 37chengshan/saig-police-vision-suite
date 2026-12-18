@@ -1,0 +1,390 @@
+{
+  "chinese_clip": {
+    "mode": "chinese_clip",
+    "model_name": "Chinese-CLIP ViT-B/16 (FP16)",
+    "weight_mb": 359.55,
+    "gallery_size": 240,
+    "index_sec": 1.26,
+    "top1_hits": 11,
+    "top5_hits": 19,
+    "total_queries": 20,
+    "top5_rate": 0.95,
+    "avg_ms": 83.5,
+    "details": [
+      {
+        "query": "穿红衣服的行人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 363.8,
+        "top1_file": "s185_000000553364.jpg",
+        "top1_caption": "一个女人在雨中穿过马路。"
+      },
+      {
+        "query": "骑摩托车或电动车的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 132.3,
+        "top1_file": "s171_000000499731.jpg",
+        "top1_caption": "黑白照片上，一个男人站在摩托车旁边。"
+      },
+      {
+        "query": "骑自行车的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 4,
+        "ms": 103.3,
+        "top1_file": "s026_000000075052.jpg",
+        "top1_caption": "一个男人抱着一个婴儿站在自行车旁，他脚边有几只狗"
+      },
+      {
+        "query": "背双肩包的行人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 1,
+        "ms": 43.0,
+        "top1_file": "s140_000000389232.jpg",
+        "top1_caption": "一个背着背包的男孩在乡间小路上"
+      },
+      {
+        "query": "穿蓝色上衣或外套的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 3,
+        "ms": 40.6,
+        "top1_file": "s094_000000251319.jpg",
+        "top1_caption": "一个穿蓝上衣牛仔裤，打着白领带的男人胳膊上有纹身。 / 一个穿牛仔裤和领带的男人下半身特写"
+      },
+      {
+        "query": "撑雨伞的行人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 3,
+        "ms": 32.4,
+        "top1_file": "s185_000000553364.jpg",
+        "top1_caption": "一个女人在雨中穿过马路。"
+      },
+      {
+        "query": "戴帽子的人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 65.7,
+        "top1_file": "s064_000000180696.jpg",
+        "top1_caption": "一个戴着帽子和眼镜的男人留着黑胡子、穿着白衬衣、系着领带。"
+      },
+      {
+        "query": "拖行李箱或手提箱的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 4,
+        "ms": 34.7,
+        "top1_file": "s086_000000233401.jpg",
+        "top1_caption": "日落中一位男士举着雨伞拉着拉杆箱在跳跃"
+      },
+      {
+        "query": "穿黑色衣服或外套的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 1,
+        "ms": 33.2,
+        "top1_file": "s069_000000188929.jpg",
+        "top1_caption": "一个男人穿着黑衣服、戴着白领带。 / 一个穿着黑色衬衫，打着白色领带的男人。"
+      },
+      {
+        "query": "穿白色上衣的人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 1,
+        "ms": 25.7,
+        "top1_file": "s069_000000188929.jpg",
+        "top1_caption": "一个男人穿着黑衣服、戴着白领带。 / 一个穿着黑色衬衫，打着白色领带的男人。"
+      },
+      {
+        "query": "牵狗或遛狗的人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 70.2,
+        "top1_file": "s166_000000480770.jpg",
+        "top1_caption": "一名老人安静的坐在路边的长椅上。 / 一个戴着墨镜穿着米色外套的老人坐在路边的长椅上喂鸽子"
+      },
+      {
+        "query": "过马路或街头行走的行人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 1,
+        "ms": 106.0,
+        "top1_file": "s185_000000553364.jpg",
+        "top1_caption": "一个女人在雨中穿过马路。"
+      },
+      {
+        "query": "抱小孩或带儿童的行人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 61.0,
+        "top1_file": "s016_000000045084.jpg",
+        "top1_caption": "在街道上，有一个女人和一个小孩坐在玻璃板前，一个女人和一个男人拖着行李箱走着。"
+      },
+      {
+        "query": "玩滑板的人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 3,
+        "ms": 38.8,
+        "top1_file": "s110_000000304360.jpg",
+        "top1_caption": "一个穿蓝色上衣的男生正在玩滑板，他身后有几个人坐在面包车后面，还有几个人在架子鼓旁边说话。 / 一个男孩在空中做滑板特技。"
+      },
+      {
+        "query": "穿西装打领带的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 4,
+        "ms": 72.2,
+        "top1_file": "s131_000000357013.jpg",
+        "top1_caption": "黑白照片上是一个穿着西装打着领带的男人端正地坐在桌子前"
+      },
+      {
+        "query": "看手机或打电话的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 5,
+        "ms": 107.5,
+        "top1_file": "s139_000000384058.jpg",
+        "top1_caption": "一个黑人男子正躺在床上玩手机"
+      },
+      {
+        "query": "戴墨镜或眼镜的人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 157.3,
+        "top1_file": "s064_000000180696.jpg",
+        "top1_caption": "一个戴着帽子和眼镜的男人留着黑胡子、穿着白衬衣、系着领带。"
+      },
+      {
+        "query": "坐在长椅或路边的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 1,
+        "ms": 47.8,
+        "top1_file": "s223_000000340308.jpg",
+        "top1_caption": "一个戴着白色帽子的老人坐在街道边的长椅上，手里拿着一根拐杖。"
+      },
+      {
+        "query": "穿黄色或橙色衣服的人",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 48.4,
+        "top1_file": "s111_000000305788.jpg",
+        "top1_caption": "一个戴眼镜的男人在办公室内的自拍"
+      },
+      {
+        "query": "公交车或街道上的汽车",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 3,
+        "ms": 86.0,
+        "top1_file": "s162_000000472041.jpg",
+        "top1_caption": "街道旁停着许多辆汽车"
+      }
+    ]
+  },
+  "tiny": {
+    "mode": "tiny",
+    "model_name": "Tiny-SigLIP 轻量蒸馏版",
+    "weight_mb": 13.64,
+    "gallery_size": 240,
+    "index_sec": 0.81,
+    "top1_hits": 6,
+    "top5_hits": 11,
+    "total_queries": 20,
+    "top5_rate": 0.55,
+    "avg_ms": 3.0,
+    "details": [
+      {
+        "query": "穿红衣服的行人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 3,
+        "ms": 3.6,
+        "top1_file": "s029_000000082998.jpg",
+        "top1_caption": "一个穿着红色衣服的白胡子圣诞老人在玩手机。"
+      },
+      {
+        "query": "骑摩托车或电动车的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 4,
+        "ms": 2.5,
+        "top1_file": "s014_000000032533.jpg",
+        "top1_caption": "在一张黑白照片中，近处是一个骑摩托车的人，远处有建筑物，汽车，巴士和骑自行车的人。"
+      },
+      {
+        "query": "骑自行车的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 5,
+        "ms": 2.6,
+        "top1_file": "s039_000000102096.jpg",
+        "top1_caption": "一辆蓝色的自行车上有一把红色的雨伞。"
+      },
+      {
+        "query": "背双肩包的行人",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 2.5,
+        "top1_file": "s231_000000424712.jpg",
+        "top1_caption": "坐在长椅上的几个人的黑白照片。"
+      },
+      {
+        "query": "穿蓝色上衣或外套的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 3.8,
+        "top1_file": "s094_000000251319.jpg",
+        "top1_caption": "一个穿蓝上衣牛仔裤，打着白领带的男人胳膊上有纹身。 / 一个穿牛仔裤和领带的男人下半身特写"
+      },
+      {
+        "query": "撑雨伞的行人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 2.7,
+        "top1_file": "s208_000000141334.jpg",
+        "top1_caption": "女孩看着手里的手机走在街道上"
+      },
+      {
+        "query": "戴帽子的人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 3.9,
+        "top1_file": "s208_000000141334.jpg",
+        "top1_caption": "女孩看着手里的手机走在街道上"
+      },
+      {
+        "query": "拖行李箱或手提箱的人",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 3.3,
+        "top1_file": "s216_000000279499.jpg",
+        "top1_caption": "一辆银色的长途汽车停在另一辆红绿相间的汽车旁边。"
+      },
+      {
+        "query": "穿黑色衣服或外套的人",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 3.6,
+        "top1_file": "s049_000000130718.jpg",
+        "top1_caption": "一个撑着雨伞的女人走在雨中的黑白照片。"
+      },
+      {
+        "query": "穿白色上衣的人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 1,
+        "ms": 2.5,
+        "top1_file": "s029_000000082998.jpg",
+        "top1_caption": "一个穿着红色衣服的白胡子圣诞老人在玩手机。"
+      },
+      {
+        "query": "牵狗或遛狗的人",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 3.1,
+        "top1_file": "s185_000000553364.jpg",
+        "top1_caption": "一个女人在雨中穿过马路。"
+      },
+      {
+        "query": "过马路或街头行走的行人",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 2.7,
+        "top1_file": "s049_000000130718.jpg",
+        "top1_caption": "一个撑着雨伞的女人走在雨中的黑白照片。"
+      },
+      {
+        "query": "抱小孩或带儿童的行人",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 2.4,
+        "top1_file": "s231_000000424712.jpg",
+        "top1_caption": "坐在长椅上的几个人的黑白照片。"
+      },
+      {
+        "query": "玩滑板的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 1,
+        "ms": 3.1,
+        "top1_file": "s007_000000015588.jpg",
+        "top1_caption": "一个男孩在台阶上玩滑板"
+      },
+      {
+        "query": "穿西装打领带的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 5,
+        "ms": 3.0,
+        "top1_file": "s131_000000357013.jpg",
+        "top1_caption": "黑白照片上是一个穿着西装打着领带的男人端正地坐在桌子前"
+      },
+      {
+        "query": "看手机或打电话的人",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 2.4,
+        "top1_file": "s101_000000266244.jpg",
+        "top1_caption": "一个女人正骑着自行车打着雨伞走在路边铺砖的地上。"
+      },
+      {
+        "query": "戴墨镜或眼镜的人",
+        "top1_hit": false,
+        "top5_hit": true,
+        "top5_matched": 1,
+        "ms": 2.9,
+        "top1_file": "s183_000000548391.jpg",
+        "top1_caption": "一个戴着棒球帽、穿着蓝色衣服的男人正眺望远方。"
+      },
+      {
+        "query": "坐在长椅或路边的人",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 2.8,
+        "top1_file": "s166_000000480770.jpg",
+        "top1_caption": "一名老人安静的坐在路边的长椅上。 / 一个戴着墨镜穿着米色外套的老人坐在路边的长椅上喂鸽子"
+      },
+      {
+        "query": "穿黄色或橙色衣服的人",
+        "top1_hit": true,
+        "top5_hit": true,
+        "top5_matched": 2,
+        "ms": 3.0,
+        "top1_file": "s239_000000580613.jpg",
+        "top1_caption": "一个女人骑着一辆橙色的摩托车"
+      },
+      {
+        "query": "公交车或街道上的汽车",
+        "top1_hit": false,
+        "top5_hit": false,
+        "top5_matched": 0,
+        "ms": 3.6,
+        "top1_file": "s039_000000102096.jpg",
+        "top1_caption": "一辆蓝色的自行车上有一把红色的雨伞。"
+      }
+    ]
+  }
+}

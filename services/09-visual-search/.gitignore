@@ -1,0 +1,20 @@
+# 大模型权重超过 GitHub 单文件 100MB 限制，首次运行 start.sh / start.bat / Docker 时自动从 Release 下载
+models/chinese_clip_vit_b16_fp16/model.safetensors
+models/chinese_clip_vit_b16_fp16/model.safetensors.part
+models/model.safetensors
+
+# 运行期生成的向量缓存与本地数据
+*.npz
+data/
+
+# Python 虚拟环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 环境与日志杂项
+.env
+*.log
+.DS_Store

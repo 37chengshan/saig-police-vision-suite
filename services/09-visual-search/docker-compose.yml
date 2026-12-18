@@ -1,0 +1,16 @@
+services:
+  caption-retrieval:
+    build: .
+    container_name: saig-09-caption-retrieval
+    ports:
+      - "3146:3146"
+    environment:
+      - PORT=3146
+      - RETRIEVAL_MODE=${RETRIEVAL_MODE:-chinese_clip}
+      - BOARD_PORT=${BOARD_PORT:-3047}
+    volumes:
+      - chinese_clip_models:/app/models/chinese_clip_vit_b16_fp16
+    restart: unless-stopped
+
+volumes:
+  chinese_clip_models:

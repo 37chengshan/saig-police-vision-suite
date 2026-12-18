@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>平安街区 · 街区图片识别</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="vision">
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="识别任务导航">
+    <div class="team-head">
+      <div class="team-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+          <path d="M12 3L5 6V11.4C5 16.05 7.98 20.15 12 21.3C16.02 20.15 19 16.05 19 11.4V6L12 3Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9.5 12.2L11.2 13.9L14.8 10.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="team-title">平安街区</div>
+        <div class="team-sub">图片识别工作台</div>
+      </div>
+    </div>
+
+    <div class="nav-group">街区识别任务</div>
+    <nav class="side-nav" id="mode-nav" aria-label="本页识别任务">
+      <button type="button" class="nav-item active" data-mode-item="01">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>大客流预警</span>
+      </button>
+      <button type="button" class="nav-item" data-mode-item="02">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>车辆穿行识别</span>
+      </button>
+      <button type="button" class="nav-item" data-mode-item="03">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>倒地识别提示</span>
+      </button>
+      <button type="button" class="nav-item" data-mode-item="04">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>肢体冲突识别</span>
+      </button>
+      <button type="button" class="nav-item" data-mode-item="05">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>异常聚集识别</span>
+      </button>
+      <button type="button" class="nav-item" data-mode-item="08">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>遮面与大件包裹</span>
+      </button>
+    </nav>
+
+    <div class="nav-group">独立工作台</div>
+    <nav class="side-nav" aria-label="独立正式页面">
+      <a class="nav-item" href="/?source=local">
+        <span class="mode-dot ok" aria-hidden="true"></span>
+        <span>统一预警看板</span>
+        <span class="ext-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="nav-item" href="http://127.0.0.1:3046/" target="_blank" rel="noopener">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>管制刀具识别</span>
+        <span class="ext-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="nav-item" href="http://127.0.0.1:3146/" target="_blank" rel="noopener">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>跨镜轨迹溯源</span>
+        <span class="ext-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="nav-item" href="http://127.0.0.1:3146/" target="_blank" rel="noopener">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>一句话查抓拍</span>
+        <span class="ext-arrow" aria-hidden="true">↗</span>
+      </a>
+    </nav>
+
+    <div class="side-footer">
+      <div class="side-rule">
+        <span class="rule-dot" id="engine-dot" aria-hidden="true"></span>
+        <span id="engine-state">本地离线 · 检测就绪</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="top-left">
+        <h1 class="v-page-title" id="mode-title">大客流风险识别与预警</h1>
+        <span class="desk-pill" id="mode-scope">区域计数 · 热力图 · 四级预警 · 10分钟趋势</span>
+      </div>
+
+      <div class="top-controls">
+        <!-- 自写点位选择器（替代原生 select） -->
+        <div class="custom-select" id="camera-picker">
+          <button type="button" class="ctrl-btn" id="camera-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="选择点位">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M12 21.1L6.728 15.256A7.1 7.1 0 1 1 17.272 15.256Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="10.5" r="2.2" stroke="currentColor" stroke-width="1.75"/>
+            </svg>
+            <span id="camera-label">C1 入口</span>
+            <svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
+              <path d="M7 10L12 15L17 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="popover-menu" id="camera-menu" role="listbox" hidden>
+            <button type="button" class="menu-opt" role="option" data-cam-value="C1" aria-selected="true"><span>C1 入口</span><small>巴公房子入口</small></button>
+            <button type="button" class="menu-opt" role="option" data-cam-value="C2" aria-selected="false"><span>C2 转角</span><small>黎黄陂路转角</small></button>
+            <button type="button" class="menu-opt" role="option" data-cam-value="C3" aria-selected="false"><span>C3 广场</span><small>街区中心广场</small></button>
+            <button type="button" class="menu-opt" role="option" data-cam-value="C4" aria-selected="false"><span>C4 出口</span><small>老街东侧出口</small></button>
+          </div>
+        </div>
+
+        <label class="ctrl-btn file-trigger" for="files">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M12 16V5M12 5L8 9M12 5L16 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 16.5V18A2 2 0 0 0 6 20H18A2 2 0 0 0 20 18V16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>上传图片或视频</span>
+          <input type="file" multiple accept="image/jpeg,image/png,video/mp4,video/webm,video/quicktime" id="files" class="sr-only">
+        </label>
+
+        <button type="button" class="btn-ghost-sm" id="load-sample">填入示例</button>
+        <a class="ctrl-btn" href="/?source=local">复核看板 →</a>
+      </div>
+    </header>
+
+    <!-- 独立正式工作台跳转提示条（当 URL 指定 06/07/09 时展示） -->
+    <div id="redirect-banner" class="redirect-banner" hidden>
+      <div class="redirect-copy">
+        <strong id="redirect-title">该单已升级独立正式工作台</strong>
+        <span id="redirect-desc">请直接前往独立正式页演示，不在此维护重复入口。</span>
+      </div>
+      <a class="btn-cta-sm" id="redirect-link" href="http://127.0.0.1:3046/" target="_blank" rel="noopener">打开正式工作台 ↗</a>
+    </div>
+
+    <!-- 移动端快捷任务切换条 -->
+    <div class="mobile-mode-strip" id="mobile-mode-strip" aria-label="移动端任务切换"></div>
+
+    <main class="v-main">
+      <!-- 实时指标条 -->
+      <section class="v-kpi-strip" id="v-kpis" aria-label="识别指标"></section>
+
+      <div class="v-grid">
+        <!-- 左侧：抓拍画布 + 区域标注 + 序列时间轴 -->
+        <section class="panel v-stage">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>抓拍画布</h2>
+              <span class="site-chip num" id="img-meta">待上传素材</span>
+            </div>
+            <div class="v-stage-right">
+              <span class="count-pill num" id="elapsed">待识别</span>
+              <button type="button" class="btn-cta-sm" id="run">开始识别 →</button>
+              <button type="button" class="btn-ghost-sm" id="cancel-run" hidden>取消</button>
+            </div>
+          </div>
+
+          <div id="preview" class="v-preview" aria-label="抓拍画布，支持拖拽图片或视频上传">
+            <canvas id="photo" width="960" height="540"></canvas>
+            <div id="empty" class="v-empty">
+              <div class="v-empty-inner">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V5M12 5L8 9M12 5L16 9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16.5V18A2 2 0 0 0 6 20H18A2 2 0 0 0 20 18V16.5" stroke-linecap="round"/></svg>
+                <strong>拖入图片或 MP4 视频</strong>
+                <div class="v-empty-actions">
+                  <label class="btn-cta-sm" for="files">选择本地文件 →</label>
+                  <button type="button" class="btn-ghost-sm" id="empty-sample">填入示例</button>
+                </div>
+              </div>
+            </div>
+            <div id="scan-bar" class="v-scan-bar" hidden></div>
+          </div>
+
+          <div class="v-toolbar">
+            <div class="v-seg" id="layer-tabs" role="tablist" aria-label="绘制区域类型"></div>
+            <div class="v-tool-actions">
+              <button type="button" class="btn-ghost-sm" id="draw">画区域</button>
+              <button type="button" class="btn-ghost-sm" id="save" disabled>保存区域</button>
+              <button type="button" class="btn-ghost-sm" id="preset-zone" hidden>恢复默认区域</button>
+              <button type="button" class="btn-ghost-sm" id="clear">清空该区</button>
+            </div>
+          </div>
+
+          <p id="message" class="v-status-line" role="status"></p>
+          <div id="timeline" class="v-timeline"></div>
+        </section>
+
+        <!-- 右侧：识别结果 + 局部放大/趋势 + 规则设置 -->
+        <section class="panel v-inspector">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>识别结果与提示</h2>
+              <span class="status-pill pending" id="result-badge">待检测</span>
+            </div>
+            <div class="v-stage-right">
+              <button type="button" class="btn-ghost-sm" id="export-vision-csv" disabled>导出 CSV</button>
+              <button type="button" class="btn-ghost-sm" id="send-board" disabled>送人工复核 →</button>
+            </div>
+          </div>
+
+          <div id="values" class="v-values">就绪</div>
+          <p id="hint" class="v-hint"></p>
+
+          <div id="curve" class="v-curve"></div>
+          <canvas id="focus" class="v-focus" hidden></canvas>
+          <div id="alerts" class="v-alerts"></div>
+
+          <div class="v-settings">
+            <div class="v-settings-head">
+              <h3>参数配置</h3>
+            </div>
+
+            <!-- 通用置信度步进器（自写） -->
+            <div class="v-row">
+              <span class="v-label">检测置信度</span>
+              <div class="v-stepper">
+                <button type="button" class="step-btn" data-step-target="threshold" data-step-delta="-0.05" aria-label="降低置信度">−</button>
+                <input id="threshold" class="step-input num" type="text" inputmode="decimal" value="0.35" aria-label="检测置信度">
+                <button type="button" class="step-btn" data-step-target="threshold" data-step-delta="0.05" aria-label="提高置信度">+</button>
+              </div>
+            </div>
+
+            <!-- #01 大客流专属配置 -->
+            <div class="v-mode-group" data-mode="01">
+              <div class="v-row">
+                <span class="v-label">显示人群密度热力图</span>
+                <button type="button" class="v-switch" id="heat" role="switch" aria-checked="true" aria-label="显示热力图"><span class="knob"></span></button>
+              </div>
+              <div class="v-row">
+                <span class="v-label">密集人群密度估计算法</span>
+                <button type="button" class="v-switch" id="dense" role="switch" aria-checked="false" aria-label="密集人群计数"><span class="knob"></span></button>
+              </div>
+              <div class="v-row">
+                <span class="v-label">阈值单位</span>
+                <div class="v-seg-mini" id="unit-seg">
+                  <button type="button" data-unit="pct" aria-pressed="true">容量 %</button>
+                  <button type="button" data-unit="abs" aria-pressed="false">按人数</button>
+                </div>
+              </div>
+              <div class="v-row">
+                <span class="v-label">区域容量上限（人）</span>
+                <div class="v-stepper">
+                  <button type="button" class="step-btn" data-step-target="capacity" data-step-delta="-5" aria-label="减少容量">−</button>
+                  <input id="capacity" class="step-input num" type="text" inputmode="numeric" value="20" aria-label="区域容量">
+                  <button type="button" class="step-btn" data-step-target="capacity" data-step-delta="5" aria-label="增加容量">+</button>
+                </div>
+              </div>
+              <div class="v-row">
+                <span class="v-label">黄 / 橙 / 红预警分界</span>
+                <input id="limits" class="v-text-input num" type="text" value="50,75,90" aria-label="黄橙红分界">
+              </div>
+            </div>
+
+            <!-- #02 车辆穿行专属配置 -->
+            <div class="v-mode-group" data-mode="02" hidden>
+              <div class="v-row">
+                <span class="v-label">摩托车候选按电动车统计</span>
+                <button type="button" class="v-switch" id="electric" role="switch" aria-checked="true" aria-label="摩托车按电动车统计"><span class="knob"></span></button>
+              </div>
+            </div>
+
+            <!-- #03 倒地识别专属配置 -->
+            <div class="v-mode-group" data-mode="03" hidden>
+              <div class="v-row">
+                <span class="v-label">倒地持续提示时长（秒）</span>
+                <div class="v-stepper">
+                  <button type="button" class="step-btn" data-step-target="duration" data-step-delta="-2" aria-label="减少秒数">−</button>
+                  <input id="duration" class="step-input num" type="text" inputmode="numeric" value="10" aria-label="倒地持续秒数">
+                  <button type="button" class="step-btn" data-step-target="duration" data-step-delta="2" aria-label="增加秒数">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- #04 肢体冲突专属配置 -->
+            <div class="v-mode-group" data-mode="04" hidden></div>
+
+            <!-- #05 异常聚集专属配置 -->
+            <div class="v-mode-group" data-mode="05" hidden>
+              <div class="v-row">
+                <span class="v-label">突增窗口（秒） / 最少新增（人）</span>
+                <div class="v-pair">
+                  <input id="span" class="v-mini-input num" type="text" inputmode="numeric" value="30" aria-label="突增窗口秒">
+                  <span class="v-sep">/</span>
+                  <input id="delta" class="v-mini-input num" type="text" inputmode="numeric" value="5" aria-label="最少新增人数">
+                </div>
+              </div>
+              <div class="v-row">
+                <span class="v-label">最低增幅（%） / 围聚人数（人）</span>
+                <div class="v-pair">
+                  <input id="ratio" class="v-mini-input num" type="text" inputmode="numeric" value="50" aria-label="最低增幅">
+                  <span class="v-sep">/</span>
+                  <input id="minPeople" class="v-mini-input num" type="text" inputmode="numeric" value="6" aria-label="最少围聚人数">
+                </div>
+              </div>
+              <div class="v-row">
+                <span class="v-label">围聚持续时长（秒）</span>
+                <div class="v-stepper">
+                  <button type="button" class="step-btn" data-step-target="stay" data-step-delta="-15" aria-label="减少持续时间">−</button>
+                  <input id="stay" class="step-input num" type="text" inputmode="numeric" value="120" aria-label="围聚持续秒数">
+                  <button type="button" class="step-btn" data-step-target="stay" data-step-delta="15" aria-label="增加持续时间">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- #05 和 #08 共用自定义时段设置（零原生 input[type=time]） -->
+            <div class="v-mode-group" data-mode="05 08" hidden>
+              <div class="v-row">
+                <span class="v-label" id="window">静默时段（北京时间）</span>
+                <div class="v-pair">
+                  <input id="start" class="v-time-input num" type="text" maxlength="5" placeholder="HH:MM" aria-label="开始时间">
+                  <span class="v-sep">至</span>
+                  <input id="end" class="v-time-input num" type="text" maxlength="5" placeholder="HH:MM" aria-label="结束时间">
+                </div>
+              </div>
+              <div class="v-presets" id="time-presets">
+                <button type="button" class="chip-btn" data-tw="09:00,18:00">日间 09:00–18:00</button>
+                <button type="button" class="chip-btn" data-tw="18:00,23:00">夜间 18:00–23:00</button>
+                <button type="button" class="chip-btn" data-tw="00:00,23:59">全天</button>
+                <button type="button" class="chip-btn" data-tw=",">清空</button>
+              </div>
+            </div>
+
+            <!-- #08 默认关闭开关 -->
+            <div class="v-mode-group" data-mode="08" hidden>
+              <div class="v-row">
+                <span class="v-label"><strong>手动开启时段提示</strong>（默认关闭）</span>
+                <button type="button" class="v-switch" id="enable" role="switch" aria-checked="false" aria-label="仅在所选时段开启"><span class="knob"></span></button>
+              </div>
+            </div>
+
+            <!-- 序列抓拍时间与间隔（零原生 datetime-local） -->
+            <div class="v-divider"></div>
+            <div class="v-row">
+              <span class="v-label">首张抓拍时间（北京）</span>
+              <div class="v-pair">
+                <input id="stamp" class="v-stamp-input num" type="text" placeholder="留空按当前模拟时间" aria-label="首张抓拍时间">
+                <button type="button" class="chip-btn" id="stamp-now">此刻</button>
+              </div>
+            </div>
+            <div class="v-row">
+              <span class="v-label">序列间隔（秒） / 原速回放</span>
+              <div class="v-pair">
+                <input id="interval" class="v-mini-input num" type="text" inputmode="decimal" value="1" aria-label="抓拍间隔秒">
+                <button type="button" class="v-switch" id="real" role="switch" aria-checked="false" aria-label="按抓拍间隔原速回放"><span class="knob"></span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="v-footnote">本地离线 · 无人脸 · 人工复核</div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/simpleheat.js"></script>
+<script src="/motion.js"></script>
+<script type="module" src="/vision.js"></script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>平安街区 · 风险提示监测台</title>
+<link rel="stylesheet" href="/order-studio.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" aria-label="监测导航">
+    <div class="brand-head">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+          <path d="M12 3L5 6V11.4C5 16.05 7.98 20.15 12 21.3C16.02 20.15 19 16.05 19 11.4V6L12 3Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9.5 12.2L11.2 13.9L14.8 10.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">平安街区</div>
+        <div class="brand-sub">离线视觉提示工作台</div>
+      </div>
+    </div>
+
+    <div class="nav-section">监测任务</div>
+    <nav class="side-nav" id="mode-nav">
+      <button type="button" class="nav-item" data-mode-btn="03">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+          <circle cx="12" cy="5.5" r="2.2" stroke="currentColor" stroke-width="1.75"/>
+          <path d="M5 18.5H19M7.5 14.5L11.5 11.5L15 14L18 11.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>晕倒与跌倒</span>
+        <span class="nav-code num">#03</span>
+      </button>
+      <button type="button" class="nav-item" data-mode-btn="04">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+          <path d="M8.5 7.5A2 2 0 1 0 8.5 3.5A2 2 0 1 0 8.5 7.5ZM15.5 7.5A2 2 0 1 0 15.5 3.5A2 2 0 1 0 15.5 7.5Z" stroke="currentColor" stroke-width="1.75"/>
+          <path d="M5 19V14L8.5 11L12 13.5L15.5 11L19 14V19" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>激烈肢体冲突</span>
+        <span class="nav-code num">#04</span>
+      </button>
+      <button type="button" class="nav-item" data-mode-btn="08">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+          <path d="M4.5 9.5C4.5 6.8 7.8 4.5 12 4.5C16.2 4.5 19.5 6.8 19.5 9.5V14.5C19.5 17.5 16.2 19.5 12 19.5C7.8 19.5 4.5 17.5 4.5 14.5V9.5Z" stroke="currentColor" stroke-width="1.75"/>
+          <path d="M8.5 11.5H10.5M13.5 11.5H15.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+        <span>特殊装束与遮面</span>
+        <span class="nav-code num">#08</span>
+      </button>
+    </nav>
+
+    <div class="nav-section">联动后台</div>
+    <nav class="side-nav">
+      <a class="nav-item" href="/?source=local" id="link-board">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+          <path d="M12 21.1L6.728 15.256A7.1 7.1 0 1 1 17.272 15.256Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12" cy="10.5" r="2.3" stroke="currentColor" stroke-width="1.75"/>
+        </svg>
+        <span>统一复核看板</span>
+      </a>
+    </nav>
+
+    <div class="nav-section">街区点位</div>
+    <div class="cam-grid" id="cam-grid">
+      <button type="button" class="cam-btn" data-cam="C1" aria-pressed="false"><span class="num">C1</span><span>入口</span></button>
+      <button type="button" class="cam-btn" data-cam="C2" aria-pressed="false"><span class="num">C2</span><span>转角</span></button>
+      <button type="button" class="cam-btn" data-cam="C3" aria-pressed="true"><span class="num">C3</span><span>广场</span></button>
+      <button type="button" class="cam-btn" data-cam="C4" aria-pressed="false"><span class="num">C4</span><span>出口</span></button>
+    </div>
+
+    <div class="side-footer">
+      <div class="rule-box">
+        <span class="rule-dot" aria-hidden="true"></span>
+        <span>本地离线 · 仅提示不自动定性</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-card">
+    <header class="topbar">
+      <div class="top-title">
+        <h1 id="page-title">有人晕倒、跌倒监测</h1>
+        <span class="mode-pill num" id="mode-pill">#03</span>
+        <span class="top-meta" id="camera-meta">C3 广场 · 本地离线运行</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn-sec" id="load-demo-btn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M5 12H19M12 5V19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>载入演练序列</span>
+        </button>
+        <label class="btn-sec" for="file-input">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M4 16.5V18A2 2 0 0 0 6 20H18A2 2 0 0 0 20 18V16.5M12 15V4M8 8L12 4L16 8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>导入抓拍图</span>
+          <input id="file-input" type="file" multiple accept="image/jpeg,image/png" hidden>
+        </label>
+        <button type="button" class="btn-brand" id="run-btn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M7.5 5.5L18.5 12L7.5 18.5V5.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+          <span id="run-label">开始离线识别</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="kpi-bar" aria-label="本批运行摘要">
+      <div class="kpi-cell"><span class="kpi-label">已载入抓拍</span><span class="kpi-val num" id="kpi-frames">0 张</span></div>
+      <div class="kpi-cell"><span class="kpi-label">单图处理耗时</span><span class="kpi-val num brand" id="kpi-ms">-- ms</span></div>
+      <div class="kpi-cell"><span class="kpi-label" id="kpi-third-label">连续卧姿观察</span><span class="kpi-val num" id="kpi-third">--</span></div>
+      <div class="kpi-cell"><span class="kpi-label">待复核提示</span><span class="kpi-val num ok" id="kpi-alerts">0 条</span></div>
+    </section>
+
+    <div class="studio-grid">
+      <div class="stage-col">
+        <div class="stage-head">
+          <h2>抓拍画布与区域标注</h2>
+          <div class="stage-tools">
+            <div class="picker" id="layer-picker">
+              <button type="button" class="btn-sec" id="layer-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span id="layer-label">监测统计区</span>
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><path d="M7 10L12 15L17 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="popover" id="layer-menu" role="listbox" hidden>
+                <button type="button" class="pop-opt" role="option" data-layer="zone" aria-selected="true">监测统计区</button>
+                <button type="button" class="pop-opt" role="option" data-layer="exclude" aria-selected="false">白名单排除区</button>
+              </div>
+            </div>
+            <button type="button" class="btn-sec" id="draw-btn">绘制多边形</button>
+            <button type="button" class="btn-sec" id="save-zone-btn" disabled>保存区域</button>
+            <button type="button" class="btn-sec" id="clear-zone-btn">清空区域</button>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="stage-canvas" width="960" height="540"></canvas>
+          <div class="empty-state" id="empty-state">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M7 15L10.5 11.5L13.5 14.5L16.5 11.5L19 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <strong>请导入有授权的非监控静态抓拍图，或点击「载入演练序列」</strong>
+            <span>不做人脸识别与身份比对，所有提示均转交人工复核</span>
+          </div>
+        </div>
+
+        <div class="status-line">
+          <span id="status-text">就绪 · 等待导入静态抓拍序列</span>
+          <span class="status-badge idle" id="status-badge">待开始</span>
+        </div>
+
+        <div class="strip-head">
+          <h3 id="strip-title">抓拍帧序与证据链</h3>
+          <span class="top-meta num" id="strip-meta">共 0 帧</span>
+        </div>
+        <div class="strip-list" id="frame-strip"></div>
+      </div>
+
+      <aside class="inspector-col" aria-label="规则配置与提示记录">
+        <!-- 识别状态卡片 -->
+        <div class="card-block">
+          <div class="block-head">
+            <h3>实时研判提示</h3>
+            <span class="top-meta num" id="score-readout">--</span>
+          </div>
+          <p class="block-note" id="verdict-note">导入连续抓拍后自动核对时序与持续条件，仅作风险提示，由值班人员最终判断。</p>
+          <div class="meter-track"><div class="meter-fill" id="progress-fill"></div></div>
+          <div class="alert-list" id="alert-list"></div>
+        </div>
+
+        <!-- #03 专属参数 -->
+        <div class="card-block" data-mode-panel="03">
+          <div class="block-head"><h3>倒地持续规则</h3></div>
+          <div class="field-row">
+            <span class="field-label">倒地持续提示门槛</span>
+            <div class="stepper">
+              <button type="button" data-step="duration" data-delta="-1" aria-label="减少秒数">−</button>
+              <span class="num" id="val-duration">10 秒</span>
+              <button type="button" data-step="duration" data-delta="1" aria-label="增加秒数">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span class="field-label">抓拍时间间隔</span>
+            <div class="stepper">
+              <button type="button" data-step="interval" data-delta="-0.25" aria-label="减少间隔">−</button>
+              <span class="num" id="val-interval">1.00 秒</span>
+              <button type="button" data-step="interval" data-delta="0.25" aria-label="增加间隔">+</button>
+            </div>
+          </div>
+          <p class="block-note">需同一目标连续 3 帧以上呈卧姿且持续超过设定时长才提示；蹲下、坐下、系鞋带自动过滤。</p>
+        </div>
+
+        <!-- #04 专属参数 -->
+        <div class="card-block" data-mode-panel="04" hidden>
+          <div class="block-head"><h3>冲突证据链规则</h3></div>
+          <div class="field-row">
+            <span class="field-label">前后留存证据帧</span>
+            <span class="top-meta num">前 5 张 · 触发 · 后 5 张</span>
+          </div>
+          <div class="field-row">
+            <span class="field-label">建议抓拍间隔</span>
+            <div class="stepper">
+              <button type="button" data-step="interval04" data-delta="-0.05" aria-label="减少间隔">−</button>
+              <span class="num" id="val-interval04">0.25 秒</span>
+              <button type="button" data-step="interval04" data-delta="0.05" aria-label="增加间隔">+</button>
+            </div>
+          </div>
+          <p class="block-note">仅对多人激烈肢体冲突提示，自动排除拥抱、击掌、挥手与日常打闹；单张图不作冲突定性。</p>
+        </div>
+
+        <!-- #08 专属参数（默认关闭 + 手动限时开启） -->
+        <div class="card-block" data-mode-panel="08" hidden>
+          <div class="block-head"><h3>提示开关与生效时段</h3><span class="status-badge idle" id="mode08-state">默认关闭</span></div>
+          <div class="toggle-row">
+            <div>
+              <div class="field-label" style="font-weight:600">值班人员手动开启</div>
+              <div class="block-note">仅在本批所选时段生效，结束自动复位关闭</div>
+            </div>
+            <button type="button" class="toggle-btn" id="mode08-toggle" role="switch" aria-checked="false" aria-label="手动开启遮面与包裹提示"></button>
+          </div>
+          <div class="field-row">
+            <span class="field-label">生效起始时刻</span>
+            <div class="picker" id="start-picker">
+              <button type="button" class="btn-sec num" id="start-trigger" aria-haspopup="listbox" aria-expanded="false"><span id="start-label">07:00</span></button>
+              <div class="popover" id="start-menu" role="listbox" hidden></div>
+            </div>
+          </div>
+          <div class="field-row">
+            <span class="field-label">生效结束时刻</span>
+            <div class="picker" id="end-picker">
+              <button type="button" class="btn-sec num" id="end-trigger" aria-haspopup="listbox" aria-expanded="false"><span id="end-label">23:00</span></button>
+              <div class="popover" id="end-menu" role="listbox" hidden></div>
+            </div>
+          </div>
+          <p class="block-note">只识别持续停留的全脸头套/面具物件与随行超大件包裹；汉服、cosplay、帽子与医用口罩不提示，不按服饰风格打标签。</p>
+        </div>
+
+        <!-- 通用合规边界 -->
+        <div class="card-block">
+          <div class="block-head"><h3>合规与人工复核边界</h3></div>
+          <p class="block-note">本终端全部推理在本地离线完成，不上传任何图片，不做人脸识别与身份比对，所有提示必须经由人工复核后记录。</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+<script type="module" src="/order-studio.js"></script>
+</body>
+</html>

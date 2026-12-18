@@ -1,0 +1,15 @@
+{
+  "arch": "yolox_s_int8bq_640 + mobilenet_v3_large_im1k_fp16 + person_height_scale",
+  "size_mb": 20.38,
+  "mask_ids": [570, 643, 691, 796],
+  "carton_ids": [478, 519, 636, 500, 588, 791, 428, 797],
+  "cover_threshold": 0.24,
+  "carton_threshold": 0.28,
+  "suitcase_height_ratio": 0.28,
+  "suitcase_maxdim_ratio": 0.34,
+  "suitcase_area_ratio": 0.14,
+  "oversized_backpack_height_ratio": 0.56,
+  "oversized_backpack_area_ratio": 0.48,
+  "default_enabled": false,
+  "license": "Apache-2.0 (YOLOX-S INT8) + BSD-3-Clause (torchvision MobileNetV3-Large)"
+}

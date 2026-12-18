@@ -1,0 +1,12 @@
+=== Clean-Dir Verification Order #08 ===
+start.sh syntax OK
+公开训练/验证数据来源说明（严禁使用真实监控画面）：
+  Wikimedia Commons CC-BY full-face mask set + OpenImages/COCO public non-mask street scenes (CC BY 4.0)
+
+本仓库已直接内置冻结后的 <=20MB 推理权重（models/mask08/）与离线评测报告（runs/mask08/）。
+GET /api/health -> {"ok": true, "order": "08", "defaultEnabled": false}
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.139s
+
+OK

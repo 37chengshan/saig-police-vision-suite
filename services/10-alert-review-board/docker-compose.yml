@@ -1,0 +1,15 @@
+services:
+  alert-board:
+    build: .
+    container_name: saig-10-alert-board
+    ports:
+      - "3047:3047"
+      - "3147:3147"
+    environment:
+      - BOARD_PORT=3047
+      - BOARD_ONLY=1
+      - AMAP_CC_KEY=${AMAP_CC_KEY:-}
+      - AMAP_CC_SECURITY_CODE=${AMAP_CC_SECURITY_CODE:-}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>江岸警务中枢 · 统一预警人工复核看板</title>
+<link rel="stylesheet" href="/leaflet.css">
+<script src="/leaflet.js"></script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand-head">
+      <div class="brand-mark" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-title">江岸警务中枢</div>
+        <div class="brand-sub">统一预警复核看板</div>
+      </div>
+    </div>
+
+    <div class="nav-group">指挥视图</div>
+    <nav class="side-nav">
+      <button type="button" class="nav-item active" data-tab="review">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.64 14.75A1.36 1.36 0 1 1 13.36 14.75A1.36 1.36 0 1 1 10.64 14.75Z" fill="currentColor"/></svg>
+        <span>联合复核台</span>
+        <span class="nav-badge num" id="nav-pending-badge">0</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="live" id="nav-live-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 10L21 7.5V16.5L16 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>实时画面</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="report">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M4 16.66L12 20.02L20 16.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 12.56L12 15.92L20 12.56" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 4L20 7.8L12 11.6L4 7.8Z" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>值班日报</span>
+      </button>
+    </nav>
+
+    <div class="nav-group">街区点位</div>
+    <div class="cam-list">
+      <button type="button" class="cam-item" data-cam="" aria-pressed="true"><span>全部点位</span><b class="num" id="cam-cnt-all">0</b></button>
+      <button type="button" class="cam-item" data-cam="C1" aria-pressed="false"><span>C1 北入口广场</span><b class="num" id="cam-cnt-C1">0</b></button>
+      <button type="button" class="cam-item" data-cam="C2" aria-pressed="false"><span>C2 步行街转角</span><b class="num" id="cam-cnt-C2">0</b></button>
+      <button type="button" class="cam-item" data-cam="C3" aria-pressed="false"><span>C3 中心广场</span><b class="num" id="cam-cnt-C3">0</b></button>
+      <button type="button" class="cam-item" data-cam="C4" aria-pressed="false"><span>C4 南出口通道</span><b class="num" id="cam-cnt-C4">0</b></button>
+    </div>
+
+    <div class="side-footer">
+      <div class="profile-chip">
+        <div class="avatar-dot" aria-hidden="true">枢</div>
+        <div class="profile-meta">
+          <div class="profile-name">值班席 A</div>
+          <div class="profile-sub">本地离线 · 审计留痕</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="filter-pills" id="status-filters" role="group" aria-label="状态筛选">
+        <button type="button" class="pill-toggle active" data-status="">全部预警</button>
+        <button type="button" class="pill-toggle" data-status="pending">待复核</button>
+        <button type="button" class="pill-toggle" data-status="camera_health">镜头异常</button>
+        <button type="button" class="pill-toggle" data-status="confirmed">已确认</button>
+        <button type="button" class="pill-toggle" data-status="resolved">已处置</button>
+        <button type="button" class="pill-toggle" data-status="falseAlarm">已排除</button>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="ctrl-btn" id="refresh-btn">立即刷新</button>
+        <a class="btn-cta" id="export-csv-btn" href="/api/reports/daily.csv?source=local" download>导出值班日报 CSV →</a>
+      </div>
+    </header>
+
+    <main class="page-body">
+      <div class="page-head">
+        <h1 class="page-title" id="page-title">联合预警人工复核台</h1>
+        <div class="live-status-group">
+          <div class="clock-pill num" id="live-clock"><i class="dot live-pulse"></i><span id="live-clock-text">--:--:--</span></div>
+          <div class="status-pill-bar" id="run-status"><i class="dot ok"></i><span id="run-status-text">实时接收各端推送</span></div>
+        </div>
+      </div>
+
+      <section class="kpi-grid" aria-label="值班汇总">
+        <div class="kpi-card">
+          <div class="kpi-top"><span>待人工复核</span></div>
+          <div class="kpi-num num warn" id="kpi-pending">0 条</div>
+          <div class="kpi-sub">须人工目视核查</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>已确认 / 已处置</span></div>
+          <div class="kpi-num num ok" id="kpi-handled">0 条</div>
+          <div class="kpi-sub num" id="kpi-total-sub">今日实收 0 条</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>复核留痕动作</span></div>
+          <div class="kpi-num num brand" id="kpi-actions">0 次</div>
+          <div class="kpi-sub">不可篡改审计流</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>设备维护提醒</span></div>
+          <div class="kpi-num num" id="kpi-maint">0 条</div>
+          <div class="kpi-sub">镜头遮挡 / 模糊 / 雨滴</div>
+        </div>
+      </section>
+
+      <section class="cam-health-strip" id="cam-health-strip" aria-label="点位镜头健康状态">
+        <div class="strip-label">点位镜头状态</div>
+        <div class="strip-items" id="cam-health-items"></div>
+      </section>
+
+      <section class="view-pane" id="pane-review">
+        <div class="review-layout">
+          <div class="card">
+            <div class="card-head">
+              <div><h2>街区点位态势与队列</h2><p class="card-desc num" id="review-count">0 条</p></div>
+              <span class="sub-meta" id="map-chip">全部点位</span>
+            </div>
+            <div class="map-box" id="map"></div>
+            <div class="alert-feed card-stack-gap" id="alert-feed"></div>
+          </div>
+          <div class="card detail-card" id="detail-panel"><p class="card-desc">等待各终端推送预警，点击左侧条目开始人工复核</p></div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-live" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="live-view-title">四路点位实时巡视与镜头体检</h2>
+              <p class="card-desc" id="live-view-desc">C1–C4 四路实景视频流持续抽帧体检，点击任意一路放大为独立大视口</p>
+            </div>
+            <div class="overlay-toggles">
+              <button type="button" class="ctrl-btn-sm" id="live-grid-btn" hidden>返回四路巡视</button>
+              <button type="button" class="ctrl-btn-sm" id="live-scan-now">立即复检四路</button>
+            </div>
+          </div>
+
+          <div class="live-wall-grid" id="live-wall-grid"></div>
+
+          <div class="live-focus-wrap" id="live-focus-wrap" hidden>
+            <div class="live-focus-stage">
+              <video id="live-focus-video" autoplay muted loop playsinline></video>
+              <div class="health-chip" id="live-focus-chip"><i class="dot ok"></i><span id="live-focus-chip-text">实时检测中</span></div>
+            </div>
+            <div class="live-focus-bar">
+              <div>
+                <b id="live-focus-name">C1 北入口广场</b>
+                <p class="card-desc num" id="live-focus-metrics">正在采集当前帧光学指标…</p>
+              </div>
+              <div class="overlay-toggles">
+                <button type="button" class="ctrl-btn" id="live-focus-back">返回四路巡视</button>
+                <button type="button" class="btn-cta" id="live-focus-report" hidden>上报镜头异常入值班台 →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-report" hidden>
+        <div class="card report-card">
+          <div class="card-head">
+            <div><h2>今日值班日报台账</h2><p class="card-desc num" id="report-meta">0 条</p></div>
+            <a class="ctrl-btn-sm" href="/api/reports/daily.csv?source=local" download>下载 CSV</a>
+          </div>
+          <div class="report-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>时间</th><th>来源终端</th><th>点位</th><th>提示类型</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="review-dialog" class="review-dialog">
+  <form id="review-form">
+    <div class="dialog-head"><h2 id="dialog-title">人工复核</h2><p id="dialog-sub" class="card-desc"></p></div>
+    <label class="field-box"><span>复核依据与处置记录</span><textarea id="dialog-reason" rows="3" maxlength="240" placeholder="填写目视核查结论或现场处置情况"></textarea></label>
+    <p class="error-text" id="dialog-error" role="alert"></p>
+    <div class="dialog-foot"><button type="button" class="ctrl-btn" id="dialog-cancel">取消</button><button type="submit" class="btn-cta">保存留痕 →</button></div>
+  </form>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>

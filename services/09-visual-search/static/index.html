@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>语图快搜 · 自然语言画面检索台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand-head">
+      <div class="brand-mark" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-title">语图快搜</div>
+        <div class="brand-sub">自然语言画面检索台</div>
+      </div>
+    </div>
+
+    <div class="nav-group">检索视图</div>
+    <nav class="side-nav">
+      <button type="button" class="nav-item active" data-tab="search">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M11 19A8 8 0 1 0 11 3A8 8 0 0 0 11 19Z" stroke="currentColor" stroke-width="1.8"/><path d="M21 21L16.65 16.65" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>一句话查图</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="live">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 10L21 7.5V16.5L16 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>实时画面</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="library">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M4 16.66L12 20.02L20 16.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 12.56L12 15.92L20 12.56" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 4L20 7.8L12 11.6L4 7.8Z" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>本地素材库</span>
+        <span class="nav-badge num" id="nav-lib-badge">0</span>
+      </button>
+    </nav>
+
+    <div class="nav-group">点位筛选</div>
+    <div class="cam-list">
+      <button type="button" class="cam-item" data-cam="" aria-pressed="true"><span>全部点位</span><b class="num" id="cam-cnt-all">0</b></button>
+      <button type="button" class="cam-item" data-cam="C1" aria-pressed="false"><span>C1 北入口广场</span></button>
+      <button type="button" class="cam-item" data-cam="C2" aria-pressed="false"><span>C2 步行街转角</span></button>
+      <button type="button" class="cam-item" data-cam="C3" aria-pressed="false"><span>C3 中心广场</span></button>
+      <button type="button" class="cam-item" data-cam="C4" aria-pressed="false"><span>C4 南出口通道</span></button>
+    </div>
+
+    <div class="side-footer">
+      <div class="profile-chip">
+        <div class="avatar-dot" aria-hidden="true">语</div>
+        <div class="profile-meta">
+          <div class="profile-name">独立语搜端</div>
+          <div class="profile-sub" id="model-meta-sub">中文图文离线模型</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <form class="search-bar-row topbar-search" id="search-form">
+        <input id="query-text" class="search-input" type="text" maxlength="128" placeholder="输入自然语言，如：穿红衣服的行人 / 骑摩托车或电动车 / 背双肩包">
+        <button type="submit" class="btn-cta" id="search-btn">检索画面 →</button>
+      </form>
+
+      <div class="top-actions">
+        <div class="demo-switch" id="model-switch" role="group" aria-label="推理档位">
+          <button type="button" class="demo-btn active" data-model="chinese_clip">中文高精档</button>
+          <button type="button" class="demo-btn" data-model="tiny">轻量档</button>
+        </div>
+        <button type="button" class="ctrl-btn" id="export-zip-btn" disabled>导出候选包</button>
+        <label class="ctrl-btn" for="ingest-input">
+          <span>导入本地图</span>
+          <input id="ingest-input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </label>
+      </div>
+    </header>
+
+    <main class="page-body">
+      <div class="page-head">
+        <h1 class="page-title" id="page-title">自然语言画面检索</h1>
+        <div class="live-status-group">
+          <div class="clock-pill num" id="live-clock"><i class="dot live-pulse"></i><span id="live-clock-text">--:--:--</span></div>
+          <div class="status-pill-bar" id="run-status"><i class="dot ok"></i><span id="run-status-text">就绪</span></div>
+        </div>
+      </div>
+
+      <div class="health-alert-banner" id="cam-health-banner" role="alert" hidden>
+        <div class="health-alert-copy">
+          <b id="cam-health-banner-title">镜头画质异常预警</b>
+          <span id="cam-health-banner-desc"></span>
+        </div>
+        <div class="overlay-toggles">
+          <button type="button" class="btn-cta" id="cam-health-report-btn">一键上报 #10 看板 →</button>
+          <button type="button" class="ctrl-btn-sm" id="cam-health-dismiss-btn">暂不提示</button>
+        </div>
+      </div>
+
+      <section class="kpi-grid" aria-label="关键运行指标">
+        <div class="kpi-card">
+          <div class="kpi-top"><span>完整街景图库</span></div>
+          <div class="kpi-num num brand" id="kpi-total">0 张</div>
+          <div class="kpi-sub">公开授权街景离线库</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>检索耗时</span></div>
+          <div class="kpi-num num" id="kpi-ms">-- ms</div>
+          <div class="kpi-sub" id="kpi-model-sub">中文图文高精模型</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>召回排序</span></div>
+          <div class="kpi-num num ok" id="kpi-hits">0 条</div>
+          <div class="kpi-sub">按语义匹配度由高到低</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>已送审看板</span></div>
+          <div class="kpi-num num warn" id="kpi-sent">0 条</div>
+          <div class="kpi-sub">仅作提示交人工复核</div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-search">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>检索结果图墙</h2>
+              <p class="card-desc" id="stage-desc">支持颜色、衣着、随身物品、车辆与点位时段组合检索</p>
+            </div>
+            <div class="chip-row" id="quick-chips">
+              <button type="button" class="ctrl-btn-sm" data-q="穿红衣服的行人">穿红衣服的行人</button>
+              <button type="button" class="ctrl-btn-sm" data-q="骑摩托车或电动车的人">骑电动车</button>
+              <button type="button" class="ctrl-btn-sm" data-q="背双肩包的行人">背双肩包</button>
+              <button type="button" class="ctrl-btn-sm" data-q="穿蓝色上衣或外套的人">蓝外套</button>
+              <button type="button" class="ctrl-btn-sm" data-q="撑雨伞的行人">打雨伞</button>
+              <button type="button" class="ctrl-btn-sm" data-q="抱小孩或带儿童的行人">带小孩</button>
+            </div>
+          </div>
+          <div class="parsed-strip" id="parsed-strip"></div>
+          <div class="match-grid" id="match-grid">
+            <p class="card-desc">选择常用检索词或在顶栏输入中文描述开始检索</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-live" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>实时画面语义匹配与镜头画质监测</h2>
+              <p class="card-desc" id="live-desc">边播边按当前输入的中文描述实时匹配当前帧，同时逐帧监测镜头雨滴/模糊/遮挡异常</p>
+            </div>
+            <div class="demo-switch" id="live-source-switch" role="group" aria-label="实时视频源">
+              <button type="button" class="demo-btn active" data-live-src="/demos/intel_street.mp4" data-live-cam="C1">街区实景</button>
+              <button type="button" class="demo-btn" data-live-src="/demos/supervisely_crowd.mp4" data-live-cam="C3">大客流实景</button>
+              <button type="button" class="demo-btn" data-live-src="/demos/04_lens_raindrops.mp4" data-live-cam="C4">雨滴水渍镜头</button>
+              <button type="button" class="demo-btn" id="live-webcam-btn">本机摄像头</button>
+            </div>
+          </div>
+
+          <div class="video-stage" id="live-stage">
+            <video id="live-video" src="/demos/intel_street.mp4" autoplay muted loop playsinline></video>
+            <img id="stream-img" alt="RTSP 实时画面" hidden>
+            <div class="verdict-chip" id="live-match-chip">等待实时语义匹配…</div>
+            <div class="health-chip" id="live-health-chip"><i class="dot ok"></i><span id="live-health-text">实时镜头监测中 · 画面正常</span></div>
+          </div>
+
+          <div class="live-toolbar">
+            <div class="live-metrics-inline num" id="live-metrics-text">匹配词：穿红衣服的行人 · 等待抽帧检测…</div>
+            <div class="overlay-toggles">
+              <select id="live-cam-select" class="ctrl-btn-sm" aria-label="当前通道点位">
+                <option value="C1">C1 北入口广场</option>
+                <option value="C2">C2 步行街转角</option>
+                <option value="C3">C3 中心广场</option>
+                <option value="C4">C4 南出口通道</option>
+              </select>
+              <button type="button" class="ctrl-btn" id="live-report-health-btn" hidden>上报镜头异常至 #10</button>
+              <button type="button" class="btn-cta" id="live-match-now-btn">立即检测当前帧 →</button>
+            </div>
+          </div>
+
+          <div class="chip-row" id="live-quick-chips">
+            <button type="button" class="ctrl-btn-sm" data-live-q="街区道路与行人">街区道路与行人</button>
+            <button type="button" class="ctrl-btn-sm" data-live-q="大客流密集人群">大客流密集人群</button>
+            <button type="button" class="ctrl-btn-sm" data-live-q="穿红衣服的行人">穿红衣服的行人</button>
+            <button type="button" class="ctrl-btn-sm" data-live-q="骑摩托车或电动车的人">骑电动车</button>
+            <button type="button" class="ctrl-btn-sm" data-live-q="背双肩包的行人">背双肩包</button>
+          </div>
+
+          <div class="rtsp-row">
+            <input id="rtsp-url-input" class="stream-input" type="text" placeholder="可选：输入局域网 RTSP/HTTP 流地址（如 rtsp://192.168.1.10/stream1）">
+            <button type="button" class="ctrl-btn" id="rtsp-pull-btn">拉取流画面</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-library" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>本地离线素材库管理</h2>
+              <p class="card-desc num" id="lib-meta">当前 0 张</p>
+            </div>
+            <div class="overlay-toggles">
+              <button type="button" class="btn-cta" id="lib-health-scan-btn">图库画质体检 →</button>
+              <button type="button" class="ctrl-btn-sm" id="lib-load-demo">载入 240 张公开街景</button>
+              <button type="button" class="ctrl-btn-sm" id="lib-clear-btn">清空图库</button>
+            </div>
+          </div>
+          <p class="card-desc card-stack-gap">公开数据：COCO-CN v1.1 (MIT) / MS-COCO 2014 (CC-BY 4.0)，支持顶栏随时导入本地图片，可一键扫描全库偏暗、模糊或遮挡抓拍。</p>
+          <div class="lib-health-summary" id="lib-health-summary" hidden></div>
+          <div class="match-grid" id="lib-health-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
