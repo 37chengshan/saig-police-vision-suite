@@ -26,12 +26,19 @@ verify_sha256() {
 
 download_and_extract() {
   local name="$1" sha="$2" target_dir="$3" sentinel="$4"
+  shift 4
+  local parts=("$@")
   if [ -f "$ROOT_DIR/$target_dir/$sentinel" ]; then
     echo "[SKIP] $target_dir/$sentinel already exists."
     return 0
   fi
-  echo "[DOWNLOAD] ${BASE_URL}/${name} ..."
-  curl -fL --retry 3 --progress-bar -o "$TMP_DIR/$name" "${BASE_URL}/${name}"
+  : > "$TMP_DIR/$name"
+  for part in "${parts[@]}"; do
+    echo "[DOWNLOAD] ${BASE_URL}/${part} ..."
+    curl -fL --retry 3 --progress-bar -o "$TMP_DIR/$part" "${BASE_URL}/${part}"
+    cat "$TMP_DIR/$part" >> "$TMP_DIR/$name"
+    rm -f "$TMP_DIR/$part"
+  done
   echo "[VERIFY] SHA-256 checking $name ..."
   verify_sha256 "$TMP_DIR/$name" "$sha"
   mkdir -p "$ROOT_DIR/$target_dir"
@@ -43,13 +50,18 @@ download_and_extract \
   "dfine-xl-fp16-240mb.tar.gz" \
   "b291ce08119b66ae686a4ce23f21020086bce373b453011423db5c998f4929aa" \
   "models/dfine-xl" \
-  "model.safetensors"
+  "model.safetensors" \
+  "dfine-xl-fp16-240mb.tar.gz.partaa" \
+  "dfine-xl-fp16-240mb.tar.gz.partab"
 
 download_and_extract \
   "chinese-clip-vit-b16-fp16-359mb.tar.gz" \
   "c5d6a50b9c51e219c0f0fb2a4af79acfae3e1fff1be309b6fd37dfb2110c0834" \
   "services/09-visual-search/models/chinese_clip_vit_b16_fp16" \
-  "model.safetensors"
+  "model.safetensors" \
+  "chinese-clip-vit-b16-fp16-359mb.tar.gz.partaa" \
+  "chinese-clip-vit-b16-fp16-359mb.tar.gz.partab" \
+  "chinese-clip-vit-b16-fp16-359mb.tar.gz.partac"
 
 echo ""
 echo "全部高精度离线模型已就绪（D-FINE-XL 240MB + Chinese-CLIP 359MB）！"
