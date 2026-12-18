@@ -24,7 +24,7 @@ export default defineConfig({
   plugins: [react(), spaRouteHtmlPlugin()],
   resolve: {
     alias: {
-      '@kubai': '/Users/cc/.kubai-icons',
+      '@kubai': path.resolve(__dirname, 'vendor/kubai-icons'),
     },
   },
   server: {
@@ -32,7 +32,6 @@ export default defineConfig({
     fs: {
       allow: [
         path.resolve(__dirname),
-        '/Users/cc/.kubai-icons',
       ],
     },
     proxy: {

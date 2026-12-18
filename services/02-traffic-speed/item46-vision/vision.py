@@ -101,8 +101,9 @@ def Detector():
     dfine_dir = Path(os.getenv("DFINE_XL_DIR", str(Path(__file__).resolve().parents[2] / "models" / "dfine-xl"))) if (Path(__file__).resolve().parents[2] / "models" / "dfine-xl" / "model.safetensors").is_file() else Path(os.getenv("DFINE_XL_DIR", str(Path(__file__).resolve().parents[3] / "models" / "dfine-xl")))
     if os.getenv("USE_TINY_ONNX", "0") != "1" and (dfine_dir / "model.safetensors").is_file():
         try:
-            for _sp in ("/opt/homebrew/lib/python3.12/site-packages", "/Users/cc/Library/Python/3.12/lib/python/site-packages", "/opt/homebrew/opt/python@3.12/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages"):
-                if os.path.isdir(_sp) and _sp not in sys.path:
+            import site as _site
+            for _sp in (*_site.getsitepackages(), _site.getusersitepackages(), "/opt/homebrew/lib/python3.12/site-packages"):
+                if _sp and os.path.isdir(_sp) and _sp not in sys.path:
                     sys.path.append(_sp)
             import torch
             if torch.cuda.is_available():

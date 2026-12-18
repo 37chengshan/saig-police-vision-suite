@@ -217,9 +217,9 @@ impl AmapConfig {
                 candidates.push(PathBuf::from(explicit));
             }
         }
+        candidates.push(PathBuf::from("../../services/10-alert-review-board/.env"));
         candidates.push(PathBuf::from("../../10/repo/.env"));
         candidates.push(PathBuf::from("../10/repo/.env"));
-        candidates.push(PathBuf::from("/Users/cc/产物/45-saig-orders/submit/10/repo/.env"));
         candidates.push(PathBuf::from("../.env"));
         candidates.push(PathBuf::from(".env"));
 

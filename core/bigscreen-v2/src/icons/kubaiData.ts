@@ -1,4 +1,4 @@
-// Auto-compiled from local /Users/cc/.kubai-icons/ (Kubai Icons)
+// Auto-compiled Kubai layered icons bundle (self-contained offline)
 // Layered colorful icons (rest + hover poses) for widget drawer & cards + 24-grid line icons for toolbar controls.
 
 export type KubaiLayeredName = "map-pinned" | "bell-ring" | "activity" | "chart-area" | "chart-donut" | "camera" | "clock" | "chart-bar" | "shield-check" | "layers" | "layout-dashboard" | "gauge";
