@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 340" preserveAspectRatio="none">
+<defs>
+<pattern id="blocks" width="96" height="76" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)">
+<rect width="96" height="76" fill="#ffffff"/>
+<path d="M4 6h40v28H4z M48 6h44v28H48z M4 38h88v32H4z" fill="#f7f7f5"/>
+<path d="M10 10h26v18H10z M54 11h30v10H54z M11 45h19v19H11z M35 45h48v11H35z" fill="#efefef"/>
+</pattern>
+</defs>
+<rect width="400" height="340" fill="url(#blocks)"/>
+<path d="M-10 260 Q120 236 239 135 T430 18" fill="none" stroke="#e4f1fb" stroke-width="40"/>
+<path d="M-10 260 Q120 236 239 135 T430 18" fill="none" stroke="#cde5f7" stroke-width="24"/>
+<path d="M-20 110L420 220M42 -20L206 350M226 -20L391 350M0 307L400 124" fill="none" stroke="#ffffff" stroke-width="13"/>
+<path d="M-20 110L420 220M42 -20L206 350M226 -20L391 350M0 307L400 124" fill="none" stroke="#e2e2de" stroke-width="1.2" stroke-dasharray="6 4"/>
+<path d="M12 145l45 12-16 53-44-10z M235 250l56-26 27 58-57 26z" fill="#e3f3e8"/>
+<g font-family="-apple-system,'PingFang SC',sans-serif" font-size="10.5" font-weight="500" fill="#737373" letter-spacing="2.5">
+<text transform="translate(145 142) rotate(14)">长安街</text>
+<text transform="translate(160 246) rotate(-24)">步行街</text>
+<text transform="translate(257 115) rotate(-36)" fill="#3b78a8">沿河步道</text>
+</g>
+</svg>

@@ -1,0 +1,11 @@
+services:
+  crowd-warning:
+    build: .
+    ports:
+      - "${PORT:-3051}:3051"
+    environment:
+      - PORT=3051
+      - BOARD_PORT=${BOARD_PORT:-3047}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

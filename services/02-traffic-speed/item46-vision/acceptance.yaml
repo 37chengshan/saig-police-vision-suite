@@ -1,0 +1,80 @@
+# 验收员 canonical acceptance · #02 车流统计与机动车、非机动车穿行识别（item46，按订单手册验收标准与分值）
+order: '#02'
+title: 车流统计与机动车、非机动车穿行识别
+issuer: 江岸区公安分局
+level: A
+base_points: 80
+dir: .
+items:
+- name: 三类目标识别准确率 ≥85%
+  score: 30
+  type: metric
+  cmd: python3 check.py
+  metric: accuracy
+  threshold: 0.85
+  direction: gte
+  dataset: ../metrics/report.json
+  partial:
+    fail_at: 0.6
+    pass_at: 0.85
+- name: 驶入禁行区事件召回 ≥80%，误报每小时 ≤3 次
+  score: 30
+  type: script
+  cmd: python3 -m unittest -v
+  rubric: 规则/时序单测；真实留出序列的召回与误报率需公开数据盲测
+- name: 区域可在界面上画、可保存
+  score: 15
+  type: script
+  cmd: python3 -m unittest -v
+- name: 单张图片处理 ≤1 秒
+  score: 15
+  type: metric
+  cmd: python3 check.py
+  metric: max_ms
+  threshold: 1000
+  direction: lte
+  dataset: ../metrics/report.json
+- name: 说明完整
+  score: 10
+  type: manual
+  rubric: README、一页说明、5 张截图、5 分钟演示脚本齐全
+redlines:
+- id: faces
+  name: 不做人脸识别、不做身份比对，不输出任何人的身份信息
+  rule: face-recognition
+  paths: &id001
+  - vision.py
+  - density.py
+  - objects.py
+  - pose.py
+  - rules.py
+  - rtdetr.py
+  - traffic_sample.py
+  - traffic_sequences.py
+  - evaluate.py
+  - traffic_onnx.py
+  - INTERFACE.md
+  - check.py
+- id: cloud
+  name: 识别结果不上传第三方云端接口，方案本地离线运行
+  rule: cloud-api
+  paths: *id001
+- id: external
+  name: 不对外上传数据
+  rule: external-upload
+  paths:
+  - vision.py
+  - density.py
+  - objects.py
+  - pose.py
+  - rules.py
+  - rtdetr.py
+  - traffic_sample.py
+  - traffic_sequences.py
+  - evaluate.py
+  - traffic_onnx.py
+  - check.py
+- id: pii
+  name: 不输出真实个人信息
+  rule: pii
+  paths: *id001

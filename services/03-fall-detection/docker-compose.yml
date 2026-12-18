@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-4303}:4303"
+    environment:
+      - PORT=4303
+      - BOARD_DIR=/app/data
+      - BOARD_PUSH_URL=${BOARD_PUSH_URL:-}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

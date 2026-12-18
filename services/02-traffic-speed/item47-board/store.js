@@ -1,0 +1,193 @@
+import { DatabaseSync } from 'node:sqlite'
+import { createHash } from 'node:crypto'
+import { HTTPException } from 'hono/http-exception'
+
+export const names=['客流密度','车辆驶入','倒地提示','肢体冲突','人员围聚','长条物品','外观候选','大件包裹','检索候选']
+export const day = ms => new Date(ms+28800000).toISOString().slice(0,10)
+export function check(ok,msg='请求格式有误',status=400) {
+  if (!ok) throw new HTTPException(status,{message:msg})
+}
+const transitions={pending:{confirm:'confirmed',falseAlarm:'falseAlarm'},confirmed:{resolve:'resolved'}}
+const signals={'02':['车辆驶入禁行区','非机动车快速穿行','非机动车超速穿行','机动车超速穿行','镜头异常告警'],'03':['疑似倒地持续'],'04':['疑似肢体冲突'],'05':['人数突增','持续围聚'],'08':['遮挡物持续停留','大件包裹随行']}
+export const hash = bytes => createHash('sha256').update(bytes).digest('hex')
+const validDay = d => /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().startsWith(d)
+export class Store {
+  constructor(file,clock=Date.now){
+    this.db=new DatabaseSync(file)
+    this.clock=clock
+    this.db.exec(`
+      PRAGMA journal_mode=WAL;
+      PRAGMA foreign_keys=ON;
+      CREATE TABLE IF NOT EXISTS alerts(
+        id TEXT PRIMARY KEY, source TEXT NOT NULL, at INTEGER NOT NULL,
+        payload TEXT NOT NULL, state TEXT DEFAULT 'pending', version INTEGER DEFAULT 0);
+      CREATE INDEX IF NOT EXISTS daily ON alerts(source, at);
+      CREATE TABLE IF NOT EXISTS assets(id TEXT PRIMARY KEY, data BLOB);
+      CREATE TABLE IF NOT EXISTS reviews(
+        requestId TEXT PRIMARY KEY, id TEXT REFERENCES alerts(id), at INTEGER,
+        actor TEXT, action TEXT, reason TEXT, before TEXT, after TEXT, version INTEGER,
+        UNIQUE(id,version));
+      CREATE TABLE IF NOT EXISTS zones(
+        cameraId TEXT PRIMARY KEY, polygon TEXT NOT NULL, updatedAt INTEGER NOT NULL);
+    `)
+    const date=day(clock())
+    if(!this.db.prepare("SELECT 1 FROM alerts WHERE source='mock' LIMIT 1").get()){
+      this.write(()=>{
+        for(let i=0;i<18;i++){
+          const at=Date.parse(date+'T00:00:00+08:00')+Math.max(0,Math.min(16*3600000,clock()-Date.parse(date+'T00:00:00+08:00'))-i*187000)
+          const id='E'+String(i+1).padStart(2,'0')
+          const order=i%9
+          const e={schemaVersion:1,eventId:id,source:'mock',orderId:String(order+1).padStart(2,'0'),
+            cameraId:'C'+(1+i%4),kind:names[order],capturedAt:new Date(at).toISOString(),
+            evidence:Array.from({length:order===3?11:1},(_,j)=>({
+              assetId:id+'-'+j,role:order===3?j-5:0,capturedAt:new Date(at+(order===3?j-5:0)*1000).toISOString()}))}
+          this.db.prepare("INSERT INTO alerts(id,source,at,payload) VALUES(?,'mock',?,?)").run(id,at,JSON.stringify(e))
+        }
+      })
+    }
+  }
+  write(fn){
+    this.db.exec('BEGIN IMMEDIATE')
+    try {const value=fn();this.db.exec('COMMIT');return value}
+    catch(e){this.db.exec('ROLLBACK');throw e}
+  }
+  ingest(e,jpeg){
+    check(e?.schemaVersion===1 && e.source==='local' && /^0[1-9]$/.test(e.orderId)
+      && /^C[1-4]$/.test(e.cameraId) && /^L[\w-]{1,64}$/.test(e.eventId))
+    const at=Date.parse(e.capturedAt)
+    check(Number.isFinite(at) && /(?:Z|[+-]\d\d:\d\d)$/.test(e.capturedAt) && validDay(e.capturedAt.slice(0,10)))
+    const bytes=Buffer.from(jpeg||'','base64')
+    check(bytes.length>4 && bytes.length<=12*1024*1024 && ((bytes.readUInt16BE(0)===65496 &&
+      bytes.readUInt16BE(bytes.length-2)===65497)||bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'),'需要本地 JPEG 或 PNG 证据')
+    const assetId=hash(bytes)
+    const {eventId,orderId,cameraId,capturedAt}=e
+    const payload={eventId,orderId,cameraId,capturedAt,schemaVersion:1,source:'local',
+      kind:names[Number(orderId)-1],evidence:[{assetId,role:0,capturedAt,sha256:assetId}]}
+    if(signals[orderId] && Array.isArray(e.events)){
+      const matches=signals[orderId].filter(name=>e.events.includes(name))
+      if(matches.length)payload.kind=matches.join('、')
+    }
+    if(e.simulated===true)payload.simulated=true
+    if(Array.isArray(e.curve)&&e.curve.length<=600&&e.curve.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))payload.curve=e.curve
+    if(Number.isSafeInteger(e.people) && e.people>=0) payload.people=e.people
+    if(typeof e.speedKmh==='number' && Number.isFinite(e.speedKmh) && e.speedKmh>=0) payload.speedKmh=Math.round(e.speedKmh*10)/10
+    if(typeof e.alertType==='string' && e.alertType.length<=32) payload.alertType=e.alertType
+    if(typeof e.note==='string' && e.note.length<=160) payload.note=e.note
+    if(Array.isArray(e.zone) && e.zone.length<=100 && e.zone.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&x>=0&&x<=1))) payload.zone=e.zone
+    return this.write(()=>{
+      const prior=this.db.prepare('SELECT payload FROM alerts WHERE id=?').get(eventId)
+      if(prior){
+        const frozen=JSON.parse(prior.payload)
+        frozen.evidence=frozen.evidence.filter(a=>a.role===0)
+        check(JSON.stringify(frozen)===JSON.stringify(payload),'同号提示内容不一致',409)
+        return {eventId,duplicate:true}
+      }
+      this.db.prepare('INSERT OR IGNORE INTO assets VALUES(?,?)').run(assetId,bytes)
+      this.db.prepare("INSERT INTO alerts(id,source,at,payload) VALUES(?,'local',?,?)").run(eventId,at,JSON.stringify(payload))
+      return {eventId}
+    })
+  }
+  append(id,{jpeg,role,capturedAt}){
+    const bytes=Buffer.from(jpeg,'base64')
+    check(Number.isInteger(role)&&role!==0&&Math.abs(role)<=5&&bytes.length<=12*1024*1024)
+    return this.write(()=>{
+      const entry=this.db.prepare('SELECT payload FROM alerts WHERE id=?').get(id)
+      check(entry,'找不到提示',404)
+      const payload=JSON.parse(entry.payload)
+      const when=Date.parse(capturedAt)
+      check(payload.source==='local'&&payload.orderId==='04'&&/(?:Z|[+-]\d\d:\d\d)$/.test(capturedAt)&&
+        payload.evidence.every(a=>a.role===role||(when-Date.parse(a.capturedAt))*(role-a.role)>0),'请按抓拍时间补图')
+      const assetId=hash(bytes)
+      const old=payload.evidence.find(a=>a.role===role)
+      if(old){
+        check(old.assetId===assetId&&old.capturedAt===capturedAt,'证据位置已占用',409)
+        return {duplicate:true}
+      }
+      check(!payload.evidence.some(a=>a.assetId===assetId),'不接受重复帧',409)
+      payload.evidence.push({assetId,role,capturedAt,sha256:assetId})
+      payload.evidence.sort((a,b)=>a.role-b.role)
+      this.db.prepare('INSERT OR IGNORE INTO assets VALUES(?,?)').run(assetId,bytes)
+      this.db.prepare('UPDATE alerts SET payload=? WHERE id=?').run(JSON.stringify(payload),id)
+      return {count:payload.evidence.length}
+    })
+  }
+  review(id,body,actor){
+    const {action,expectedVersion,requestId}=body
+    const reason=typeof body.reason==='string'?body.reason.trim():''
+    check(/^[\w-]{8,80}$/.test(requestId) && Number.isSafeInteger(expectedVersion)
+      && ['confirm','falseAlarm','resolve','confirmResolve','reopen'].includes(action))
+    check(reason.length<=240 && (action==='confirm'||reason.length>0),'请填写原因或处置结果')
+    return this.write(()=>{
+      const prior=this.db.prepare('SELECT * FROM reviews WHERE requestId=?').get(requestId)
+      if(prior){
+        check(prior.id===id && prior.actor===actor && prior.action===(action==='confirmResolve'?'resolve':action) && prior.reason===reason && prior.version===expectedVersion+(action==='confirmResolve'?2:1),'重复请求内容不同',409)
+        return prior
+      }
+      const row=this.db.prepare('SELECT * FROM alerts WHERE id=?').get(id)
+      check(row,'找不到提示',404)
+      const combined=action==='confirmResolve'&&row.state==='pending'
+      const reopen=action==='reopen'&&['resolved','falseAlarm'].includes(row.state)
+      const next=combined?'resolved':reopen?'pending':transitions[row.state]?.[action]
+      check(next && row.version===expectedVersion,'记录已变更，请重新查看',409)
+      const insert=this.db.prepare('INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?,?)')
+      const now=this.clock()
+      if(combined){
+        insert.run('confirm:'+requestId,id,now,actor,'confirm','人工确认并处置',row.state,'confirmed',++row.version)
+        row.state='confirmed'
+      }
+      insert.run(requestId,id,now,actor,combined?'resolve':action,reason,row.state,next,++row.version)
+      this.db.prepare('UPDATE alerts SET state=?,version=? WHERE id=?').run(next,row.version,id)
+      return this.db.prepare('SELECT * FROM reviews WHERE requestId=?').get(requestId)
+    })
+  }
+  detail(id){
+    const item=this.db.prepare('SELECT * FROM alerts WHERE id=?').get(id)
+    check(item,'找不到提示',404)
+    return {...JSON.parse(item.payload),state:item.state,version:item.version,
+      reviews:this.db.prepare('SELECT * FROM reviews WHERE id=? ORDER BY version').all(id)}
+  }
+  daily(date,source,screen=false){
+    check(validDay(date) && ['mock','local'].includes(source))
+    const from=Date.parse(date+'T00:00:00+08:00'),to=from+86400000
+    const counts={pending:0,confirmed:0,falseAlarm:0,resolved:0}
+    const points={C1:0,C2:0,C3:0,C4:0},types={}
+    const entries=this.db.prepare(`SELECT a.*,
+      (SELECT after FROM reviews r WHERE r.id=a.id AND r.at<? ORDER BY version DESC LIMIT 1) AS final
+      FROM alerts a WHERE source=? AND a.at>=? AND a.at<? ORDER BY at DESC,id`).all(to,source,from,to)
+    const list=entries.map(row=>{
+      const e=JSON.parse(row.payload)
+      counts[row.final||'pending']++
+      points[e.cameraId]++
+      types[e.kind]=(types[e.kind]||0)+1
+      const {eventId,kind,orderId,cameraId,capturedAt}=e
+      return screen ? {eventId,kind,orderId,cameraId,capturedAt,state:row.final||'pending'}
+        : {...e,state:row.state,version:row.version}
+    })
+    const actions=this.db.prepare(`SELECT count(*) AS n FROM reviews JOIN alerts USING(id)
+      WHERE source=? AND reviews.at>=? AND reviews.at<?`).get(source,from,to).n
+    return {date,source,counts,actions,points,types,list,screen,generatedAt:this.clock()}
+  }
+  zones(){
+    const rows=this.db.prepare('SELECT cameraId, polygon, updatedAt FROM zones').all()
+    const out={}
+    for(const r of rows) out[r.cameraId]=JSON.parse(r.polygon)
+    return out
+  }
+  saveZone(cameraId,polygon){
+    check(/^C[1-4]$/.test(cameraId),'点位编号无效')
+    check(Array.isArray(polygon) && polygon.length>=3 && polygon.length<=40
+      && polygon.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&x>=0&&x<=1)),'区域需要至少三个有效顶点')
+    return this.write(()=>{
+      this.db.prepare('INSERT INTO zones(cameraId,polygon,updatedAt) VALUES(?,?,?) ON CONFLICT(cameraId) DO UPDATE SET polygon=excluded.polygon, updatedAt=excluded.updatedAt')
+        .run(cameraId,JSON.stringify(polygon),this.clock())
+      return {cameraId,polygon}
+    })
+  }
+  resetZone(cameraId){
+    check(/^C[1-4]$/.test(cameraId),'点位编号无效')
+    return this.write(()=>{
+      this.db.prepare('DELETE FROM zones WHERE cameraId=?').run(cameraId)
+      return {cameraId,reset:true}
+    })
+  }
+}

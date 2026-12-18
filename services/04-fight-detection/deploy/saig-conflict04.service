@@ -1,0 +1,14 @@
+[Unit]
+Description=街区安盾 (#04) Offline Vision Service
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/saig-conflict04
+Environment=PORT=4304
+ExecStart=/opt/saig-conflict04/.venv/bin/python app.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

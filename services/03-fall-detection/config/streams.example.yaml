@@ -1,0 +1,19 @@
+# 安护守望 (#03) 多路摄像头并发接入配置模板
+# 用法：python3 cli.py --config config/streams.example.yaml --fps 2
+streams:
+  - id: C1
+    source: "0"  # 本机 USB / UVC 摄像头
+    fps: 2.0
+    max_frames: 0
+  - id: C2
+    source: "rtsp://admin:YOUR_PASS@192.168.1.64:554/Streaming/Channels/101"  # 海康主码流
+    fps: 2.0
+    max_frames: 0
+  - id: C3
+    source: "rtsp://admin:YOUR_PASS@192.168.1.65:554/cam/realmonitor?channel=1&subtype=0"  # 大华主码流
+    fps: 2.0
+    max_frames: 0
+  - id: C4
+    source: "http://192.168.1.66:8080/video.mjpg"  # HTTP / MJPEG 流或快照地址
+    fps: 2.0
+    max_frames: 0

@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>街区安盾 · 激烈肢体冲突独立识别台</title>
+<link rel="stylesheet" href="/leaflet.css">
+<script src="/leaflet.js"></script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand-head">
+      <div class="brand-mark" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-title">街区安盾</div>
+        <div class="brand-sub">肢体冲突识别台</div>
+      </div>
+    </div>
+
+    <div class="nav-group">识别视图</div>
+    <nav class="side-nav" id="side-nav">
+      <button type="button" class="nav-item" data-tab="live">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M17 10L21 7.5V16.5L17 14Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>实时画面</span>
+      </button>
+      <button type="button" class="nav-item active" data-tab="monitor">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M3 11.5C3 9.643 3 8.464 3.732 7.732C4.464 7 5.643 7 7.5 7L8.5 7C10.357 7 11.536 7 12.268 7.732C13 8.464 13 9.643 13 11.5L13 12.5C13 14.357 13 15.536 12.268 16.268C11.536 17 10.357 17 8.5 17L7.5 17C5.643 17 4.464 17 3.732 16.268C3 15.536 3 14.357 3 12.5Z" stroke="currentColor" stroke-width="1.8"/><path d="M17 10.996C17 10.86 17 10.678 17.067 10.53C17.134 10.383 17.271 10.263 17.373 10.173C18.37 9.301 19.24 8.54 20.12 8.94C21 9.339 21 10.494 21 11.819L21 12.181C21 13.506 21 14.661 20.12 15.06C19.24 15.46 18.37 14.699 17.373 13.827C17.271 13.737 17.134 13.617 17.067 13.47C17 13.322 17 13.14 17 13.004Z" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>冲突监测台</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="review">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5L12 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.64 14.75A1.36 1.36 0 1 1 13.36 14.75A1.36 1.36 0 1 1 10.64 14.75Z" fill="currentColor"/></svg>
+        <span>11 帧复核</span>
+        <span class="nav-badge num" id="nav-pending-badge">0</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="report">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M4 16.66L12 20.02L20 16.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 12.56L12 15.92L20 12.56" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.218 9.811C5.261 8.989 4.375 8.618 4.375 7.82C4.375 7.022 5.261 6.651 7.218 5.829L10.954 4.259C11.386 4.078 11.698 3.947 12 3.947C12.302 3.947 12.614 4.078 13.046 4.259L16.782 5.829C18.739 6.651 19.625 7.022 19.625 7.82C19.625 8.618 18.739 8.989 16.782 9.811L13.046 11.381C12.614 11.562 12.302 11.693 12 11.693C11.698 11.693 11.386 11.562 10.954 11.381Z" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>执勤台账</span>
+      </button>
+    </nav>
+
+    <div class="nav-group">监测点位</div>
+    <div class="cam-list">
+      <button type="button" class="cam-item" data-cam="C1" aria-pressed="false"><span>C1 北入口广场</span><b class="num" id="cam-cnt-C1">0</b></button>
+      <button type="button" class="cam-item" data-cam="C2" aria-pressed="false"><span>C2 步行街转角</span><b class="num" id="cam-cnt-C2">0</b></button>
+      <button type="button" class="cam-item" data-cam="C3" aria-pressed="true"><span>C3 中心广场</span><b class="num" id="cam-cnt-C3">0</b></button>
+      <button type="button" class="cam-item" data-cam="C4" aria-pressed="false"><span>C4 南出口通道</span><b class="num" id="cam-cnt-C4">0</b></button>
+    </div>
+
+    <div class="side-footer">
+      <div class="profile-chip">
+        <div class="avatar-dot" aria-hidden="true">盾</div>
+        <div class="profile-meta">
+          <div class="profile-name">独立安盾端</div>
+          <div class="profile-sub">15.91 MB · 离线</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="demo-switch" id="demo-switch" role="group" aria-label="真实工况视频">
+        <button type="button" class="demo-btn active" data-demo="conflict">激烈冲突</button>
+        <button type="button" class="demo-btn" data-demo="normal">日常街景干扰</button>
+        <button type="button" class="demo-btn" data-demo="lens_raindrops">镜头雨滴水渍</button>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="ctrl-btn" id="cam-live-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><path d="M12 15A3 3 0 1 0 12 9A3 3 0 0 0 12 15Z" stroke="currentColor" stroke-width="1.8"/><path d="M2 12C3.8 7.6 7.6 5 12 5C16.4 5 20.2 7.6 22 12C20.2 16.4 16.4 19 12 19C7.6 19 3.8 16.4 2 12Z" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span id="cam-live-label">实时摄像头</span>
+        </button>
+
+        <button type="button" class="ctrl-btn" id="stream-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span id="stream-btn-label">接入流地址</span>
+        </button>
+
+        <label class="btn-cta" for="video-input">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><path d="M4 14.25V17.25A2.75 2.75 0 0 0 6.75 20H17.25A2.75 2.75 0 0 0 20 17.25V14.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15.6L12 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 9L12 4L17 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>上传视频 →</span>
+          <input id="video-input" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
+        </label>
+      </div>
+    </header>
+
+    <main class="page-body" id="page-body">
+      <div class="health-alert-banner" id="health-alert-banner" role="alert" hidden>
+        <div class="health-banner-left">
+          <i class="dot pending" id="health-banner-dot"></i>
+          <div>
+            <div class="health-banner-title" id="health-banner-title">镜头异常预警</div>
+            <div class="health-banner-metrics num" id="health-banner-metrics">清晰度 -- · 遮挡 --% · 雨滴 -- · 亮度 --</div>
+          </div>
+        </div>
+        <div class="health-banner-actions">
+          <button type="button" class="btn-cta" id="push-health-btn">上报 #10 维护看板 →</button>
+        </div>
+      </div>
+
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" id="page-title">激烈肢体冲突实时监测</h1>
+        </div>
+        <div class="live-status-group">
+          <div class="clock-pill num" id="live-clock"><i class="dot live-pulse"></i><span id="live-clock-text">--:--:--</span></div>
+          <div class="status-pill-bar" id="run-status"><i class="dot ok"></i><span id="run-status-text">实时识别中</span></div>
+        </div>
+      </div>
+
+      <section class="kpi-grid" aria-label="关键运行指标">
+        <div class="kpi-card">
+          <div class="kpi-top"><span>窗口采样</span></div>
+          <div class="kpi-num num" id="kpi-frames">0 帧</div>
+          <div class="kpi-sub num">16 帧滑动窗</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>离线耗时</span></div>
+          <div class="kpi-num num brand" id="kpi-ms">-- ms</div>
+          <div class="kpi-sub num">本地 CPU</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>冲突评分</span></div>
+          <div class="kpi-num num ok" id="kpi-score">--</div>
+          <div class="kpi-sub num" id="kpi-score-sub">阈值 90.4%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>待复核</span></div>
+          <div class="kpi-num num warn" id="kpi-pending">0 条</div>
+          <div class="kpi-sub num" id="kpi-pending-sub">累计 0 · 复核 0</div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-monitor">
+        <div class="split-grid">
+          <div class="card stage-card">
+            <div class="card-head">
+              <div>
+                <h2 id="stage-title">C3 中心广场 · 冲突演示</h2>
+                <p class="card-desc num" id="stage-desc">边播边识别 · 前5/触发/后5 自动留存</p>
+              </div>
+              <div class="overlay-toggles">
+                <button type="button" class="pill-toggle active" id="toggle-boxes" aria-pressed="true">检测框</button>
+                <button type="button" class="pill-toggle active" id="toggle-heat" aria-pressed="true">热力图</button>
+                <button type="button" class="ctrl-btn-sm" id="play-btn"><span id="play-label">暂停</span></button>
+                <button type="button" class="ctrl-btn-sm" id="export-frame-btn">导出帧图</button>
+              </div>
+            </div>
+
+            <div class="video-stage" id="video-stage">
+              <video id="live-video" playsinline muted loop preload="auto"></video>
+              <img id="stream-img" alt="外接摄像头实时画面" hidden>
+              <canvas id="overlay-canvas"></canvas>
+              <div class="verdict-chip ok" id="verdict-chip">正常互动</div>
+              <div class="frame-counter num" id="frame-counter">LIVE · 00:00</div>
+              <div class="health-chip" id="cam-health-chip"><i class="dot ok"></i><span>镜头清晰</span></div>
+            </div>
+
+            <div class="scrub-row">
+              <span class="scrub-time num" id="time-cur">00:00</span>
+              <div class="scrub-track" id="scrub-track" role="slider" tabindex="0" aria-label="视频进度">
+                <div class="scrub-fill" id="scrub-fill"></div>
+                <div class="scrub-alerts" id="scrub-alerts"></div>
+              </div>
+              <span class="scrub-time num" id="time-dur">00:00</span>
+            </div>
+            <div class="license-bar">
+              <span id="demo-license">公开数据：AIRTLab Violent Flows Dataset (MIT / Academic Open)</span>
+              <span class="num" id="live-fps">实时推理</span>
+            </div>
+
+            <div class="timeline-wrap">
+              <div class="sub-head">
+                <span>实时冲突置信度趋势波形</span>
+                <span class="sub-meta num" id="timeline-meta">实时刷新</span>
+              </div>
+              <div class="waveform-box"><canvas id="waveform-canvas"></canvas></div>
+              <div class="time-axis num" id="time-axis"></div>
+            </div>
+          </div>
+
+          <div class="card queue-card">
+            <div class="card-head">
+              <div>
+                <h2>冲突预警流</h2>
+                <p class="card-desc num" id="queue-desc">今日 0 条</p>
+              </div>
+              <button type="button" class="ctrl-btn-sm" id="goto-review-btn">复核台 →</button>
+            </div>
+            <div class="recent-list" id="recent-list"></div>
+            <div class="maint-box" id="maint-box" hidden>
+              <div>
+                <div class="maint-title" id="maint-title">设备维护</div>
+                <div class="maint-sub num" id="maint-sub"></div>
+              </div>
+              <span class="state-tag pending">维护</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-review" hidden>
+        <div class="review-grid">
+          <div class="card map-card">
+            <div class="card-head">
+              <div><h2>点位分布</h2><p class="card-desc" id="map-chip">全部点位</p></div>
+              <button type="button" class="ctrl-btn-sm" id="clear-site-btn">全部点位</button>
+            </div>
+            <div id="map"></div>
+            <div class="legend-row">
+              <span><i class="dot pending"></i>待复核</span>
+              <span><i class="dot confirmed"></i>已确认</span>
+              <span><i class="dot resolved"></i>已处置</span>
+              <span><i class="dot falseAlarm"></i>误报</span>
+            </div>
+          </div>
+          <div class="card list-card">
+            <div class="card-head"><h2>预警队列</h2><span class="count-pill num" id="review-count">0 条</span></div>
+            <div class="filter-pills" id="status-filters">
+              <button type="button" class="pill-toggle active" data-status="">全部</button>
+              <button type="button" class="pill-toggle" data-status="pending">待复核</button>
+              <button type="button" class="pill-toggle" data-status="confirmed">已确认</button>
+              <button type="button" class="pill-toggle" data-status="falseAlarm">误报</button>
+            </div>
+            <div class="alert-feed" id="alert-feed"></div>
+          </div>
+          <div class="card detail-card" id="detail-panel"></div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-report" hidden>
+        <div class="card report-card">
+          <div class="card-head">
+            <div><h2>执勤台账</h2><p class="card-desc num" id="report-meta">0 条</p></div>
+            <div class="overlay-toggles">
+              <button type="button" class="ctrl-btn-sm" id="refresh-report-btn">刷新</button>
+              <a class="ctrl-btn-sm" id="export-csv-btn" href="/api/reports/export.csv" download>导出 CSV</a>
+            </div>
+          </div>
+          <div class="report-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>时间</th><th>点位</th><th>类型</th><th>风险分</th><th>证据帧</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="review-dialog" class="review-dialog">
+  <form id="review-form">
+    <div class="dialog-head"><h2 id="dialog-title">确认提示</h2><p id="dialog-sub" class="card-desc"></p></div>
+    <label class="field-box"><span>复核说明</span><textarea id="dialog-reason" rows="3" maxlength="240" placeholder="填写目视核查依据或处置结果"></textarea></label>
+    <p class="error-text" id="dialog-error" role="alert"></p>
+    <div class="dialog-foot">
+      <button type="button" class="ctrl-btn" id="dialog-cancel">取消</button>
+      <button type="submit" class="btn-cta" id="dialog-submit">保存复核 →</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="stream-dialog" class="review-dialog">
+  <form id="stream-form">
+    <div class="dialog-head"><h2>接入摄像头或视频流</h2><p class="card-desc">USB · RTSP / ONVIF · HTTP / MJPEG · 本地文件</p></div>
+    <label class="field-box"><span>流地址或设备号</span><input id="stream-url-input" class="stream-input" type="text" placeholder="rtsp://user:pass@192.168.1.64:554/Streaming/Channels/101"></label>
+    <div class="stream-preset-row">
+      <button type="button" class="ctrl-btn-sm" data-preset="rtsp://admin:pass@192.168.1.64:554/Streaming/Channels/101">海康 RTSP</button>
+      <button type="button" class="ctrl-btn-sm" data-preset="http://192.168.1.66:8080/video.mjpg">HTTP / MJPEG</button>
+      <button type="button" class="ctrl-btn-sm" data-preset="0">USB 摄像头 0</button>
+      <button type="button" class="ctrl-btn-sm" id="onvif-scan-btn">ONVIF 扫描</button>
+    </div>
+    <div class="onvif-list" id="onvif-list"></div>
+    <p class="error-text" id="stream-error" role="alert"></p>
+    <div class="dialog-foot">
+      <button type="button" class="ctrl-btn" id="stream-cancel">取消</button>
+      <button type="button" class="ctrl-btn" id="stream-disconnect-btn" hidden>断开当前流</button>
+      <button type="submit" class="btn-cta" id="stream-submit">接入监测 →</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>

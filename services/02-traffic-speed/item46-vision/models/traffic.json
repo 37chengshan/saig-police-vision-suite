@@ -1,0 +1,13 @@
+{
+  "model": "YOLO11s W8 + YOLO26s W8 (Dual-ONNX Flip WBF)",
+  "sha256": "36f1c7558df313d01c588cf7cc498defe78b211c7d7a224aee6c8b4cdc74fb8f",
+  "aux_model": "traffic_aux.onnx",
+  "aux_sha256": "d2d0a15238975b2414177f33f2e234e01567d7c36a49142f5182416d95a35922",
+  "threshold": 0.22,
+  "class_thresholds": {
+    "person": 0.22,
+    "motor": 0.18,
+    "bike": 0.15
+  },
+  "wbf_weights": [1.0, 1.15, 0.9]
+}

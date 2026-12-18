@@ -1,0 +1,12 @@
+=== Clean-Dir Verification Order #03 ===
+start.sh syntax OK
+公开训练/验证数据来源说明（严禁使用真实监控画面）：
+  CAUCAFall (Mendeley Data, CC BY 4.0) & UR Fall Detection Dataset (AGH Univ., Academic Open)
+
+本仓库已直接内置冻结后的 <=20MB 推理权重（models/fall03/）与离线评测报告（runs/fall03/）。
+GET /api/health -> {"ok": true, "order": "03"}
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.453s
+
+OK

@@ -1,0 +1,1351 @@
+{
+  "summary": {
+    "arch": "s3d_kinetics400_fp16",
+    "size_mb": 15.91,
+    "threshold": 0.9038,
+    "validation": {
+      "total": 52,
+      "tp": 28,
+      "fn": 6,
+      "fp": 1,
+      "tn": 17,
+      "recall": 0.8235,
+      "fpr": 0.0556,
+      "max_neg_score": 0.9093,
+      "median_pos_score": 0.967
+    },
+    "validation_all_with_hardneg": {
+      "total": 70,
+      "tp": 28,
+      "fn": 6,
+      "fp": 1,
+      "tn": 35,
+      "recall": 0.8235,
+      "fpr": 0.0278,
+      "max_neg_score": 0.9093,
+      "median_pos_score": 0.967
+    },
+    "test": {
+      "total": 54,
+      "tp": 31,
+      "fn": 5,
+      "fp": 0,
+      "tn": 18,
+      "recall": 0.8611,
+      "fpr": 0.0,
+      "max_neg_score": 0.7866,
+      "median_pos_score": 0.9762
+    },
+    "test_unseen_hardneg_outdoor": {
+      "total": 18,
+      "tp": 0,
+      "fn": 0,
+      "fp": 0,
+      "tn": 18,
+      "recall": null,
+      "fpr": 0.0,
+      "max_neg_score": 0.4901,
+      "median_pos_score": 0.0
+    },
+    "teacher_r2plus1d_126mb": {
+      "validation": {
+        "auc": 0.933,
+        "recall": 0.7941,
+        "fpr": 0.0556,
+        "threshold": 0.735,
+        "tp": 27,
+        "fp": 1
+      },
+      "test": {
+        "total": 54,
+        "tp": 31,
+        "fn": 5,
+        "fp": 0,
+        "tn": 18,
+        "recall": 0.8611,
+        "fpr": 0.0
+      }
+    },
+    "device": "NVIDIA L4"
+  },
+  "rows": [
+    {
+      "key": "airtlab_non_violent_cam1_12",
+      "scene": "airtlab_non_violent_scene_12",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.73259,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_14",
+      "scene": "airtlab_non_violent_scene_14",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.53218,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_16",
+      "scene": "airtlab_non_violent_scene_16",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.15355,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_17",
+      "scene": "airtlab_non_violent_scene_17",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.83387,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_18",
+      "scene": "airtlab_non_violent_scene_18",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.29706,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_22",
+      "scene": "airtlab_non_violent_scene_22",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.84847,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_30",
+      "scene": "airtlab_non_violent_scene_30",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.12169,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_38",
+      "scene": "airtlab_non_violent_scene_38",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.3692,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_39",
+      "scene": "airtlab_non_violent_scene_39",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.81989,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_12",
+      "scene": "airtlab_non_violent_scene_12",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.69191,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_14",
+      "scene": "airtlab_non_violent_scene_14",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.85342,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_16",
+      "scene": "airtlab_non_violent_scene_16",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.68194,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_17",
+      "scene": "airtlab_non_violent_scene_17",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.24617,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_18",
+      "scene": "airtlab_non_violent_scene_18",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.2818,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_22",
+      "scene": "airtlab_non_violent_scene_22",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.87536,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_30",
+      "scene": "airtlab_non_violent_scene_30",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.03622,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_38",
+      "scene": "airtlab_non_violent_scene_38",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.57754,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_39",
+      "scene": "airtlab_non_violent_scene_39",
+      "source": "airtlab",
+      "y": 0,
+      "split": "validation",
+      "score": 0.90926,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_1",
+      "scene": "airtlab_violent_scene_1",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.84338,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam1_13",
+      "scene": "airtlab_violent_scene_13",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.85488,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam1_18",
+      "scene": "airtlab_violent_scene_18",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.98493,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_2",
+      "scene": "airtlab_violent_scene_2",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.86838,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam1_21",
+      "scene": "airtlab_violent_scene_21",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.94892,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_43",
+      "scene": "airtlab_violent_scene_43",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.91906,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_47",
+      "scene": "airtlab_violent_scene_47",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.96616,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_53",
+      "scene": "airtlab_violent_scene_53",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.93858,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_6",
+      "scene": "airtlab_violent_scene_6",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.95078,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_65",
+      "scene": "airtlab_violent_scene_65",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.94699,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_70",
+      "scene": "airtlab_violent_scene_70",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.98229,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_83",
+      "scene": "airtlab_violent_scene_83",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.97613,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_86",
+      "scene": "airtlab_violent_scene_86",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.89841,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam1_87",
+      "scene": "airtlab_violent_scene_87",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.99115,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_88",
+      "scene": "airtlab_violent_scene_88",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.97982,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_93",
+      "scene": "airtlab_violent_scene_93",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.99453,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_95",
+      "scene": "airtlab_violent_scene_95",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.97178,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_1",
+      "scene": "airtlab_violent_scene_1",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.5166,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam2_13",
+      "scene": "airtlab_violent_scene_13",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.98145,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_18",
+      "scene": "airtlab_violent_scene_18",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.98013,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_2",
+      "scene": "airtlab_violent_scene_2",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.81523,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam2_21",
+      "scene": "airtlab_violent_scene_21",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.96459,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_43",
+      "scene": "airtlab_violent_scene_43",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.92359,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_47",
+      "scene": "airtlab_violent_scene_47",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.97887,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_53",
+      "scene": "airtlab_violent_scene_53",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.93096,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_6",
+      "scene": "airtlab_violent_scene_6",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.94892,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_65",
+      "scene": "airtlab_violent_scene_65",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.97822,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_70",
+      "scene": "airtlab_violent_scene_70",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.9679,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_83",
+      "scene": "airtlab_violent_scene_83",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.95598,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_86",
+      "scene": "airtlab_violent_scene_86",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.99524,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_87",
+      "scene": "airtlab_violent_scene_87",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.97482,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_88",
+      "scene": "airtlab_violent_scene_88",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.98983,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_93",
+      "scene": "airtlab_violent_scene_93",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.99014,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_95",
+      "scene": "airtlab_violent_scene_95",
+      "source": "airtlab",
+      "y": 1,
+      "split": "validation",
+      "score": 0.99254,
+      "alert": true
+    },
+    {
+      "key": "outdoor_crowd_validation_000",
+      "scene": "outdoor_crowd_validation_000",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "validation",
+      "score": 0.00031,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_001",
+      "scene": "outdoor_crowd_validation_001",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "validation",
+      "score": 0.01364,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_002",
+      "scene": "outdoor_crowd_validation_002",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "validation",
+      "score": 0.31405,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_003",
+      "scene": "outdoor_crowd_validation_003",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "validation",
+      "score": 0.02822,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_004",
+      "scene": "outdoor_crowd_validation_004",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "validation",
+      "score": 0.00986,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_005",
+      "scene": "outdoor_crowd_validation_005",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "validation",
+      "score": 0.08329,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_006",
+      "scene": "outdoor_crowd_validation_006",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "validation",
+      "score": 0.01519,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_007",
+      "scene": "outdoor_crowd_validation_007",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "validation",
+      "score": 0.03259,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_008",
+      "scene": "outdoor_crowd_validation_008",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "validation",
+      "score": 0.00712,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_009",
+      "scene": "outdoor_crowd_validation_009",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "validation",
+      "score": 0.05707,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_010",
+      "scene": "outdoor_crowd_validation_010",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "validation",
+      "score": 0.00639,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_011",
+      "scene": "outdoor_crowd_validation_011",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "validation",
+      "score": 0.01705,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_012",
+      "scene": "outdoor_crowd_validation_012",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "validation",
+      "score": 0.04535,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_013",
+      "scene": "outdoor_crowd_validation_013",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "validation",
+      "score": 0.00193,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_014",
+      "scene": "outdoor_crowd_validation_014",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "validation",
+      "score": 0.13073,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_015",
+      "scene": "outdoor_crowd_validation_015",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "validation",
+      "score": 0.07586,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_016",
+      "scene": "outdoor_crowd_validation_016",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "validation",
+      "score": 0.00794,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_validation_017",
+      "scene": "outdoor_crowd_validation_017",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "validation",
+      "score": 0.01224,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_24",
+      "scene": "airtlab_non_violent_scene_24",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.45229,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_32",
+      "scene": "airtlab_non_violent_scene_32",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.10521,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_34",
+      "scene": "airtlab_non_violent_scene_34",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.47829,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_40",
+      "scene": "airtlab_non_violent_scene_40",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.18447,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_41",
+      "scene": "airtlab_non_violent_scene_41",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.0278,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_43",
+      "scene": "airtlab_non_violent_scene_43",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.03568,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_52",
+      "scene": "airtlab_non_violent_scene_52",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.09947,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_59",
+      "scene": "airtlab_non_violent_scene_59",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.49792,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam1_9",
+      "scene": "airtlab_non_violent_scene_9",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.23935,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_24",
+      "scene": "airtlab_non_violent_scene_24",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.36971,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_32",
+      "scene": "airtlab_non_violent_scene_32",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.11717,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_34",
+      "scene": "airtlab_non_violent_scene_34",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.78662,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_40",
+      "scene": "airtlab_non_violent_scene_40",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.36761,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_41",
+      "scene": "airtlab_non_violent_scene_41",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.05665,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_43",
+      "scene": "airtlab_non_violent_scene_43",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.04272,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_52",
+      "scene": "airtlab_non_violent_scene_52",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.01542,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_59",
+      "scene": "airtlab_non_violent_scene_59",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.05146,
+      "alert": false
+    },
+    {
+      "key": "airtlab_non_violent_cam2_9",
+      "scene": "airtlab_non_violent_scene_9",
+      "source": "airtlab",
+      "y": 0,
+      "split": "test",
+      "score": 0.10895,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam1_101",
+      "scene": "airtlab_violent_scene_101",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.9458,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_102",
+      "scene": "airtlab_violent_scene_102",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.91611,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_109",
+      "scene": "airtlab_violent_scene_109",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.90632,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_110",
+      "scene": "airtlab_violent_scene_110",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.88243,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam1_111",
+      "scene": "airtlab_violent_scene_111",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.85872,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam1_114",
+      "scene": "airtlab_violent_scene_114",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.9923,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_20",
+      "scene": "airtlab_violent_scene_20",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.98334,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_23",
+      "scene": "airtlab_violent_scene_23",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.99044,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_27",
+      "scene": "airtlab_violent_scene_27",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.99409,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_44",
+      "scene": "airtlab_violent_scene_44",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.98983,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_58",
+      "scene": "airtlab_violent_scene_58",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.99716,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_63",
+      "scene": "airtlab_violent_scene_63",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97754,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_69",
+      "scene": "airtlab_violent_scene_69",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.9932,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_73",
+      "scene": "airtlab_violent_scene_73",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97685,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_80",
+      "scene": "airtlab_violent_scene_80",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97024,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam1_91",
+      "scene": "airtlab_violent_scene_91",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.87621,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam1_96",
+      "scene": "airtlab_violent_scene_96",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.83868,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam1_97",
+      "scene": "airtlab_violent_scene_97",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97982,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_101",
+      "scene": "airtlab_violent_scene_101",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97262,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_102",
+      "scene": "airtlab_violent_scene_102",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.96486,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_109",
+      "scene": "airtlab_violent_scene_109",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97404,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_110",
+      "scene": "airtlab_violent_scene_110",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.90295,
+      "alert": false
+    },
+    {
+      "key": "airtlab_violent_cam2_111",
+      "scene": "airtlab_violent_scene_111",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97558,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_114",
+      "scene": "airtlab_violent_scene_114",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.9679,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_20",
+      "scene": "airtlab_violent_scene_20",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.99254,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_23",
+      "scene": "airtlab_violent_scene_23",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97951,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_27",
+      "scene": "airtlab_violent_scene_27",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.99371,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_44",
+      "scene": "airtlab_violent_scene_44",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97344,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_58",
+      "scene": "airtlab_violent_scene_58",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.95598,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_63",
+      "scene": "airtlab_violent_scene_63",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.98043,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_69",
+      "scene": "airtlab_violent_scene_69",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.99371,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_73",
+      "scene": "airtlab_violent_scene_73",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.90465,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_80",
+      "scene": "airtlab_violent_scene_80",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.98795,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_91",
+      "scene": "airtlab_violent_scene_91",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.97871,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_96",
+      "scene": "airtlab_violent_scene_96",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.90764,
+      "alert": true
+    },
+    {
+      "key": "airtlab_violent_cam2_97",
+      "scene": "airtlab_violent_scene_97",
+      "source": "airtlab",
+      "y": 1,
+      "split": "test",
+      "score": 0.98935,
+      "alert": true
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_000",
+      "scene": "outdoor_crowd_test_hardneg_000",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.03488,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_001",
+      "scene": "outdoor_crowd_test_hardneg_001",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.03905,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_002",
+      "scene": "outdoor_crowd_test_hardneg_002",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.20118,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_003",
+      "scene": "outdoor_crowd_test_hardneg_003",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.03847,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_004",
+      "scene": "outdoor_crowd_test_hardneg_004",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.02212,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_005",
+      "scene": "outdoor_crowd_test_hardneg_005",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.49011,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_006",
+      "scene": "outdoor_crowd_test_hardneg_006",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.00669,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_007",
+      "scene": "outdoor_crowd_test_hardneg_007",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.00401,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_008",
+      "scene": "outdoor_crowd_test_hardneg_008",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.0656,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_009",
+      "scene": "outdoor_crowd_test_hardneg_009",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.00669,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_010",
+      "scene": "outdoor_crowd_test_hardneg_010",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.01912,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_011",
+      "scene": "outdoor_crowd_test_hardneg_011",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.1128,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_012",
+      "scene": "outdoor_crowd_test_hardneg_012",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.03876,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_013",
+      "scene": "outdoor_crowd_test_hardneg_013",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.01771,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_014",
+      "scene": "outdoor_crowd_test_hardneg_014",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.06755,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_015",
+      "scene": "outdoor_crowd_test_hardneg_015",
+      "source": "outdoor_mode0",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.04672,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_016",
+      "scene": "outdoor_crowd_test_hardneg_016",
+      "source": "outdoor_mode1",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.03309,
+      "alert": false
+    },
+    {
+      "key": "outdoor_crowd_test_hardneg_017",
+      "scene": "outdoor_crowd_test_hardneg_017",
+      "source": "outdoor_mode2",
+      "y": 0,
+      "split": "test_hardneg",
+      "score": 0.22988,
+      "alert": false
+    }
+  ]
+}

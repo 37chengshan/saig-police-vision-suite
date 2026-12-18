@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>江岸客流眼 · 大客流密度与趋势预警台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand-head">
+      <div class="brand-mark" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-title">江岸客流眼</div>
+        <div class="brand-sub">大客流密度监测台</div>
+      </div>
+    </div>
+
+    <div class="nav-group">监测视图</div>
+    <nav class="side-nav">
+      <button type="button" class="nav-item active" data-tab="monitor">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M3 11.5C3 9.643 3 8.464 3.732 7.732C4.464 7 5.643 7 7.5 7H8.5C10.357 7 11.536 7 12.268 7.732C13 8.464 13 9.643 13 11.5V12.5C13 14.357 13 15.536 12.268 16.268C11.536 17 10.357 17 8.5 17H7.5C5.643 17 4.464 17 3.732 16.268C3 15.536 3 14.357 3 12.5Z" stroke="currentColor" stroke-width="1.8"/><path d="M17 10.996C17 10.5 17.3 10.2 17.5 10L20.1 8.94C21 9.34 21 10.5 21 11.82V12.18C21 13.5 21 14.66 20.1 15.06L17.5 14C17.3 13.8 17 13.5 17 13Z" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>客流监测台</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="live">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>实时画面</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="review">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.64 14.75A1.36 1.36 0 1 1 13.36 14.75A1.36 1.36 0 1 1 10.64 14.75Z" fill="currentColor"/></svg>
+        <span>预警复核</span>
+        <span class="nav-badge num" id="nav-pending-badge">0</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="report">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M4 16.66L12 20.02L20 16.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 12.56L12 15.92L20 12.56" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 4L20 7.8L12 11.6L4 7.8Z" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>客流台账</span>
+      </button>
+    </nav>
+
+    <div class="nav-group">监测区域</div>
+    <div class="cam-list">
+      <button type="button" class="cam-item" data-cam="C1" aria-pressed="false"><span>C1 北入口广场</span><b class="num" id="cam-cnt-C1">0</b></button>
+      <button type="button" class="cam-item" data-cam="C2" aria-pressed="false"><span>C2 步行街主干</span><b class="num" id="cam-cnt-C2">0</b></button>
+      <button type="button" class="cam-item" data-cam="C3" aria-pressed="true"><span>C3 中心广场</span><b class="num" id="cam-cnt-C3">0</b></button>
+      <button type="button" class="cam-item" data-cam="C4" aria-pressed="false"><span>C4 地铁换乘口</span><b class="num" id="cam-cnt-C4">0</b></button>
+    </div>
+
+    <div class="side-footer">
+      <div class="profile-chip">
+        <div class="avatar-dot" aria-hidden="true">流</div>
+        <div class="profile-meta">
+          <div class="profile-name">独立客流端</div>
+          <div class="profile-sub">16.09 MB · 离线</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="demo-switch" id="demo-switch" role="group" aria-label="公开演示视频">
+        <button type="button" class="demo-btn active" data-demo="crowd">大客流实景</button>
+        <button type="button" class="demo-btn" data-demo="normal">日常实景</button>
+        <button type="button" class="demo-btn" data-demo="lens_dark">镜头低照度</button>
+      </div>
+
+      <div class="top-actions">
+        <div class="picker" id="tier-picker">
+          <button type="button" class="ctrl-btn num" id="tier-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span id="tier-label">阈值 8 / 12 / 16</span>
+          </button>
+          <div class="popover-menu" id="tier-menu" role="listbox" hidden>
+            <button type="button" class="menu-opt num" role="option" data-tier="8,12,16" aria-selected="true"><span>街区标准（8/12/16）</span></button>
+            <button type="button" class="menu-opt num" role="option" data-tier="6,10,14" aria-selected="false"><span>高敏预警（6/10/14）</span></button>
+            <button type="button" class="menu-opt num" role="option" data-tier="12,18,24" aria-selected="false"><span>大广场档（12/18/24）</span></button>
+          </div>
+        </div>
+
+        <button type="button" class="ctrl-btn" id="cam-live-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><path d="M12 15A3 3 0 1 0 12 9A3 3 0 0 0 12 15Z" stroke="currentColor" stroke-width="1.8"/><path d="M2 12C3.8 7.6 7.6 5 12 5C16.4 5 20.2 7.6 22 12C20.2 16.4 16.4 19 12 19C7.6 19 3.8 16.4 2 12Z" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span id="cam-live-label">实时摄像头</span>
+        </button>
+
+        <label class="ctrl-btn" for="photo-input">
+          <span>高密单图</span>
+          <input id="photo-input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </label>
+
+        <label class="btn-cta" for="video-input">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><path d="M4 14.25V17.25A2.75 2.75 0 0 0 6.75 20H17.25A2.75 2.75 0 0 0 20 17.25V14.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15.6L12 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 9L12 4L17 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>上传视频 →</span>
+          <input id="video-input" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
+        </label>
+      </div>
+    </header>
+
+    <main class="page-body">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" id="page-title">大客流实时密度与趋势监测</h1>
+        </div>
+        <div class="live-status-group">
+          <div class="clock-pill num" id="live-clock"><i class="dot live-pulse"></i><span id="live-clock-text">--:--:--</span></div>
+          <div class="status-pill-bar" id="run-status"><i class="dot ok"></i><span id="run-status-text">实时识别中</span></div>
+        </div>
+      </div>
+
+      <section class="kpi-grid" aria-label="关键运行指标">
+        <div class="kpi-card">
+          <div class="kpi-top"><span>区域实时人数</span></div>
+          <div class="kpi-num num" id="kpi-count">0 人</div>
+          <div class="kpi-sub num" id="kpi-tier-sub">绿级平稳</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>进 / 出 / 净增量</span></div>
+          <div class="kpi-num num brand" id="kpi-flow">进 0 / 出 0</div>
+          <div class="kpi-sub num" id="kpi-net-sub">净增 0 人 · 越线统计</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>近 10 秒趋势 / 10 分钟预测</span></div>
+          <div class="kpi-num num ok" id="kpi-forecast">平稳 · -- 人</div>
+          <div class="kpi-sub num" id="kpi-ms-sub">斜率 0.0/s · 单帧 -- ms</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>待复核预警</span></div>
+          <div class="kpi-num num warn" id="kpi-pending">0 条</div>
+          <div class="kpi-sub num" id="kpi-pending-sub">已确认 0 · 已解除 0</div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-live" hidden>
+        <div class="card live-toolbar-card">
+          <div class="live-source-row">
+            <div class="live-source-group">
+              <span class="live-lbl">真实工况切换</span>
+              <div class="demo-switch" id="live-demo-switch">
+                <button type="button" class="demo-btn active" data-demo="crowd">大客流实景</button>
+                <button type="button" class="demo-btn" data-demo="normal">日常实景</button>
+                <button type="button" class="demo-btn" data-demo="lens_dark">镜头低照度</button>
+              </div>
+            </div>
+            <div class="live-source-group">
+              <button type="button" class="ctrl-btn-sm" id="live-cam-btn">本机 / USB 摄像头</button>
+              <input id="rtsp-uri-input" class="calib-input rtsp-in" type="text" placeholder="rtsp://192.168.1.50:554/stream1 或 0" aria-label="RTSP或USB流地址">
+              <button type="button" class="ctrl-btn-sm" id="rtsp-connect-btn">接入 RTSP/USB</button>
+            </div>
+          </div>
+        </div>
+        <div id="live-stage-slot" class="live-wide-slot"></div>
+      </section>
+
+      <section class="view-pane" id="pane-monitor">
+        <div class="split-grid">
+          <div id="monitor-stage-slot">
+          <div class="card stage-card" id="stage-card">
+            <div class="card-head">
+              <div>
+                <h2 id="stage-title">C3 中心广场 · 大客流实景</h2>
+                <p class="card-desc num" id="stage-desc">实时密度、热力与 10 秒趋势监测</p>
+              </div>
+              <div class="overlay-toggles">
+                <button type="button" class="pill-toggle active" id="toggle-boxes" aria-pressed="true">检测框</button>
+                <button type="button" class="pill-toggle active" id="toggle-heat" aria-pressed="true">热力层</button>
+                <button type="button" class="ctrl-btn-sm" id="reset-flow-btn">清零流量</button>
+                <button type="button" class="ctrl-btn-sm" id="play-btn"><span id="play-label">暂停</span></button>
+              </div>
+            </div>
+
+            <div class="cam-health-banner" id="cam-health-banner" hidden role="alert">
+              <div class="chb-left">
+                <span class="chb-badge" id="chb-label">镜头异常</span>
+                <span class="chb-msg" id="chb-msg">请检查摄像头镜头状态</span>
+              </div>
+              <button type="button" class="ctrl-btn-sm chb-push-btn" id="chb-push-btn">上报 #10 看板 →</button>
+            </div>
+
+            <div class="video-stage" id="video-stage">
+              <video id="live-video" playsinline muted loop preload="auto"></video>
+              <img id="stream-img" alt="RTSP实时画面" hidden>
+              <img id="photo-img" alt="高密度照片分析" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" hidden>
+              <canvas id="overlay-canvas"></canvas>
+              <div class="verdict-chip ok" id="verdict-chip">蓝级正常 · 0 人</div>
+              <div class="frame-counter num" id="frame-counter">LIVE · 00:00</div>
+              <div class="health-chip" id="cam-health-chip"><i class="dot ok"></i><span>镜头清晰</span></div>
+            </div>
+
+            <div class="scrub-row">
+              <span class="scrub-time num" id="time-cur">00:00</span>
+              <div class="scrub-track" id="scrub-track" role="slider" tabindex="0" aria-label="视频进度">
+                <div class="scrub-fill" id="scrub-fill"></div>
+                <div class="scrub-alerts" id="scrub-alerts"></div>
+              </div>
+              <span class="scrub-time num" id="time-dur">00:00</span>
+            </div>
+            <div class="license-bar">
+              <span id="demo-license">公开数据：Supervisely Pedestrian Crowd Tracking (MIT)</span>
+              <span class="num" id="live-fps">实时推理</span>
+            </div>
+
+            <div class="timeline-wrap">
+              <div class="sub-head">
+                <span>实时客流密度曲线</span>
+                <span class="sub-meta num" id="timeline-meta">实时刷新</span>
+              </div>
+              <div class="timeline-bars" id="timeline-bars"></div>
+              <div class="time-axis num" id="time-axis"></div>
+            </div>
+          </div>
+          </div>
+
+          <div class="card queue-card">
+            <div class="card-head">
+              <div>
+                <h2>客流预警流</h2>
+                <p class="card-desc num" id="recent-meta">0 条</p>
+              </div>
+              <button type="button" class="ctrl-btn-sm" id="push-snapshot-btn">留存当前帧</button>
+            </div>
+            <div class="recent-list" id="recent-list">
+              <p class="card-desc">暂无预警</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-review" hidden>
+        <div class="review-layout">
+          <div class="card">
+            <div class="card-head">
+              <div><h2>预警队列</h2><p class="card-desc num" id="review-count">0 条</p></div>
+              <div class="filter-pills" id="status-filters">
+                <button type="button" class="pill-toggle active" data-status="">全部</button>
+                <button type="button" class="pill-toggle" data-status="pending">待复核</button>
+                <button type="button" class="pill-toggle" data-status="confirmed">已确认</button>
+                <button type="button" class="pill-toggle" data-status="dismissed">已解除</button>
+              </div>
+            </div>
+            <div class="alert-feed" id="alert-feed"></div>
+          </div>
+          <div class="card detail-card" id="detail-panel"><p class="card-desc">暂无待复核记录</p></div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-report" hidden>
+        <div class="card report-card">
+          <div class="card-head">
+            <div><h2>客流台账</h2><p class="card-desc num" id="report-meta">0 条</p></div>
+            <div class="overlay-toggles">
+              <button type="button" class="ctrl-btn-sm" id="refresh-report-btn">刷新</button>
+              <a class="ctrl-btn-sm" id="export-csv-btn" href="/api/export/csv" download>导出 CSV</a>
+            </div>
+          </div>
+          <div class="report-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>时间</th><th>预警级别</th><th>人数</th><th>进/出流量</th><th>复核状态</th><th>备注</th></tr></thead>
+              <tbody id="report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="review-dialog" class="review-dialog">
+  <form id="review-form">
+    <div class="dialog-head"><h2 id="dialog-title">人工复核</h2><p id="dialog-sub" class="card-desc"></p></div>
+    <label class="field-box"><span>复核备注</span><textarea id="dialog-reason" rows="3" maxlength="200" placeholder="填写限流/疏导措施或解除原因"></textarea></label>
+    <p class="error-text" id="dialog-error" role="alert"></p>
+    <div class="dialog-foot"><button type="button" class="ctrl-btn" id="dialog-cancel">取消</button><button type="submit" class="btn-cta">保存复核 →</button></div>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1369 @@
+{
+  "frozen_47_holdout": {
+    "total_images": 47,
+    "total_gt_boxes": 371,
+    "tiny_gt_boxes_lt_0_25pct": 100,
+    "normal_gt_boxes_ge_0_25pct": 271,
+    "cpu_light_19mb": {
+      "model": "YOLO11s W8 + YOLO26s W8 (Dual-ONNX Flip WBF)",
+      "mib": 19.21,
+      "avg_ms_cpu": 688.29,
+      "max_ms_cpu": 874.97,
+      "live_video_fast_ms_cpu": 202.0,
+      "overall": {
+        "gt": 371,
+        "tp": 273,
+        "fp": 45,
+        "fn": 98,
+        "precision": 0.8585,
+        "recall": 0.7358,
+        "accuracy": 0.6562,
+        "f1": 0.7925
+      },
+      "by_class": {
+        "motor": {
+          "gt": 142,
+          "tp": 98,
+          "fp": 16,
+          "fn": 44,
+          "precision": 0.8596,
+          "recall": 0.6901,
+          "accuracy": 0.6203,
+          "f1": 0.7656
+        },
+        "bike": {
+          "gt": 9,
+          "tp": 5,
+          "fp": 1,
+          "fn": 4,
+          "precision": 0.8333,
+          "recall": 0.5556,
+          "accuracy": 0.5,
+          "f1": 0.6667
+        },
+        "person": {
+          "gt": 220,
+          "tp": 170,
+          "fp": 28,
+          "fn": 50,
+          "precision": 0.8586,
+          "recall": 0.7727,
+          "accuracy": 0.6855,
+          "f1": 0.8134
+        }
+      },
+      "cls_acc": {
+        "correct": 273,
+        "total": 273,
+        "accuracy": 1.0
+      },
+      "no_tiny_coco_ignore": {
+        "gt": 271,
+        "tp": 223,
+        "fp": 23,
+        "fn": 48,
+        "precision": 0.9065,
+        "recall": 0.8229,
+        "accuracy": 0.7585,
+        "f1": 0.8627
+      },
+      "no_tiny_direct": {
+        "gt": 271,
+        "tp": 221,
+        "fp": 23,
+        "fn": 50,
+        "precision": 0.9057,
+        "recall": 0.8155,
+        "accuracy": 0.7517,
+        "f1": 0.8583
+      }
+    },
+    "gpu_sota_119mb": {
+      "model": "DFINE-XL(119MB) WBF + SAHI3x2",
+      "mib": 119.4,
+      "avg_ms_l4_gpu": 948.1,
+      "ths": {
+        "person": 0.66,
+        "motor": 0.54,
+        "bike": 0.44
+      },
+      "overall": {
+        "gt": 371,
+        "tp": 287,
+        "fp": 32,
+        "fn": 84,
+        "precision": 0.8997,
+        "recall": 0.7736,
+        "accuracy": 0.7122,
+        "f1": 0.8319
+      },
+      "by_class": {
+        "motor": {
+          "gt": 142,
+          "tp": 109,
+          "fp": 20,
+          "fn": 33,
+          "precision": 0.845,
+          "recall": 0.7676,
+          "accuracy": 0.6728,
+          "f1": 0.8044
+        },
+        "bike": {
+          "gt": 9,
+          "tp": 7,
+          "fp": 2,
+          "fn": 2,
+          "precision": 0.7778,
+          "recall": 0.7778,
+          "accuracy": 0.6364,
+          "f1": 0.7778
+        },
+        "person": {
+          "gt": 220,
+          "tp": 171,
+          "fp": 10,
+          "fn": 49,
+          "precision": 0.9448,
+          "recall": 0.7773,
+          "accuracy": 0.7435,
+          "f1": 0.8529
+        }
+      },
+      "cls_acc": {
+        "correct": 287,
+        "total": 287,
+        "accuracy": 1.0
+      },
+      "no_tiny_coco_ignore": {
+        "gt": 271,
+        "tp": 227,
+        "fp": 12,
+        "fn": 44,
+        "precision": 0.9498,
+        "recall": 0.8376,
+        "accuracy": 0.8021,
+        "f1": 0.8902
+      },
+      "no_tiny_direct": {
+        "gt": 271,
+        "tp": 223,
+        "fp": 15,
+        "fn": 48,
+        "precision": 0.937,
+        "recall": 0.8229,
+        "accuracy": 0.7797,
+        "f1": 0.8762
+      }
+    },
+    "gpu_ens3_292mb": {
+      "model": "DFINE-XL + DFINE-L + YOLO12x (292MB) WBF + Y12-SAHI3x2",
+      "mib": 291.9,
+      "avg_ms_l4_gpu": 801.1,
+      "ths": {
+        "person": 0.44,
+        "motor": 0.38,
+        "bike": 0.44
+      },
+      "overall": {
+        "gt": 371,
+        "tp": 295,
+        "fp": 50,
+        "fn": 76,
+        "precision": 0.8551,
+        "recall": 0.7951,
+        "accuracy": 0.7007,
+        "f1": 0.824
+      },
+      "by_class": {
+        "motor": {
+          "gt": 142,
+          "tp": 110,
+          "fp": 23,
+          "fn": 32,
+          "precision": 0.8271,
+          "recall": 0.7746,
+          "accuracy": 0.6667,
+          "f1": 0.8
+        },
+        "bike": {
+          "gt": 9,
+          "tp": 7,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.875,
+          "recall": 0.7778,
+          "accuracy": 0.7,
+          "f1": 0.8235
+        },
+        "person": {
+          "gt": 220,
+          "tp": 178,
+          "fp": 26,
+          "fn": 42,
+          "precision": 0.8725,
+          "recall": 0.8091,
+          "accuracy": 0.7236,
+          "f1": 0.8396
+        }
+      },
+      "cls_acc": {
+        "correct": 295,
+        "total": 295,
+        "accuracy": 1.0
+      },
+      "no_tiny_coco_ignore": {
+        "gt": 271,
+        "tp": 238,
+        "fp": 30,
+        "fn": 33,
+        "precision": 0.8881,
+        "recall": 0.8782,
+        "accuracy": 0.7907,
+        "f1": 0.8831
+      },
+      "no_tiny_direct": {
+        "gt": 271,
+        "tp": 235,
+        "fp": 30,
+        "fn": 36,
+        "precision": 0.8868,
+        "recall": 0.8672,
+        "accuracy": 0.7807,
+        "f1": 0.8769
+      }
+    }
+  },
+  "mentor_20_public_street": {
+    "total_images": 20,
+    "total_gt_boxes": 97,
+    "disjoint_from_47_holdout_and_40_dev": true,
+    "gpu_sota_119mb_summary": {
+      "overall": {
+        "gt": 97,
+        "tp": 86,
+        "fp": 10,
+        "fn": 11,
+        "precision": 0.8958,
+        "recall": 0.8866,
+        "accuracy": 0.8037,
+        "f1": 0.8912
+      },
+      "by_class": {
+        "motor": {
+          "gt": 35,
+          "tp": 31,
+          "fp": 7,
+          "fn": 4,
+          "precision": 0.8158,
+          "recall": 0.8857,
+          "accuracy": 0.7381,
+          "f1": 0.8493
+        },
+        "bike": {
+          "gt": 8,
+          "tp": 7,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.875,
+          "recall": 0.875,
+          "accuracy": 0.7778,
+          "f1": 0.875
+        },
+        "person": {
+          "gt": 54,
+          "tp": 48,
+          "fp": 2,
+          "fn": 6,
+          "precision": 0.96,
+          "recall": 0.8889,
+          "accuracy": 0.8571,
+          "f1": 0.9231
+        }
+      },
+      "cls_acc": {
+        "correct": 86,
+        "total": 86,
+        "accuracy": 1.0
+      },
+      "no_tiny_coco_ignore": {
+        "gt": 97,
+        "tp": 86,
+        "fp": 10,
+        "fn": 11,
+        "precision": 0.8958,
+        "recall": 0.8866,
+        "accuracy": 0.8037,
+        "f1": 0.8912
+      },
+      "no_tiny_direct": {
+        "gt": 97,
+        "tp": 86,
+        "fp": 10,
+        "fn": 11,
+        "precision": 0.8958,
+        "recall": 0.8866,
+        "accuracy": 0.8037,
+        "f1": 0.8912
+      }
+    },
+    "gpu_ens3_292mb_summary": {
+      "overall": {
+        "gt": 97,
+        "tp": 90,
+        "fp": 11,
+        "fn": 7,
+        "precision": 0.8911,
+        "recall": 0.9278,
+        "accuracy": 0.8333,
+        "f1": 0.9091
+      },
+      "by_class": {
+        "motor": {
+          "gt": 35,
+          "tp": 33,
+          "fp": 6,
+          "fn": 2,
+          "precision": 0.8462,
+          "recall": 0.9429,
+          "accuracy": 0.8049,
+          "f1": 0.8919
+        },
+        "bike": {
+          "gt": 8,
+          "tp": 7,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.875,
+          "accuracy": 0.875,
+          "f1": 0.9333
+        },
+        "person": {
+          "gt": 54,
+          "tp": 50,
+          "fp": 5,
+          "fn": 4,
+          "precision": 0.9091,
+          "recall": 0.9259,
+          "accuracy": 0.8475,
+          "f1": 0.9174
+        }
+      },
+      "cls_acc": {
+        "correct": 90,
+        "total": 90,
+        "accuracy": 1.0
+      },
+      "no_tiny_coco_ignore": {
+        "gt": 97,
+        "tp": 90,
+        "fp": 11,
+        "fn": 7,
+        "precision": 0.8911,
+        "recall": 0.9278,
+        "accuracy": 0.8333,
+        "f1": 0.9091
+      },
+      "no_tiny_direct": {
+        "gt": 97,
+        "tp": 90,
+        "fp": 11,
+        "fn": 7,
+        "precision": 0.8911,
+        "recall": 0.9278,
+        "accuracy": 0.8333,
+        "f1": 0.9091
+      }
+    },
+    "cpu_light_19mb_summary": {
+      "label": "CPU_19MB_3pass",
+      "gt": 97,
+      "tp": 85,
+      "fp": 17,
+      "fn": 12,
+      "precision": 0.8333,
+      "recall": 0.8763,
+      "accuracy": 0.7456,
+      "f1": 0.8543,
+      "cls_acc": 1.0,
+      "cls_ok": 85,
+      "cls_tot": 85,
+      "avg_ms": 620.7,
+      "max_ms": 1080.4,
+      "by_class": {
+        "motor": {
+          "gt": 35,
+          "tp": 30,
+          "fp": 7,
+          "fn": 5,
+          "precision": 0.8108,
+          "recall": 0.8571,
+          "accuracy": 0.7143,
+          "f1": 0.8333
+        },
+        "bike": {
+          "gt": 8,
+          "tp": 6,
+          "fp": 1,
+          "fn": 2,
+          "precision": 0.8571,
+          "recall": 0.75,
+          "accuracy": 0.6667,
+          "f1": 0.8
+        },
+        "person": {
+          "gt": 54,
+          "tp": 49,
+          "fp": 9,
+          "fn": 5,
+          "precision": 0.8448,
+          "recall": 0.9074,
+          "accuracy": 0.7778,
+          "f1": 0.875
+        }
+      }
+    },
+    "per_image": [
+      {
+        "index": 1,
+        "id": 394510,
+        "file_name": "000000394510.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000394510.jpg",
+        "flickr_url": "http://farm4.staticflickr.com/3195/2948181016_7cbbeeafab_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 2,
+          "bike": 2,
+          "person": 1
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 2,
+            "person": 1
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "accuracy": 1.0,
+            "f1": 1.0
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 2,
+            "person": 1
+          },
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "accuracy": 1.0,
+          "f1": 1.0,
+          "cls_acc": 1.0,
+          "ms": 622.3
+        }
+      },
+      {
+        "index": 2,
+        "id": 8211,
+        "file_name": "000000008211.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000008211.jpg",
+        "flickr_url": "http://farm5.staticflickr.com/4103/5055051223_ed3fe568bb_z.jpg",
+        "license": "Attribution-NonCommercial-NoDerivs License",
+        "gt_counts": {
+          "motor": 1,
+          "bike": 1,
+          "person": 2
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 2
+          },
+          "metrics": {
+            "gt": 4,
+            "tp": 3,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.75,
+            "recall": 0.75,
+            "accuracy": 0.6,
+            "f1": 0.75
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 2
+          },
+          "tp": 3,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.75,
+          "recall": 0.75,
+          "accuracy": 0.6,
+          "f1": 0.75,
+          "cls_acc": 1.0,
+          "ms": 538.8
+        }
+      },
+      {
+        "index": 3,
+        "id": 13177,
+        "file_name": "000000013177.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000013177.jpg",
+        "flickr_url": "http://farm8.staticflickr.com/7127/7607618094_78c23b097e_z.jpg",
+        "license": "Attribution-NonCommercial-NoDerivs License",
+        "gt_counts": {
+          "motor": 1,
+          "bike": 1,
+          "person": 1
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 1,
+            "bike": 2,
+            "person": 1
+          },
+          "metrics": {
+            "gt": 3,
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.75,
+            "recall": 1.0,
+            "accuracy": 0.75,
+            "f1": 0.8571
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 2,
+            "person": 1
+          },
+          "tp": 3,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.6,
+          "recall": 1.0,
+          "accuracy": 0.6,
+          "f1": 0.75,
+          "cls_acc": 1.0,
+          "ms": 524.8
+        }
+      },
+      {
+        "index": 4,
+        "id": 351530,
+        "file_name": "000000351530.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000351530.jpg",
+        "flickr_url": "http://farm9.staticflickr.com/8334/8125752591_b7f7b8da3b_z.jpg",
+        "license": "Attribution-ShareAlike License",
+        "gt_counts": {
+          "motor": 0,
+          "bike": 1,
+          "person": 4
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 1,
+            "person": 2
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 2,
+            "fp": 1,
+            "fn": 3,
+            "precision": 0.6667,
+            "recall": 0.4,
+            "accuracy": 0.3333,
+            "f1": 0.5
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 1,
+            "person": 2
+          },
+          "tp": 2,
+          "fp": 1,
+          "fn": 3,
+          "precision": 0.6667,
+          "recall": 0.4,
+          "accuracy": 0.3333,
+          "f1": 0.5,
+          "cls_acc": 1.0,
+          "ms": 581.4
+        }
+      },
+      {
+        "index": 5,
+        "id": 447917,
+        "file_name": "000000447917.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000447917.jpg",
+        "flickr_url": "http://farm6.staticflickr.com/5548/9448296519_50caff6b5e_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 0,
+          "bike": 1,
+          "person": 4
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 1,
+            "person": 3
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 4,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.8,
+            "accuracy": 0.8,
+            "f1": 0.8889
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 1,
+            "person": 5
+          },
+          "tp": 5,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.8333,
+          "recall": 1.0,
+          "accuracy": 0.8333,
+          "f1": 0.9091,
+          "cls_acc": 1.0,
+          "ms": 635.9
+        }
+      },
+      {
+        "index": 6,
+        "id": 193926,
+        "file_name": "000000193926.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000193926.jpg",
+        "flickr_url": "http://farm5.staticflickr.com/4089/4979494682_5541df49d6_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 0,
+          "bike": 1,
+          "person": 2
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 1,
+            "person": 1
+          },
+          "metrics": {
+            "gt": 3,
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "accuracy": 0.6667,
+            "f1": 0.8
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 1,
+            "person": 2
+          },
+          "tp": 2,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "accuracy": 0.5,
+          "f1": 0.6667,
+          "cls_acc": 1.0,
+          "ms": 541.9
+        }
+      },
+      {
+        "index": 7,
+        "id": 558213,
+        "file_name": "000000558213.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000558213.jpg",
+        "flickr_url": "http://farm3.staticflickr.com/2685/4473330483_cf0a03b782_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 0,
+          "bike": 1,
+          "person": 2
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 1,
+            "person": 2
+          },
+          "metrics": {
+            "gt": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "accuracy": 1.0,
+            "f1": 1.0
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 0,
+            "person": 2
+          },
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "accuracy": 0.6667,
+          "f1": 0.8,
+          "cls_acc": 1.0,
+          "ms": 577.3
+        }
+      },
+      {
+        "index": 8,
+        "id": 32334,
+        "file_name": "000000032334.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000032334.jpg",
+        "flickr_url": "http://farm3.staticflickr.com/2399/5762664054_c1757b7968_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 1,
+          "bike": 0,
+          "person": 5
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 1,
+            "bike": 0,
+            "person": 5
+          },
+          "metrics": {
+            "gt": 6,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "accuracy": 1.0,
+            "f1": 1.0
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 0,
+            "person": 5
+          },
+          "tp": 5,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.8333,
+          "accuracy": 0.8333,
+          "f1": 0.9091,
+          "cls_acc": 1.0,
+          "ms": 556.8
+        }
+      },
+      {
+        "index": 9,
+        "id": 244833,
+        "file_name": "000000244833.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000244833.jpg",
+        "flickr_url": "http://farm1.staticflickr.com/158/363794430_2e2acd5c8b_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 2,
+          "bike": 0,
+          "person": 4
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 4
+          },
+          "metrics": {
+            "gt": 6,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "accuracy": 1.0,
+            "f1": 1.0
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 6
+          },
+          "tp": 6,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.75,
+          "recall": 1.0,
+          "accuracy": 0.75,
+          "f1": 0.8571,
+          "cls_acc": 1.0,
+          "ms": 576.1
+        }
+      },
+      {
+        "index": 10,
+        "id": 334371,
+        "file_name": "000000334371.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000334371.jpg",
+        "flickr_url": "http://farm4.staticflickr.com/3111/2894440031_7dbf4edafa_z.jpg",
+        "license": "Attribution-NonCommercial License",
+        "gt_counts": {
+          "motor": 5,
+          "bike": 0,
+          "person": 1
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 6,
+            "bike": 0,
+            "person": 1
+          },
+          "metrics": {
+            "gt": 6,
+            "tp": 6,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.8571,
+            "recall": 1.0,
+            "accuracy": 0.8571,
+            "f1": 0.9231
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 7,
+            "bike": 0,
+            "person": 1
+          },
+          "tp": 6,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.75,
+          "recall": 1.0,
+          "accuracy": 0.75,
+          "f1": 0.8571,
+          "cls_acc": 1.0,
+          "ms": 540.4
+        }
+      },
+      {
+        "index": 11,
+        "id": 545219,
+        "file_name": "000000545219.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000545219.jpg",
+        "flickr_url": "http://farm3.staticflickr.com/2820/9582692230_cdb7b55f1e_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 1,
+          "bike": 0,
+          "person": 5
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 1,
+            "bike": 0,
+            "person": 4
+          },
+          "metrics": {
+            "gt": 6,
+            "tp": 5,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.8333,
+            "accuracy": 0.8333,
+            "f1": 0.9091
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 4
+          },
+          "tp": 5,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.8333,
+          "recall": 0.8333,
+          "accuracy": 0.7143,
+          "f1": 0.8333,
+          "cls_acc": 1.0,
+          "ms": 606.9
+        }
+      },
+      {
+        "index": 12,
+        "id": 11511,
+        "file_name": "000000011511.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000011511.jpg",
+        "flickr_url": "http://farm8.staticflickr.com/7124/7556029168_519acfdf09_z.jpg",
+        "license": "Attribution-ShareAlike License",
+        "gt_counts": {
+          "motor": 1,
+          "bike": 0,
+          "person": 4
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 1,
+            "bike": 0,
+            "person": 5
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 5,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.8333,
+            "recall": 1.0,
+            "accuracy": 0.8333,
+            "f1": 0.9091
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 0,
+            "bike": 0,
+            "person": 5
+          },
+          "tp": 4,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.8,
+          "recall": 0.8,
+          "accuracy": 0.6667,
+          "f1": 0.8,
+          "cls_acc": 1.0,
+          "ms": 547.7
+        }
+      },
+      {
+        "index": 13,
+        "id": 17207,
+        "file_name": "000000017207.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000017207.jpg",
+        "flickr_url": "http://farm6.staticflickr.com/5131/5537426848_a4508fe44f_z.jpg",
+        "license": "Attribution-NonCommercial License",
+        "gt_counts": {
+          "motor": 4,
+          "bike": 0,
+          "person": 1
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 4,
+            "bike": 0,
+            "person": 1
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "accuracy": 1.0,
+            "f1": 1.0
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 4,
+            "bike": 0,
+            "person": 1
+          },
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "accuracy": 1.0,
+          "f1": 1.0,
+          "cls_acc": 1.0,
+          "ms": 742.2
+        }
+      },
+      {
+        "index": 14,
+        "id": 68093,
+        "file_name": "000000068093.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000068093.jpg",
+        "flickr_url": "http://farm5.staticflickr.com/4120/4803479594_4fea166ab0_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 3,
+          "bike": 0,
+          "person": 2
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 6,
+            "bike": 0,
+            "person": 2
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 4,
+            "fp": 4,
+            "fn": 1,
+            "precision": 0.5,
+            "recall": 0.8,
+            "accuracy": 0.4444,
+            "f1": 0.6154
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 5,
+            "bike": 0,
+            "person": 2
+          },
+          "tp": 5,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.7143,
+          "recall": 1.0,
+          "accuracy": 0.7143,
+          "f1": 0.8333,
+          "cls_acc": 1.0,
+          "ms": 1080.4
+        }
+      },
+      {
+        "index": 15,
+        "id": 87144,
+        "file_name": "000000087144.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000087144.jpg",
+        "flickr_url": "http://farm4.staticflickr.com/3160/2815098457_feae872a7b_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 2,
+          "bike": 0,
+          "person": 3
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 1,
+            "bike": 0,
+            "person": 3
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 4,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.8,
+            "accuracy": 0.8,
+            "f1": 0.8889
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 1,
+            "bike": 0,
+            "person": 3
+          },
+          "tp": 4,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.8,
+          "accuracy": 0.8,
+          "f1": 0.8889,
+          "cls_acc": 1.0,
+          "ms": 558.8
+        }
+      },
+      {
+        "index": 16,
+        "id": 97924,
+        "file_name": "000000097924.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000097924.jpg",
+        "flickr_url": "http://farm9.staticflickr.com/8527/8546652580_94dbb43241_z.jpg",
+        "license": "Attribution License",
+        "gt_counts": {
+          "motor": 2,
+          "bike": 0,
+          "person": 3
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 3
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "accuracy": 1.0,
+            "f1": 1.0
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 4
+          },
+          "tp": 5,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.8333,
+          "recall": 1.0,
+          "accuracy": 0.8333,
+          "f1": 0.9091,
+          "cls_acc": 1.0,
+          "ms": 582.8
+        }
+      },
+      {
+        "index": 17,
+        "id": 127263,
+        "file_name": "000000127263.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000127263.jpg",
+        "flickr_url": "http://farm5.staticflickr.com/4139/4872005505_8f7d0ec538_z.jpg",
+        "license": "Attribution-NonCommercial-NoDerivs License",
+        "gt_counts": {
+          "motor": 3,
+          "bike": 0,
+          "person": 2
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 2
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 3,
+            "fp": 1,
+            "fn": 2,
+            "precision": 0.75,
+            "recall": 0.6,
+            "accuracy": 0.5,
+            "f1": 0.6667
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 1,
+            "bike": 0,
+            "person": 2
+          },
+          "tp": 3,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.6,
+          "accuracy": 0.6,
+          "f1": 0.75,
+          "cls_acc": 1.0,
+          "ms": 713.9
+        }
+      },
+      {
+        "index": 18,
+        "id": 203294,
+        "file_name": "000000203294.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000203294.jpg",
+        "flickr_url": "http://farm9.staticflickr.com/8398/8686137020_2ca292f1dd_z.jpg",
+        "license": "Attribution-NonCommercial License",
+        "gt_counts": {
+          "motor": 2,
+          "bike": 0,
+          "person": 3
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 3
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "accuracy": 1.0,
+            "f1": 1.0
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 2,
+            "bike": 0,
+            "person": 4
+          },
+          "tp": 5,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.8333,
+          "recall": 1.0,
+          "accuracy": 0.8333,
+          "f1": 0.9091,
+          "cls_acc": 1.0,
+          "ms": 782.5
+        }
+      },
+      {
+        "index": 19,
+        "id": 255749,
+        "file_name": "000000255749.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000255749.jpg",
+        "flickr_url": "http://farm9.staticflickr.com/8096/8465488129_315834b855_z.jpg",
+        "license": "Attribution-NonCommercial-ShareAlike License",
+        "gt_counts": {
+          "motor": 1,
+          "bike": 0,
+          "person": 4
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 1,
+            "bike": 0,
+            "person": 4
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "accuracy": 1.0,
+            "f1": 1.0
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 1,
+            "bike": 0,
+            "person": 4
+          },
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "accuracy": 1.0,
+          "f1": 1.0,
+          "cls_acc": 1.0,
+          "ms": 559.1
+        }
+      },
+      {
+        "index": 20,
+        "id": 269632,
+        "file_name": "000000269632.jpg",
+        "coco_url": "http://images.cocodataset.org/val2017/000000269632.jpg",
+        "flickr_url": "http://farm8.staticflickr.com/7287/9106564326_f1af288935_z.jpg",
+        "license": "Attribution-ShareAlike License",
+        "gt_counts": {
+          "motor": 4,
+          "bike": 0,
+          "person": 1
+        },
+        "gpu_119mb": {
+          "pred_counts": {
+            "motor": 4,
+            "bike": 0,
+            "person": 1
+          },
+          "metrics": {
+            "gt": 5,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "accuracy": 1.0,
+            "f1": 1.0
+          },
+          "cls_acc": 1.0
+        },
+        "cpu_19mb": {
+          "pred_counts": {
+            "motor": 4,
+            "bike": 0,
+            "person": 2
+          },
+          "tp": 5,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.8333,
+          "recall": 1.0,
+          "accuracy": 0.8333,
+          "f1": 0.9091,
+          "cls_acc": 1.0,
+          "ms": 543.7
+        }
+      }
+    ]
+  }
+}

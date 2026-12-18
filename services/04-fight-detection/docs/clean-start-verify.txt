@@ -1,0 +1,12 @@
+=== Clean-Dir Verification Order #04 ===
+start.sh syntax OK
+公开训练/验证数据来源说明（严禁使用真实监控画面）：
+  AIRTLab Violent Flows Dataset (MIT/Academic) & COCO val2017 public street scenes (CC BY 4.0)
+
+本仓库已直接内置冻结后的 <=20MB 推理权重（models/conflict04/）与离线评测报告（runs/conflict04/）。
+GET /api/health -> {"ok": true, "model": "s3d_kinetics400_fp16", "size_mb": 15.91}
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.870s
+
+OK
