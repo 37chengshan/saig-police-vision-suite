@@ -7,10 +7,11 @@ services:
     working_dir: /app/core/vms-rust
     command: >
       bash -lc "cargo build --release &&
-      SUITE_PORT=3000 BIGSCREEN_PORT=3147
-      WEB_DIST_DIR=/app/core/web-v2/dist
-      BIGSCREEN_DIST_DIR=/app/core/bigscreen-v2/dist
-      DATA_DIR=/app/data
+      mkdir -p /app/data &&
+      SUITE_PORT=3000 PUBLIC_SCREEN_PORT=3147
+      VMS_STATIC_DIR=/app/core/web-v2/dist
+      BIGSCREEN_STATIC_DIR=/app/core/bigscreen-v2/dist
+      VMS_DB_PATH=/app/data/vms.sqlite
       ./target/release/saig-vms-core"
     ports:
       - "127.0.0.1:3000:3000"   # 生产级主控台（仅内网值班席）

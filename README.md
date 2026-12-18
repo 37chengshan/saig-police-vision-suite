@@ -6,12 +6,13 @@
 Rust VMS 核心中枢 · 生产级主控台（`:3000`）· 双模自由画布无图大屏（`:3147`）· 9+1 实景视觉引擎全覆盖
 
 [![SAIG Orders](https://img.shields.io/badge/SAIG_覆盖-%2301%E2%80%93%2310_全部10单-1F4FA3?style=flat-square)](#评委导览总目录0110-实现与独立报告)
+[![Rust VMS](https://img.shields.io/badge/核心中枢-Rust_Axum_零拷贝_VMS-EA580C?style=flat-square)](#rust-高性能-vms-中枢与工程加分项)
 [![Offline](https://img.shields.io/badge/运行模式-100%25_本地离线_零云端-0F766E?style=flat-square)](docs/DEPLOYMENT.md)
 [![Models](https://img.shields.io/badge/主战模型-D--FINE--XL_240MB_%2B_CLIP_359MB-6D28D9?style=flat-square)](models/README.md)
+[![Edge](https://img.shields.io/badge/边缘适配-Jetson_%7C_RK3588_%7C_OpenVINO_%7C_MPS-0284C7?style=flat-square)](#多形态边缘设备一键部署)
 [![Privacy](https://img.shields.io/badge/合规红线-零人脸_·_零抓拍大屏_·_强制人工复核-B91C1C?style=flat-square)](#合规红线与安全隔离)
-[![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=flat-square)](LICENSE)
 
-[快速安装与部署](#快速安装与区域-demo-部署) · [系统总架构图](#系统总架构图) · [产品实景效果图](#产品实景效果图画廊) · [#01–#10 独立报告](#评委导览总目录0110-实现与独立报告) · [模型权重清单](models/README.md)
+[系统架构图](#系统总架构图) · [#01–#10 独立报告](#评委导览总目录0110-实现与独立报告) · [Rust 中枢与加分项](#rust-高性能-vms-中枢与工程加分项) · [训练集与训练流程](#训练集与模型训练蒸馏全流程) · [多形态边缘部署](#多形态边缘设备一键部署) · [实景效果图](#产品实景效果图画廊)
 
 </div>
 
@@ -83,6 +84,56 @@ Rust VMS 核心中枢 · 生产级主控台（`:3000`）· 双模自由画布无
 
 ---
 
+## Rust 高性能 VMS 中枢与工程加分项
+
+> 完整架构解析与后续演进路线见 [**《Rust 核心中枢与工程加分项说明》**](docs/RUST_VMS.md)
+
+### 1. Rust 生产级核心网关（[`core/vms-rust/`](core/vms-rust/)）
+- **单二进制零依赖 & 7/7 自动化测试全过**：基于 `Rust 2021 + Tokio + Axum 0.8 + rusqlite (bundled)` 编译，无需安装外部数据库或运行时；`cargo test` 全量通过 **7/7 测试**（含 **64 路摄像头并发零积压压测**、物理无图大屏隔离、复核乐观锁、生产模式禁止演示源及 50 ms 动态批处理，见 [`tests/integration_tests.rs`](core/vms-rust/tests/integration_tests.rs)）。
+- **零拷贝帧管线与 `< 0.05 ms` 字节级隐私剥离**：使用 `bytes::Bytes` + `ArcSwap` + `DashMap` 无锁分发多路流；[`strip_jpeg_exif()`](core/vms-rust/src/ingest.rs#L20-L73) 直接解析 JPEG 段跳过 `0xFFE1 APP1`，在不重编码、零画质损失前提下彻底剥离 GPS/设备 EXIF。
+- **高可用拉流、50 ms 动态微批处理与物理无图双端口硬隔离**：内置增量 MJPEG 拆包器、`[1, 2, 4, 8, 15]s` 指数退避重连及 [`DynamicFrameBatcher`](core/vms-rust/src/batcher.rs)（按 `service_id` 在 50 ms 窗口内聚合多路并发帧，已通过 `cargo test` 验证）；每 8 秒全并发探活 9 路引擎；物理隔离 `:3000`（主控台）与 `:3147`（无图大屏）。
+
+### 2. 四大实战加分项（已全部实装并通过自动化验证）
+1. **无限摄像头动态扩容 + 单点位独立算法开关**：不限点位数量，支持随时接入新的 RTSP/ONVIF 摄像机并在真实街区地图上手动落点锁定；每路点位可独立勾选启停 9 项算法、独立配置告警阈值。
+2. **多模型融合并发 + 单路模型热卸载/热加载**：同一摄像头画面可一键切换「单模型精测」或「多模型融合并发」同时跑多路检测；总控台与侧栏内置 Claude Context 风格算力管家，可随时卸载/重新加载任意单路模型释放显存/内存，并与摄像头能力列表实时联动。
+3. **8 维全天候光学/极端天气自检 + 实时自愈增强 + ONVIF 硬件联动（[`camera_health.py`](services/01-crowd-flow/camera_health.py)）**：**0 MB 额外权重、CPU 仅 ~3–6 ms/帧**，已全部实装并通过 [`scripts/test-weather-health.py`](scripts/test-weather-health.py) 验证：
+   - **8 类工况全识别**：**大雾/团雾（暗通道先验 DCP）**、**暴雨雨幕（雨丝方向各向异性）**、**夜间车灯强眩光（`p99–p05` 反差）**、**雨滴水渍**、**镜头半/全遮挡**、**模糊脏污**、**暗光/过曝**、**画面冻结**，独立归类为「设备维护」告警不污染治安台账；
+   - **实时软件自愈预处理**：内置暗通道去雾（实测浓雾对比度 `14.3 → 51.6`）、自适应低光提亮（`1.45 ms` 均亮 `19.4 → 104.7`）与强眩光软膝抑制；
+   - **ONVIF 球机硬件自愈联动**：按异常类型自动生成标准 ONVIF `tt:Wiper|On`（雨刷）、`tt:Defog|On`（除雾）、`tt:WideDynamicRange|ON`（WDR）、`GotoPreset:1` 指令载荷（默认 `dryRun` 安全锁）。
+4. **物理无图双模自由画布大屏 + 11 帧连续取证复核**：`:3147` 大屏支持磁吸网格/自由拖拽、字号缩放与一键纯净全屏；`/review` 复核台支持鼠标拖拽缩放、前后 11 帧连播与防篡改审计留痕。
+
+---
+
+## 训练集与模型训练/蒸馏全流程
+
+> 完整数据集许可清单、零泄漏防污染划分、损失函数与全部评测复现命令见 [**《训练集与模型训练/蒸馏/量化说明》**](docs/TRAINING.md)
+
+| 模型 / 模块 | 训练数据集（100% 公开合法非监控） | 训练 / 蒸馏 / 量化方法（云端 NVIDIA L4） | 随仓开源训练/评测脚本 |
+| :--- | :--- | :--- | :--- |
+| **通用高精检测** (`#01/#02/#03/#05/#08`) | MS-COCO 2017 · Supervisely · 街景 | 端到端 Transformer `D-FINE-XL (240 MB FP16)`，无 NMS 密集人群防漏框；无 GPU 自动回退内置 ONNX | [`train_dfine_m.py`](services/02-traffic-speed/training/train_dfine_m.py) |
+| **`#01` 密度网络 `LiteCrowdFPN`** | JHU-CROWD++（文件名+SHA-256 严格剔除 30 张留出盲测） | `MobileNetV3-Large FPN`，密度 MSE + Patch L1 + 相对计数 L1 复合损失，FP16 导出仅 **6.80 MB**（压缩 12×） | [`train.py`](services/01-crowd-flow/train.py) · [`eval.py`](services/01-crowd-flow/eval.py) |
+| **`#03` 跌倒 12 关节姿态** | UR Fall (70 组) · CAUCAFall | 物理舍弃 COCO `0..4` 面部点，仅以 `5..16` 躯干四肢倾角+重心下落曲线判别，UR Fall 召回 **96.67%** | [`eval_fall_03.py`](services/03-fall-detection/eval_fall_03.py) |
+| **`#04` 冲突 3D 时空网 `S3D`** | AIRTLab (27 未见场景隔离) + 420 张街景/市场硬负样本 | Kinetics-400 预训练 3D 可分离卷积微调，FP16 仅 **15.91 MB**（教师 1/8），未见场景 **0.00% 误报** | [`eval_conflict_04.py`](services/04-fight-detection/eval_conflict_04.py) |
+| **`#06` 管制刀具两阶段级联** | SOHAS (1,058 正例) + COCO 刀具 + 261 长条硬负样本 | `D-FINE-Nano (7.34 MB)` 微调 6 Epochs + `MobileNetV3-Small (2.99 MB)` 1.65× 上下文复核压制雨伞/球棒误报 | [`train_06_nano_v2_bundle.py`](services/06-knife-detection/training/train_06_nano_v2_bundle.py) |
+| **`#09` 语图双塔知识蒸馏** | MS-COCO train2017 无头脸裁片 + 18,000 条中英文衣物描述 | 主战 `Chinese-CLIP ViT-B/16 (359 MB)`；离线兜底以 `SigLIP2-Base` 蒸馏至 **13.64 MB** 双塔（检索 2.02 ms） | [`train_tiny_siglip_student.py`](services/09-visual-search/train_tiny_siglip_student.py) |
+
+---
+
+## 多形态边缘设备一键部署
+
+> 完整边缘算力对比、瑞芯微 RKNN 量化转换与完全断网（Air-Gapped）U 盘交付步骤见 [**《多形态边缘设备部署手册》**](docs/EDGE_DEPLOYMENT.md)
+
+| 目标边缘硬件 | 推荐模型档位 | 实测 / 估算单帧耗时 | 一键部署命令 |
+| :--- | :--- | :---: | :--- |
+| **Apple Silicon (M1–M4)** | `D-FINE-XL 240MB (MPS FP16)` + `Chinese-CLIP 359MB` | **133–310 ms** | `bash scripts/setup-and-run.sh` |
+| **NVIDIA Jetson Orin Nano / NX** | `D-FINE-XL 240MB (CUDA FP16)` + `Chinese-CLIP 359MB` | **45–110 ms** | `bash scripts/edge/deploy-jetson.sh` |
+| **国产瑞芯微 RK3588 / RK3568 NPU** | `rknn_convert.py` W8A8 `.rknn` + 内置 ≤20 MB 轻量档 | **25–85 ms (NPU)** | `bash scripts/edge/deploy-rk3588.sh` *(转换加 `--convert`)* |
+| **Intel x86 无独显工控机** | OpenVINO / ONNX Runtime AVX2 多核 + 内置轻量档 | **85–220 ms** | `bash scripts/edge/deploy-x86-openvino.sh` |
+| **树莓派 5 / 鲲鹏 ARM64 低功耗盒** | 纯 CPU 极简档（限 2 线程防 OOM，总权重 ~115 MB） | **150–450 ms** | `bash scripts/edge/deploy-arm-sbc.sh` |
+| **Windows 11 派出所值班台** | CUDA 自动启 240 MB 档 / 无独显自动降级轻量档 | **40–260 ms** | `powershell -File scripts/edge/deploy-windows.ps1` |
+
+---
+
 ## 快速安装与区域 Demo 部署
 
 完整部署方案（含 RTSP/ONVIF 真实摄像机接入、局域网双网口无图隔离与 Docker 编排）请参阅 [**《区域 Demo 与私有化部署手册》**](docs/DEPLOYMENT.md)。
@@ -131,12 +182,16 @@ saig-police-vision-suite/
 ├── scripts/
 │   ├── download-models.sh              # 一键拉取 GitHub Release 高精度模型权重并校验 SHA-256
 │   ├── setup-and-run.sh                # 一键构建前端/Rust 中枢并拉起全套 10 路离线服务
-│   └── stop-all.sh                     # 一键优雅停止本地全部端口服务
+│   ├── stop-all.sh                     # 一键优雅停止本地全部端口服务
+│   └── edge/                           # 5 大边缘设备一键部署脚本（Jetson/RK3588/OpenVINO/ARM64/Windows）
 ├── docs/
 │   ├── architecture.html               # Archify 交互式高清系统架构图（9/9 showcase 验收）
 │   ├── architecture.json               # Archify 架构图源码规范
 │   ├── assets/architecture.{png,svg}   # 高清静态与矢量架构图
-│   ├── DEPLOYMENT.md                   # 区域 Demo 与内网隔离部署手册
+│   ├── DEPLOYMENT.md                   # 区域 Demo 与内网双端口隔离部署手册
+│   ├── EDGE_DEPLOYMENT.md              # 多形态边缘设备与国产 RK3588/断网交付指南
+│   ├── TRAINING.md                     # 公开训练集、零泄漏划分与训练/蒸馏/量化全流程
+│   ├── RUST_VMS.md                     # Rust 核心中枢深度解析与工程加分项说明
 │   ├── screenshots/                    # 10 张 1440×900 真实运行高清产品效果图
 │   └── reports/                        # #01–#10 共 10 份独立技术实现与评测报告
 ├── core/

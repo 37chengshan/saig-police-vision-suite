@@ -1,3 +1,4 @@
+pub mod batcher;
 pub mod db;
 pub mod hub;
 pub mod ingest;

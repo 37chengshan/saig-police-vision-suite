@@ -65,13 +65,14 @@ start_py 09 "services/09-visual-search"     3146 "$PYTHON_BIN app.py"
 # 5. 启动 Rust VMS 总控台 (:3000) 与 物理无图公共大屏 (:3147)
 echo "[STEP 5/5] 启动 Rust VMS 总中枢 (:3000 主控台 + :3147 物理无图大屏)..."
 if ! lsof -nP -iTCP:3000 -sTCP:LISTEN >/dev/null 2>&1; then
+  mkdir -p "$ROOT_DIR/data"
   (
     cd "$ROOT_DIR/core/vms-rust"
     SUITE_PORT=3000 \
-    BIGSCREEN_PORT=3147 \
-    WEB_DIST_DIR="$ROOT_DIR/core/web-v2/dist" \
-    BIGSCREEN_DIST_DIR="$ROOT_DIR/core/bigscreen-v2/dist" \
-    DATA_DIR="$ROOT_DIR/data" \
+    PUBLIC_SCREEN_PORT=3147 \
+    VMS_STATIC_DIR="$ROOT_DIR/core/web-v2/dist" \
+    BIGSCREEN_STATIC_DIR="$ROOT_DIR/core/bigscreen-v2/dist" \
+    VMS_DB_PATH="$ROOT_DIR/data/vms.sqlite" \
     nohup ./target/release/saig-vms-core > "$LOG_DIR/vms-core.log" 2>&1 < /dev/null &
   )
 fi
