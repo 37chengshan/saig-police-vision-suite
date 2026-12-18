@@ -1,0 +1,42 @@
+{
+  "releaseTag": "v2.0-models",
+  "releaseUrl": "https://github.com/37chengshan/saig-police-vision-suite/releases/tag/v2.0-models",
+  "maxSingleModelLimitMb": 400,
+  "releaseAssets": [
+    {
+      "id": "dfine-xl-fp16",
+      "file": "dfine-xl-fp16-240mb.tar.gz",
+      "compressedMb": 223.0,
+      "extractedMb": 239.96,
+      "sha256": "b291ce08119b66ae686a4ce23f21020086bce373b453011423db5c998f4929aa",
+      "extractTo": "models/dfine-xl",
+      "usedBy": ["01", "02", "03", "05", "08"],
+      "license": "Apache-2.0",
+      "hardware": "Apple Silicon MPS (FP16) / NVIDIA CUDA (FP16); auto-fallback to built-in ONNX on CPU"
+    },
+    {
+      "id": "chinese-clip-vit-b16-fp16",
+      "file": "chinese-clip-vit-b16-fp16-359mb.tar.gz",
+      "compressedMb": 332.0,
+      "extractedMb": 359.55,
+      "sha256": "c5d6a50b9c51e219c0f0fb2a4af79acfae3e1fff1be309b6fd37dfb2110c0834",
+      "extractTo": "services/09-visual-search/models/chinese_clip_vit_b16_fp16",
+      "usedBy": ["09"],
+      "license": "Apache-2.0",
+      "hardware": "CPU / Apple MPS / NVIDIA CUDA; auto-fallback to 13.64 MB distilled model"
+    }
+  ],
+  "bundledModels": [
+    { "service": "01", "file": "services/01-crowd-flow/models/crowd01_fp16.safetensors", "sizeMb": 6.80, "license": "BSD-3-Clause" },
+    { "service": "01", "file": "services/01-crowd-flow/models/yolox_s_int8bq.onnx", "sizeMb": 9.29, "license": "Apache-2.0" },
+    { "service": "02", "file": "services/02-traffic-speed/item46-vision/models/traffic.onnx", "sizeMb": 9.95, "license": "AGPL-3.0" },
+    { "service": "03", "file": "services/03-fall-detection/models/fall03/rtmpose_t_fp16.onnx", "sizeMb": 6.70, "license": "Apache-2.0" },
+    { "service": "04", "file": "services/04-fight-detection/models/conflict04/conflict04_model.safetensors", "sizeMb": 15.91, "license": "BSD-3-Clause" },
+    { "service": "05", "file": "services/05-crowd-gathering/models/yolox_s_int8bq.onnx", "sizeMb": 9.29, "license": "Apache-2.0" },
+    { "service": "06", "file": "services/06-knife-detection/models/dfine_nano_knife/model.safetensors", "sizeMb": 7.34, "license": "Apache-2.0" },
+    { "service": "06", "file": "services/06-knife-detection/models/knife_crop_verifier.pt", "sizeMb": 2.99, "license": "BSD-3-Clause" },
+    { "service": "07", "file": "services/07-cross-camera-track/models/yolox_s_int8bq.onnx", "sizeMb": 9.29, "license": "Apache-2.0" },
+    { "service": "08", "file": "services/08-mask-parcel/models/mask08/mv3_large_im1k_fp16.safetensors", "sizeMb": 11.05, "license": "BSD-3-Clause" },
+    { "service": "09", "file": "services/09-visual-search/models/tiny_siglip_student.pt", "sizeMb": 13.64, "license": "BSD-3-Clause" }
+  ]
+}

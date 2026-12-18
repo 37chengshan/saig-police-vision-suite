@@ -1,0 +1,25 @@
+Apache License 2.0
+
+Copyright (c) 2026 SAIG Police Vision Suite Contributors (37chengshan)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+---
+
+### Third-Party Open-Source Models & Datasets Attribution
+- D-FINE-XL / D-FINE-Nano (HGNetv2): Apache-2.0
+- OpenCV Zoo YOLOX-S INT8BQ: Apache-2.0
+- RTMPose-T (Body 12-Joint): Apache-2.0
+- MobileNetV3 / ShuffleNetV2 / S3D (torchvision): BSD-3-Clause
+- Chinese-CLIP ViT-B/16: Apache-2.0 / MIT
+- Demo videos & evaluation sets: MS-COCO 2017 (CC-BY 4.0 / Flickr CC-BY 2.0), Supervisely Pedestrian Crowd (MIT), Intel IoT DevKit (Apache-2.0), UR Fall (Academic Open), CAUCAFall (CC-BY 4.0), AIRTLab (MIT / Academic Open), SOHAS (Academic Open), Wikimedia Commons (CC-BY). Zero real police surveillance footage or PII is included.

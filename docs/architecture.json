@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "江岸街区公安视觉安防总平台（SAIG #01–#10）系统架构",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "architecture.html",
+    "viewBox": [1280, 680],
+    "views": [
+      {
+        "id": "main-flow",
+        "label": "核心推理与复核主链路",
+        "focus": ["cameras", "vms", "vision_core", "sse", "console", "sqlite"],
+        "note": "监控画面进入 Rust VMS 中枢，分发至本地离线模型直推并写入复核台账。"
+      },
+      {
+        "id": "no-image-screen",
+        "label": "物理无图大屏隔离链路",
+        "focus": ["vms", "sse", "bigscreen"],
+        "note": "公共投屏仅订阅脱敏汇总与脉冲坐标，零视频流、零抓拍图、零人工消警按钮。"
+      },
+      {
+        "id": "ai-engines",
+        "label": "9+1 离线视觉引擎矩阵",
+        "focus": ["vms", "vision_core", "vision_special", "vision_search"],
+        "note": "通用检测升级 240MB D-FINE-XL MPS，与专项动作/刀具/ReID/CLIP 共用同一中枢。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "cameras",
+      "type": "external",
+      "label": "街区监控与实景流",
+      "sublabel": "RTSP / ONVIF / 7路点位",
+      "pos": [48, 250],
+      "size": [168, 68]
+    },
+    {
+      "id": "operators",
+      "type": "external",
+      "label": "值班民警工作台",
+      "sublabel": "主控台 / 人工复核席",
+      "pos": [48, 430],
+      "size": [168, 68]
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "生产级总控台 web-v2",
+      "sublabel": "React + Vite (:3000)",
+      "tag": "#01–#10 统一入口",
+      "pos": [300, 430],
+      "size": [180, 68]
+    },
+    {
+      "id": "bigscreen",
+      "type": "security",
+      "label": "物理无图公共大屏",
+      "sublabel": "自由画布 (:3147)",
+      "tag": "零抓拍图隔离",
+      "pos": [300, 76],
+      "size": [180, 68]
+    },
+    {
+      "id": "vms",
+      "type": "backend",
+      "label": "Rust VMS 核心中枢",
+      "sublabel": "Axum 反代与帧调度",
+      "tag": "saig-vms-core",
+      "pos": [570, 250],
+      "size": [188, 72]
+    },
+    {
+      "id": "sse",
+      "type": "messagebus",
+      "label": "实时告警事件总线",
+      "sublabel": "SSE 脱敏流 + 前后帧",
+      "pos": [570, 76],
+      "size": [188, 68]
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "SQLite WAL 台账库",
+      "sublabel": "点位 / 复核审计 / 画布",
+      "pos": [570, 430],
+      "size": [188, 68]
+    },
+    {
+      "id": "vision_core",
+      "type": "backend",
+      "label": "通用检测引擎组",
+      "sublabel": "#01 #02 #03 #05 #08",
+      "tag": "D-FINE-XL 240MB MPS",
+      "pos": [940, 86],
+      "size": [220, 72]
+    },
+    {
+      "id": "vision_special",
+      "type": "backend",
+      "label": "动作与刀具专检组",
+      "sublabel": "#04 冲突 S3D / #06 刀具",
+      "tag": "15MB + 7.3MB 离线",
+      "pos": [940, 250],
+      "size": [220, 72]
+    },
+    {
+      "id": "vision_search",
+      "type": "backend",
+      "label": "跨镜与语图检索组",
+      "sublabel": "#07 无头脸 ReID / #09 CLIP",
+      "tag": "359MB 中文多模态",
+      "pos": [940, 426],
+      "size": [220, 72]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "物理无图公共投屏隔离区",
+      "wraps": ["bigscreen"],
+      "pad": 22
+    },
+    {
+      "kind": "region",
+      "label": "内网 100% 离线视觉底座（单模型 <= 400MB）",
+      "wraps": ["console", "vms", "sse", "sqlite", "vision_core", "vision_special", "vision_search"],
+      "pad": 26
+    }
+  ],
+  "connections": [
+    {
+      "id": "cam-to-vms",
+      "from": "cameras",
+      "to": "vms",
+      "label": "视频帧 / 抓拍",
+      "variant": "emphasis"
+    },
+    {
+      "id": "op-to-console",
+      "from": "operators",
+      "to": "console",
+      "label": "复核与调控",
+      "variant": "emphasis"
+    },
+    {
+      "id": "console-to-vms",
+      "from": "console",
+      "to": "vms",
+      "label": "HTTP /m/01..09",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "vms-to-sse",
+      "from": "vms",
+      "to": "sse",
+      "label": "告警事件",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "sse-to-screen",
+      "from": "sse",
+      "to": "bigscreen",
+      "label": "仅脱敏数字 SSE",
+      "variant": "security",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "vms-to-sqlite",
+      "from": "vms",
+      "to": "sqlite",
+      "label": "台账与布局",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 62
+    },
+    {
+      "id": "vms-to-core",
+      "from": "vms",
+      "to": "vision_core",
+      "label": "人车/聚集/大件",
+      "variant": "emphasis"
+    },
+    {
+      "id": "vms-to-special",
+      "from": "vms",
+      "to": "vision_special",
+      "label": "动作/刀具直推",
+      "labelAt": [892, 276]
+    },
+    {
+      "id": "vms-to-search",
+      "from": "vms",
+      "to": "vision_search",
+      "label": "特征检索",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "一底座覆盖 SAIG #01–#10",
+      "items": [
+        "Rust VMS (:3000) 统一反代 9 项视觉算法与 #10 预警复核闭环",
+        "支持单模型精测与多模型并发融合，阈值与启停全局实时联动"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "高精度离线模型矩阵",
+      "items": [
+        "#01/#02/#03/#05/#08 升级 240MB D-FINE-XL (MPS FP16) 并保留 ONNX 自动兜底",
+        "#09 Chinese-CLIP ViT-B/16 (359MB) 支持中文自然语言以文搜图"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "合规与物理无图隔离",
+      "items": [
+        "公共投屏 (:3147) 与视频流物理断开，零抓拍图、零人脸采集、零消警按钮",
+        "#07 跨镜追踪强制裁剪头脸，#08 默认关闭且仅做物件尺度提示"
+      ]
+    }
+  ]
+}

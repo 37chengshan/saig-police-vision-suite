@@ -1,0 +1,70 @@
+# 江岸街区公安视觉安防总平台（SAIG #01–#10）私有化容器编排示例
+# 使用前请先执行: bash scripts/download-models.sh
+
+services:
+  vms-core:
+    image: rust:1.83-slim
+    working_dir: /app/core/vms-rust
+    command: >
+      bash -lc "cargo build --release &&
+      SUITE_PORT=3000 BIGSCREEN_PORT=3147
+      WEB_DIST_DIR=/app/core/web-v2/dist
+      BIGSCREEN_DIST_DIR=/app/core/bigscreen-v2/dist
+      DATA_DIR=/app/data
+      ./target/release/saig-vms-core"
+    ports:
+      - "127.0.0.1:3000:3000"   # 生产级主控台（仅内网值班席）
+      - "127.0.0.1:3147:3147"   # 物理无图公共投屏大屏（独立隔离端口）
+    environment:
+      - RUST_LOG=info
+      - SVC_01_URL=http://ai-engines:3171
+      - SVC_02_URL=http://svc-02:3048
+      - SVC_03_URL=http://ai-engines:4303
+      - SVC_04_URL=http://ai-engines:4304
+      - SVC_05_URL=http://ai-engines:3175
+      - SVC_06_URL=http://ai-engines:3046
+      - SVC_07_URL=http://ai-engines:3177
+      - SVC_08_URL=http://ai-engines:4308
+      - SVC_09_URL=http://ai-engines:3146
+    volumes:
+      - ./:/app
+    depends_on:
+      - ai-engines
+      - svc-02
+    restart: unless-stopped
+
+  ai-engines:
+    image: python:3.12-slim
+    working_dir: /app
+    command: >
+      bash -lc "
+      pip install --no-cache-dir torch torchvision transformers safetensors opencv-python-headless pillow flask fastapi uvicorn onnxruntime httpx &&
+      (cd services/01-crowd-flow && PORT=3171 python app.py &) &&
+      (cd services/03-fall-detection && PORT=4303 python app.py &) &&
+      (cd services/04-fight-detection && PORT=4304 python app.py &) &&
+      (cd services/05-crowd-gathering && PORT=3175 python app.py &) &&
+      (cd services/06-knife-detection && PORT=3046 uvicorn server.app:app --host 0.0.0.0 --port 3046 &) &&
+      (cd services/07-cross-camera-track && PORT=3177 python app.py &) &&
+      (cd services/08-mask-parcel && PORT=4308 python app.py &) &&
+      (cd services/09-visual-search && PORT=3146 python app.py &) &&
+      wait"
+    environment:
+      - DFINE_XL_DIR=/app/models/dfine-xl
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - USE_TINY_ONNX=${USE_TINY_ONNX:-0}
+    volumes:
+      - ./:/app
+    restart: unless-stopped
+
+  svc-02:
+    image: node:22-slim
+    working_dir: /app/services/02-traffic-speed/item47-board
+    command: bash -lc "npm ci --omit=dev && PORT=3048 node server.js"
+    environment:
+      - DFINE_XL_DIR=/app/models/dfine-xl
+      - HF_HUB_OFFLINE=1
+      - USE_TINY_ONNX=${USE_TINY_ONNX:-1}
+    volumes:
+      - ./:/app
+    restart: unless-stopped

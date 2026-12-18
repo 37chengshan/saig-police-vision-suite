@@ -1,0 +1,246 @@
+<svg viewBox="0 0 1280 680" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="showcase" data-view-scale="1" style="transform: translate(0px, 0px) scale(1);">
+        <title id="archify-diagram-title">江岸街区公安视觉安防总平台（SAIG #01–#10）系统架构</title>
+        <desc id="archify-diagram-description">由 Archify 生成的架构图。</desc>
+        <!-- Definitions -->
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-default"></polygon>
+          </marker>
+          <marker id="arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-emphasis"></polygon>
+          </marker>
+          <marker id="arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-security"></polygon>
+          </marker>
+          <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-dashed"></polygon>
+          </marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"></path>
+          </pattern>
+        </defs>
+
+        <!-- Background Grid -->
+        <rect width="100%" height="100%" fill="url(#grid)"></rect>
+
+        <!-- Boundaries (behind everything) -->
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="0" data-composition-frame-label="物理无图公共投屏隔离区" x="278" y="52" width="224" height="112" rx="8" class="c-security-group" stroke-width="1"></rect>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="内网 100% 离线视觉底座（单模型 &lt;= 400MB）" x="274" y="34" width="912" height="484" rx="12" class="c-region" stroke-width="1"></rect>
+
+        <!-- Connection paths (before components for correct z-order) -->
+        <path data-edge-from="cameras" data-edge-to="vms" data-edge-label="视频帧 / 抓拍" data-edge-key="0" data-edge-id="cam-to-vms" data-composition-points="216,279;570,279" d="M 216 279 L 570 279" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"></path>
+        <path data-edge-from="operators" data-edge-to="console" data-edge-label="复核与调控" data-edge-key="1" data-edge-id="op-to-console" data-composition-points="216,464;300,464" d="M 216 464 L 300 464" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"></path>
+        <path data-edge-from="console" data-edge-to="vms" data-edge-label="HTTP /m/01..09" data-edge-key="2" data-edge-id="console-to-vms" data-composition-points="390,430;390,406;546,406;546,293;570,293" d="M 390 430 L 390 414 Q 390 406 398 406 L 538 406 Q 546 406 546 398 L 546 301 Q 546 293 554 293 L 570 293" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+        <path data-edge-from="vms" data-edge-to="sse" data-edge-label="告警事件" data-edge-key="3" data-edge-id="vms-to-sse" data-composition-points="664,250;664,144" d="M 664 250 L 664 144" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+        <path data-edge-from="sse" data-edge-to="bigscreen" data-edge-label="仅脱敏数字 SSE" data-edge-key="4" data-edge-id="sse-to-screen" data-composition-points="570,110;480,110" d="M 570 110 L 480 110" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)"></path>
+        <path data-edge-from="vms" data-edge-to="sqlite" data-edge-label="台账与布局" data-edge-key="5" data-edge-id="vms-to-sqlite" data-composition-points="664,322;664,430" d="M 664 322 L 664 430" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+        <path data-edge-from="vms" data-edge-to="vision_core" data-edge-label="人车/聚集/大件" data-edge-key="6" data-edge-id="vms-to-core" data-composition-points="758,279;849,279;849,122;940,122" d="M 758 279 L 841 279 Q 849 279 849 271 L 849 130 Q 849 122 857 122 L 940 122" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"></path>
+        <path data-edge-from="vms" data-edge-to="vision_special" data-edge-label="动作/刀具直推" data-edge-key="7" data-edge-id="vms-to-special" data-composition-points="758,286;940,286" d="M 758 286 L 940 286" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"></path>
+        <path data-edge-from="vms" data-edge-to="vision_search" data-edge-label="特征检索" data-edge-key="8" data-edge-id="vms-to-search" data-composition-points="758,293;849,293;849,462;940,462" d="M 758 293 L 841 293 Q 849 293 849 301 L 849 454 Q 849 462 857 462 L 940 462" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"></path>
+
+        <!-- Components -->
+        <g class="relationship-hit-overlay" data-relationship-hit-overlay="" role="group" aria-label="直接关系浏览器"><desc id="archify-relationship-help">使用方向键浏览关系。按 Enter 或空格键固定详情；按 Escape 清除。</desc><g class="relationship-hit-target" data-relationship-hit-key="0" data-relationship-key="0" data-relationship-from="cameras" data-relationship-to="vms" data-relationship-id="cam-to-vms" role="button" tabindex="0" aria-pressed="false" aria-describedby="archify-relationship-help" aria-label="检查第 1/9 条关系：街区监控与实景流 到 Rust VMS 核心中枢，视频帧 / 抓拍。按 Enter 查看详情。"><title>街区监控与实景流 → Rust VMS 核心中枢 · 视频帧 / 抓拍</title><path data-composition-points="216,279;570,279" d="M 216 279 L 570 279" stroke-width="1.8" class="relationship-hit-rail"></path><path data-composition-points="216,279;570,279" d="M 216 279 L 570 279" stroke-width="1.8" class="relationship-focus-rail"></path></g><g class="relationship-hit-target" data-relationship-hit-key="1" data-relationship-key="1" data-relationship-from="operators" data-relationship-to="console" data-relationship-id="op-to-console" role="button" tabindex="-1" aria-pressed="false" aria-describedby="archify-relationship-help" aria-label="检查第 2/9 条关系：值班民警工作台 到 生产级总控台 web-v2，复核与调控。按 Enter 查看详情。"><title>值班民警工作台 → 生产级总控台 web-v2 · 复核与调控</title><path data-composition-points="216,464;300,464" d="M 216 464 L 300 464" stroke-width="1.8" class="relationship-hit-rail"></path><path data-composition-points="216,464;300,464" d="M 216 464 L 300 464" stroke-width="1.8" class="relationship-focus-rail"></path></g><g class="relationship-hit-target" data-relationship-hit-key="2" data-relationship-key="2" data-relationship-from="console" data-relationship-to="vms" data-relationship-id="console-to-vms" role="button" tabindex="-1" aria-pressed="false" aria-describedby="archify-relationship-help" aria-label="检查第 3/9 条关系：生产级总控台 web-v2 到 Rust VMS 核心中枢，HTTP /m/01..09。按 Enter 查看详情。"><title>生产级总控台 web-v2 → Rust VMS 核心中枢 · HTTP /m/01..09</title><path data-composition-points="390,430;390,406;546,406;546,293;570,293" d="M 390 430 L 390 414 Q 390 406 398 406 L 538 406 Q 546 406 546 398 L 546 301 Q 546 293 554 293 L 570 293" stroke-width="1.5" class="relationship-hit-rail"></path><path data-composition-points="390,430;390,406;546,406;546,293;570,293" d="M 390 430 L 390 414 Q 390 406 398 406 L 538 406 Q 546 406 546 398 L 546 301 Q 546 293 554 293 L 570 293" stroke-width="1.5" class="relationship-focus-rail"></path></g><g class="relationship-hit-target" data-relationship-hit-key="3" data-relationship-key="3" data-relationship-from="vms" data-relationship-to="sse" data-relationship-id="vms-to-sse" role="button" tabindex="-1" aria-pressed="false" aria-describedby="archify-relationship-help" aria-label="检查第 4/9 条关系：Rust VMS 核心中枢 到 实时告警事件总线，告警事件。按 Enter 查看详情。"><title>Rust VMS 核心中枢 → 实时告警事件总线 · 告警事件</title><path data-composition-points="664,250;664,144" d="M 664 250 L 664 144" stroke-width="1.5" class="relationship-hit-rail"></path><path data-composition-points="664,250;664,144" d="M 664 250 L 664 144" stroke-width="1.5" class="relationship-focus-rail"></path></g><g class="relationship-hit-target" data-relationship-hit-key="4" data-relationship-key="4" data-relationship-from="sse" data-relationship-to="bigscreen" data-relationship-id="sse-to-screen" role="button" tabindex="-1" aria-pressed="false" aria-describedby="archify-relationship-help" aria-label="检查第 5/9 条关系：实时告警事件总线 到 物理无图公共大屏，仅脱敏数字 SSE。按 Enter 查看详情。"><title>实时告警事件总线 → 物理无图公共大屏 · 仅脱敏数字 SSE</title><path data-composition-points="570,110;480,110" d="M 570 110 L 480 110" stroke-width="1.5" class="relationship-hit-rail"></path><path data-composition-points="570,110;480,110" d="M 570 110 L 480 110" stroke-width="1.5" class="relationship-focus-rail"></path></g><g class="relationship-hit-target" data-relationship-hit-key="5" data-relationship-key="5" data-relationship-from="vms" data-relationship-to="sqlite" data-relationship-id="vms-to-sqlite" role="button" tabindex="-1" aria-pressed="false" aria-describedby="archify-relationship-help" aria-label="检查第 6/9 条关系：Rust VMS 核心中枢 到 SQLite WAL 台账库，台账与布局。按 Enter 查看详情。"><title>Rust VMS 核心中枢 → SQLite WAL 台账库 · 台账与布局</title><path data-composition-points="664,322;664,430" d="M 664 322 L 664 430" stroke-width="1.5" class="relationship-hit-rail"></path><path data-composition-points="664,322;664,430" d="M 664 322 L 664 430" stroke-width="1.5" class="relationship-focus-rail"></path></g><g class="relationship-hit-target" data-relationship-hit-key="6" data-relationship-key="6" data-relationship-from="vms" data-relationship-to="vision_core" data-relationship-id="vms-to-core" role="button" tabindex="-1" aria-pressed="false" aria-describedby="archify-relationship-help" aria-label="检查第 7/9 条关系：Rust VMS 核心中枢 到 通用检测引擎组，人车/聚集/大件。按 Enter 查看详情。"><title>Rust VMS 核心中枢 → 通用检测引擎组 · 人车/聚集/大件</title><path data-composition-points="758,279;849,279;849,122;940,122" d="M 758 279 L 841 279 Q 849 279 849 271 L 849 130 Q 849 122 857 122 L 940 122" stroke-width="1.8" class="relationship-hit-rail"></path><path data-composition-points="758,279;849,279;849,122;940,122" d="M 758 279 L 841 279 Q 849 279 849 271 L 849 130 Q 849 122 857 122 L 940 122" stroke-width="1.8" class="relationship-focus-rail"></path></g><g class="relationship-hit-target" data-relationship-hit-key="7" data-relationship-key="7" data-relationship-from="vms" data-relationship-to="vision_special" data-relationship-id="vms-to-special" role="button" tabindex="-1" aria-pressed="false" aria-describedby="archify-relationship-help" aria-label="检查第 8/9 条关系：Rust VMS 核心中枢 到 动作与刀具专检组，动作/刀具直推。按 Enter 查看详情。"><title>Rust VMS 核心中枢 → 动作与刀具专检组 · 动作/刀具直推</title><path data-composition-points="758,286;940,286" d="M 758 286 L 940 286" stroke-width="1.5" class="relationship-hit-rail"></path><path data-composition-points="758,286;940,286" d="M 758 286 L 940 286" stroke-width="1.5" class="relationship-focus-rail"></path></g><g class="relationship-hit-target" data-relationship-hit-key="8" data-relationship-key="8" data-relationship-from="vms" data-relationship-to="vision_search" data-relationship-id="vms-to-search" role="button" tabindex="-1" aria-pressed="false" aria-describedby="archify-relationship-help" aria-label="检查第 9/9 条关系：Rust VMS 核心中枢 到 跨镜与语图检索组，特征检索。按 Enter 查看详情。"><title>Rust VMS 核心中枢 → 跨镜与语图检索组 · 特征检索</title><path data-composition-points="758,293;849,293;849,462;940,462" d="M 758 293 L 841 293 Q 849 293 849 301 L 849 454 Q 849 462 857 462 L 940 462" stroke-width="1.5" class="relationship-hit-rail"></path><path data-composition-points="758,293;849,293;849,462;940,462" d="M 758 293 L 841 293 Q 849 293 849 301 L 849 454 Q 849 462 857 462 L 940 462" stroke-width="1.5" class="relationship-focus-rail"></path></g></g><g id="node-cameras" data-node-id="cameras" data-node-label="街区监控与实景流" tabindex="0" role="button" aria-label="聚焦街区监控与实景流，RTSP / ONVIF / 7路点位, 架构组件" aria-pressed="false" data-node-kind="external" data-node-sublabel="RTSP / ONVIF / 7路点位" data-node-context="架构组件">
+          <title>街区监控与实景流 · RTSP / ONVIF / 7路点位 · 架构组件</title>
+          <rect x="48" y="250" width="168" height="68" rx="6" class="c-mask"></rect>
+          <rect x="48" y="250" width="168" height="68" rx="6" class="c-external" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(54 256) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"></rect>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"></path>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="132" y="282" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">街区监控与实景流</text>
+        <text data-detail="context" x="132" y="298" class="t-muted" font-size="9" text-anchor="middle">RTSP / ONVIF / 7路点位</text>
+        </g>
+
+        <g id="node-operators" data-node-id="operators" data-node-label="值班民警工作台" tabindex="0" role="button" aria-label="聚焦值班民警工作台，主控台 / 人工复核席, 架构组件" aria-pressed="false" data-node-kind="external" data-node-sublabel="主控台 / 人工复核席" data-node-context="架构组件">
+          <title>值班民警工作台 · 主控台 / 人工复核席 · 架构组件</title>
+          <rect x="48" y="430" width="168" height="68" rx="6" class="c-mask"></rect>
+          <rect x="48" y="430" width="168" height="68" rx="6" class="c-external" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(54 436) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"></rect>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"></path>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="132" y="462" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">值班民警工作台</text>
+        <text data-detail="context" x="132" y="478" class="t-muted" font-size="9" text-anchor="middle">主控台 / 人工复核席</text>
+        </g>
+
+        <g id="node-console" data-node-id="console" data-node-label="生产级总控台 web-v2" tabindex="0" role="button" aria-label="聚焦生产级总控台 web-v2，React + Vite (:3000), 内网 100% 离线视觉底座（单模型 &lt;= 400MB）" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="React + Vite (:3000)" data-node-tag="#01–#10 统一入口" data-node-context="内网 100% 离线视觉底座（单模型 &lt;= 400MB）">
+          <title>生产级总控台 web-v2 · React + Vite (:3000) · 内网 100% 离线视觉底座（单模型 &lt;= 400MB） · #01–#10 统一入口</title>
+          <rect x="300" y="430" width="180" height="68" rx="6" class="c-mask"></rect>
+          <rect x="300" y="430" width="180" height="68" rx="6" class="c-frontend" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(306 436) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"></rect>
+            <path d="M2 6.5h12"></path>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"></circle>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"></circle>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="390" y="462" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">生产级总控台 web-v2</text>
+        <text data-detail="context" x="390" y="478" class="t-muted" font-size="9" text-anchor="middle">React + Vite (:3000)</text>
+        <text data-detail="fine" x="390" y="490" class="t-frontend" font-size="7" text-anchor="middle">#01–#10 统一入口</text>
+        </g>
+
+        <g id="node-bigscreen" data-node-id="bigscreen" data-node-label="物理无图公共大屏" tabindex="0" role="button" aria-label="聚焦物理无图公共大屏，自由画布 (:3147), 物理无图公共投屏隔离区" aria-pressed="false" data-node-kind="security" data-node-sublabel="自由画布 (:3147)" data-node-tag="零抓拍图隔离" data-node-context="物理无图公共投屏隔离区">
+          <title>物理无图公共大屏 · 自由画布 (:3147) · 物理无图公共投屏隔离区 · 零抓拍图隔离</title>
+          <rect x="300" y="76" width="180" height="68" rx="6" class="c-mask"></rect>
+          <rect x="300" y="76" width="180" height="68" rx="6" class="c-security" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(306 82) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"></path>
+            <path d="m5.8 8 1.5 1.5 3-3"></path>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="390" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">物理无图公共大屏</text>
+        <text data-detail="context" x="390" y="124" class="t-muted" font-size="9" text-anchor="middle">自由画布 (:3147)</text>
+        <text data-detail="fine" x="390" y="136" class="t-security" font-size="7" text-anchor="middle">零抓拍图隔离</text>
+        </g>
+
+        <g id="node-vms" data-node-id="vms" data-node-label="Rust VMS 核心中枢" tabindex="0" role="button" aria-label="聚焦Rust VMS 核心中枢，Axum 反代与帧调度, 内网 100% 离线视觉底座（单模型 &lt;= 400MB）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Axum 反代与帧调度" data-node-tag="saig-vms-core" data-node-context="内网 100% 离线视觉底座（单模型 &lt;= 400MB）">
+          <title>Rust VMS 核心中枢 · Axum 反代与帧调度 · 内网 100% 离线视觉底座（单模型 &lt;= 400MB） · saig-vms-core</title>
+          <rect x="570" y="250" width="188" height="72" rx="6" class="c-mask"></rect>
+          <rect x="570" y="250" width="188" height="72" rx="6" class="c-backend" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(576 256) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"></path>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="664" y="284" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Rust VMS 核心中枢</text>
+        <text data-detail="context" x="664" y="300" class="t-muted" font-size="9" text-anchor="middle">Axum 反代与帧调度</text>
+        <text data-detail="fine" x="664" y="314" class="t-backend" font-size="7" text-anchor="middle">saig-vms-core</text>
+        </g>
+
+        <g id="node-sse" data-node-id="sse" data-node-label="实时告警事件总线" tabindex="0" role="button" aria-label="聚焦实时告警事件总线，SSE 脱敏流 + 前后帧, 内网 100% 离线视觉底座（单模型 &lt;= 400MB）" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="SSE 脱敏流 + 前后帧" data-node-context="内网 100% 离线视觉底座（单模型 &lt;= 400MB）">
+          <title>实时告警事件总线 · SSE 脱敏流 + 前后帧 · 内网 100% 离线视觉底座（单模型 &lt;= 400MB）</title>
+          <rect x="570" y="76" width="188" height="68" rx="6" class="c-mask"></rect>
+          <rect x="570" y="76" width="188" height="68" rx="6" class="c-messagebus" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(576 82) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"></path>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"></circle>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"></circle>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"></circle>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="664" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">实时告警事件总线</text>
+        <text data-detail="context" x="664" y="124" class="t-muted" font-size="9" text-anchor="middle">SSE 脱敏流 + 前后帧</text>
+        </g>
+
+        <g id="node-sqlite" data-node-id="sqlite" data-node-label="SQLite WAL 台账库" tabindex="0" role="button" aria-label="聚焦SQLite WAL 台账库，点位 / 复核审计 / 画布, 内网 100% 离线视觉底座（单模型 &lt;= 400MB）" aria-pressed="false" data-node-kind="database" data-node-sublabel="点位 / 复核审计 / 画布" data-node-context="内网 100% 离线视觉底座（单模型 &lt;= 400MB）">
+          <title>SQLite WAL 台账库 · 点位 / 复核审计 / 画布 · 内网 100% 离线视觉底座（单模型 &lt;= 400MB）</title>
+          <rect x="570" y="430" width="188" height="68" rx="6" class="c-mask"></rect>
+          <rect x="570" y="430" width="188" height="68" rx="6" class="c-database" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(576 436) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"></ellipse>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="664" y="462" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SQLite WAL 台账库</text>
+        <text data-detail="context" x="664" y="478" class="t-muted" font-size="9" text-anchor="middle">点位 / 复核审计 / 画布</text>
+        </g>
+
+        <g id="node-vision_core" data-node-id="vision_core" data-node-label="通用检测引擎组" tabindex="0" role="button" aria-label="聚焦通用检测引擎组，#01 #02 #03 #05 #08, 内网 100% 离线视觉底座（单模型 &lt;= 400MB）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="#01 #02 #03 #05 #08" data-node-tag="D-FINE-XL 240MB MPS" data-node-context="内网 100% 离线视觉底座（单模型 &lt;= 400MB）">
+          <title>通用检测引擎组 · #01 #02 #03 #05 #08 · 内网 100% 离线视觉底座（单模型 &lt;= 400MB） · D-FINE-XL 240MB MPS</title>
+          <rect x="940" y="86" width="220" height="72" rx="6" class="c-mask"></rect>
+          <rect x="940" y="86" width="220" height="72" rx="6" class="c-backend" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(946 92) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"></path>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1050" y="120" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">通用检测引擎组</text>
+        <text data-detail="context" x="1050" y="136" class="t-muted" font-size="9" text-anchor="middle">#01 #02 #03 #05 #08</text>
+        <text data-detail="fine" x="1050" y="150" class="t-backend" font-size="7" text-anchor="middle">D-FINE-XL 240MB MPS</text>
+        </g>
+
+        <g id="node-vision_special" data-node-id="vision_special" data-node-label="动作与刀具专检组" tabindex="0" role="button" aria-label="聚焦动作与刀具专检组，#04 冲突 S3D / #06 刀具, 内网 100% 离线视觉底座（单模型 &lt;= 400MB）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="#04 冲突 S3D / #06 刀具" data-node-tag="15MB + 7.3MB 离线" data-node-context="内网 100% 离线视觉底座（单模型 &lt;= 400MB）">
+          <title>动作与刀具专检组 · #04 冲突 S3D / #06 刀具 · 内网 100% 离线视觉底座（单模型 &lt;= 400MB） · 15MB + 7.3MB 离线</title>
+          <rect x="940" y="250" width="220" height="72" rx="6" class="c-mask"></rect>
+          <rect x="940" y="250" width="220" height="72" rx="6" class="c-backend" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(946 256) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"></path>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1050" y="284" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">动作与刀具专检组</text>
+        <text data-detail="context" x="1050" y="300" class="t-muted" font-size="9" text-anchor="middle">#04 冲突 S3D / #06 刀具</text>
+        <text data-detail="fine" x="1050" y="314" class="t-backend" font-size="7" text-anchor="middle">15MB + 7.3MB 离线</text>
+        </g>
+
+        <g id="node-vision_search" data-node-id="vision_search" data-node-label="跨镜与语图检索组" tabindex="0" role="button" aria-label="聚焦跨镜与语图检索组，#07 无头脸 ReID / #09 CLIP, 内网 100% 离线视觉底座（单模型 &lt;= 400MB）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="#07 无头脸 ReID / #09 CLIP" data-node-tag="359MB 中文多模态" data-node-context="内网 100% 离线视觉底座（单模型 &lt;= 400MB）">
+          <title>跨镜与语图检索组 · #07 无头脸 ReID / #09 CLIP · 内网 100% 离线视觉底座（单模型 &lt;= 400MB） · 359MB 中文多模态</title>
+          <rect x="940" y="426" width="220" height="72" rx="6" class="c-mask"></rect>
+          <rect x="940" y="426" width="220" height="72" rx="6" class="c-backend" stroke-width="1.5"></rect>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(946 432) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"></path>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1050" y="460" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">跨镜与语图检索组</text>
+        <text data-detail="context" x="1050" y="476" class="t-muted" font-size="9" text-anchor="middle">#07 无头脸 ReID / #09 CLIP</text>
+        <text data-detail="fine" x="1050" y="490" class="t-backend" font-size="7" text-anchor="middle">359MB 中文多模态</text>
+        </g>
+
+        <!-- Connection labels -->
+        <g data-detail="context" data-edge-from="cameras" data-edge-to="vms" data-edge-label="视频帧 / 抓拍" data-edge-key="0" data-edge-id="cam-to-vms">
+          <rect x="356.8" y="259" width="72.4" height="14" rx="3" class="c-mask"></rect>
+          <text x="393" y="269" class="t-backend" font-size="8" text-anchor="middle">视频帧 / 抓拍</text>
+        </g>
+        <g data-detail="context" data-edge-from="operators" data-edge-to="console" data-edge-label="复核与调控" data-edge-key="1" data-edge-id="op-to-console">
+          <rect x="229" y="444" width="58" height="14" rx="3" class="c-mask"></rect>
+          <text x="258" y="454" class="t-backend" font-size="8" text-anchor="middle">复核与调控</text>
+        </g>
+        <g data-detail="context" data-edge-from="console" data-edge-to="vms" data-edge-label="HTTP /m/01..09" data-edge-key="2" data-edge-id="console-to-vms">
+          <rect x="429.4" y="386" width="77.2" height="14" rx="3" class="c-mask"></rect>
+          <text x="468" y="396" class="t-muted" font-size="8" text-anchor="middle">HTTP /m/01..09</text>
+        </g>
+        <g data-detail="context" data-edge-from="vms" data-edge-to="sse" data-edge-label="告警事件" data-edge-key="3" data-edge-id="vms-to-sse">
+          <rect x="639.8" y="230" width="48.4" height="14" rx="3" class="c-mask"></rect>
+          <text x="664" y="240" class="t-muted" font-size="8" text-anchor="middle">告警事件</text>
+        </g>
+        <g data-detail="context" data-edge-from="sse" data-edge-to="bigscreen" data-edge-label="仅脱敏数字 SSE" data-edge-key="4" data-edge-id="sse-to-screen">
+          <rect x="486.4" y="90" width="77.2" height="14" rx="3" class="c-mask"></rect>
+          <text x="525" y="100" class="t-security" font-size="8" text-anchor="middle">仅脱敏数字 SSE</text>
+        </g>
+        <g data-detail="context" data-edge-from="vms" data-edge-to="sqlite" data-edge-label="台账与布局" data-edge-key="5" data-edge-id="vms-to-sqlite">
+          <rect x="635" y="364" width="58" height="14" rx="3" class="c-mask"></rect>
+          <text x="664" y="374" class="t-muted" font-size="8" text-anchor="middle">台账与布局</text>
+        </g>
+        <g data-detail="context" data-edge-from="vms" data-edge-to="vision_core" data-edge-label="人车/聚集/大件" data-edge-key="6" data-edge-id="vms-to-core">
+          <rect x="810.4" y="180.5" width="77.2" height="14" rx="3" class="c-mask"></rect>
+          <text x="849" y="190.5" class="t-backend" font-size="8" text-anchor="middle">人车/聚集/大件</text>
+        </g>
+        <g data-detail="context" data-edge-from="vms" data-edge-to="vision_special" data-edge-label="动作/刀具直推" data-edge-key="7" data-edge-id="vms-to-special">
+          <rect x="855.8" y="266" width="72.4" height="14" rx="3" class="c-mask"></rect>
+          <text x="892" y="276" class="t-muted" font-size="8" text-anchor="middle">动作/刀具直推</text>
+        </g>
+        <g data-detail="context" data-edge-from="vms" data-edge-to="vision_search" data-edge-label="特征检索" data-edge-key="8" data-edge-id="vms-to-search">
+          <rect x="824.8" y="357.5" width="48.4" height="14" rx="3" class="c-mask"></rect>
+          <text x="849" y="367.5" class="t-messagebus" font-size="8" text-anchor="middle">特征检索</text>
+        </g>
+
+        <!-- Boundary labels (foreground masks keep routes out of titles) -->
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="security-group" data-composition-frame-label="物理无图公共投屏隔离区">
+          <rect data-graph-role="structural-frame-label-mask" x="282" y="56" width="128.8" height="16" rx="3" class="c-mask"></rect>
+          <text data-boundary-label="" x="286" y="69" class="t-security" font-size="9" font-weight="600">物理无图公共投屏隔离区</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="region" data-composition-frame-label="内网 100% 离线视觉底座（单模型 &lt;= 400MB）">
+          <rect data-graph-role="structural-frame-label-mask" x="278" y="38" width="231.4" height="16" rx="3" class="c-mask"></rect>
+          <text data-boundary-label="" x="282" y="51" class="t-cloud" font-size="9" font-weight="600">内网 100% 离线视觉底座（单模型 &lt;= 400MB）</text>
+        </g>
+
+        <!-- Legend -->
+        <g data-legend="" data-legend-bridge="" role="toolbar" aria-label="语义图例">
+          <text x="40" y="644" class="t-primary" font-size="12" font-weight="650">图例</text>
+          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="前端" data-legend-x="40" data-legend-baseline="664" data-legend-width="63" data-legend-count="1" role="button" tabindex="0" aria-label="检查前端，1 个节点" aria-pressed="false" aria-haspopup="dialog" aria-controls="semantic-lens" aria-expanded="false"><rect data-legend-bridge-runtime="" data-legend-hit="" aria-hidden="true" x="35.00" y="648.22" width="68.00" height="24" rx="4"></rect>
+            <rect x="40" y="655" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"></rect>
+            <text x="62" y="664" class="t-muted" font-size="10" font-weight="500">前端</text>
+          <g data-legend-bridge-runtime="" data-legend-count-badge="" aria-hidden="true"><rect x="85.00" y="653.22" width="14.00" height="14" rx="7"></rect><text x="92.00" y="662.72">1</text></g></g>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="后端" data-legend-x="125" data-legend-baseline="664" data-legend-width="63" data-legend-count="4" role="button" tabindex="-1" aria-label="检查后端，4 个节点" aria-pressed="false" aria-haspopup="dialog" aria-controls="semantic-lens" aria-expanded="false"><rect data-legend-bridge-runtime="" data-legend-hit="" aria-hidden="true" x="120.00" y="648.22" width="68.00" height="24" rx="4"></rect>
+            <rect x="125" y="655" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"></rect>
+            <text x="147" y="664" class="t-muted" font-size="10" font-weight="500">后端</text>
+          <g data-legend-bridge-runtime="" data-legend-count-badge="" aria-hidden="true"><rect x="170.00" y="653.22" width="14.00" height="14" rx="7"></rect><text x="177.00" y="662.72">4</text></g></g>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="数据库" data-legend-x="210" data-legend-baseline="664" data-legend-width="73" data-legend-count="1" role="button" tabindex="-1" aria-label="检查数据库，1 个节点" aria-pressed="false" aria-haspopup="dialog" aria-controls="semantic-lens" aria-expanded="false"><rect data-legend-bridge-runtime="" data-legend-hit="" aria-hidden="true" x="205.00" y="648.22" width="78.00" height="24" rx="4"></rect>
+            <rect x="210" y="655" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"></rect>
+            <text x="232" y="664" class="t-muted" font-size="10" font-weight="500">数据库</text>
+          <g data-legend-bridge-runtime="" data-legend-count-badge="" aria-hidden="true"><rect x="265.00" y="653.22" width="14.00" height="14" rx="7"></rect><text x="272.00" y="662.72">1</text></g></g>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="安全" data-legend-x="305" data-legend-baseline="664" data-legend-width="63" data-legend-count="1" role="button" tabindex="-1" aria-label="检查安全，1 个节点" aria-pressed="false" aria-haspopup="dialog" aria-controls="semantic-lens" aria-expanded="false"><rect data-legend-bridge-runtime="" data-legend-hit="" aria-hidden="true" x="300.00" y="648.22" width="68.00" height="24" rx="4"></rect>
+            <rect x="305" y="655" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"></rect>
+            <text x="327" y="664" class="t-muted" font-size="10" font-weight="500">安全</text>
+          <g data-legend-bridge-runtime="" data-legend-count-badge="" aria-hidden="true"><rect x="350.00" y="653.22" width="14.00" height="14" rx="7"></rect><text x="357.00" y="662.72">1</text></g></g>
+          <g data-legend-semantic-kind="messagebus" data-legend-kind="messagebus" data-legend-label="消息总线" data-legend-x="390" data-legend-baseline="664" data-legend-width="83" data-legend-count="1" role="button" tabindex="-1" aria-label="检查消息总线，1 个节点" aria-pressed="false" aria-haspopup="dialog" aria-controls="semantic-lens" aria-expanded="false"><rect data-legend-bridge-runtime="" data-legend-hit="" aria-hidden="true" x="385.00" y="648.22" width="88.00" height="24" rx="4"></rect>
+            <rect x="390" y="655" width="16" height="10" rx="2.5" class="c-messagebus" stroke-width="1"></rect>
+            <text x="412" y="664" class="t-muted" font-size="10" font-weight="500">消息总线</text>
+          <g data-legend-bridge-runtime="" data-legend-count-badge="" aria-hidden="true"><rect x="455.00" y="653.22" width="14.00" height="14" rx="7"></rect><text x="462.00" y="662.72">1</text></g></g>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="外部系统" data-legend-x="495" data-legend-baseline="664" data-legend-width="83" data-legend-count="2" role="button" tabindex="-1" aria-label="检查外部系统，2 个节点" aria-pressed="false" aria-haspopup="dialog" aria-controls="semantic-lens" aria-expanded="false"><rect data-legend-bridge-runtime="" data-legend-hit="" aria-hidden="true" x="490.00" y="648.22" width="88.00" height="24" rx="4"></rect>
+            <rect x="495" y="655" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"></rect>
+            <text x="517" y="664" class="t-muted" font-size="10" font-weight="500">外部系统</text>
+          <g data-legend-bridge-runtime="" data-legend-count-badge="" aria-hidden="true"><rect x="560.00" y="653.22" width="14.00" height="14" rx="7"></rect><text x="567.00" y="662.72">2</text></g></g>
+        </g>
+      </svg>

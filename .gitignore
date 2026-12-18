@@ -1,0 +1,26 @@
+# Dependencies & Build Caches
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+target/
+dist/
+
+# Local Runtime State & Logs
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.log
+.DS_Store
+.env
+.env.*
+data/state.json
+data/assets/
+
+# Large Model Weights (>100MB, downloaded via scripts/download-models.sh from GitHub Release v2.0-models)
+models/dfine-xl/
+services/09-visual-search/models/chinese_clip_vit_b16_fp16/model.safetensors
+*.zip
+*.tar.gz
