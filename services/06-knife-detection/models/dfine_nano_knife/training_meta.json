@@ -1,0 +1,10 @@
+{
+  "base_model": "model",
+  "params_m": 3.77,
+  "weights_fp16_mb": 7.32,
+  "epoch": 6,
+  "val_recall": 0.9444,
+  "val_fpr": 0.0,
+  "train_samples": 1058,
+  "license": "Apache-2.0 (ustc-community/dfine-nano-coco, fine-tuned on SOHAS CC BY-SA 4.0 train split)"
+}

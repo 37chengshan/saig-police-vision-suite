@@ -1,0 +1,119 @@
+{
+  "model": "shufflenet_v2_x1_0_fp16",
+  "size_mb": 2.57,
+  "found": 29,
+  "total": 32,
+  "returned": 45,
+  "max_sec": 0.0678,
+  "queries": [
+    {
+      "ref": "010_potted_meat_can/N1_177.jpg",
+      "found": 4,
+      "returned": 4,
+      "sec": 0.0644,
+      "hits": [
+        "010_potted_meat_can/N1_156.jpg",
+        "010_potted_meat_can/N4_282.jpg",
+        "010_potted_meat_can/N2_33.jpg",
+        "010_potted_meat_can/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "011_banana/N1_177.jpg",
+      "found": 4,
+      "returned": 5,
+      "sec": 0.0562,
+      "hits": [
+        "011_banana/N1_156.jpg",
+        "011_banana/N4_282.jpg",
+        "011_banana/N2_33.jpg",
+        "016_pear/N2_33.jpg",
+        "011_banana/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "012_strawberry/N1_177.jpg",
+      "found": 3,
+      "returned": 6,
+      "sec": 0.0603,
+      "hits": [
+        "012_strawberry/N1_156.jpg",
+        "013_apple/N4_282.jpg",
+        "012_strawberry/N4_282.jpg",
+        "016_pear/N2_33.jpg",
+        "012_strawberry/N4_27.jpg",
+        "013_apple/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "013_apple/N1_177.jpg",
+      "found": 4,
+      "returned": 6,
+      "sec": 0.0537,
+      "hits": [
+        "013_apple/N1_156.jpg",
+        "013_apple/N4_282.jpg",
+        "017_orange/N4_282.jpg",
+        "013_apple/N2_33.jpg",
+        "017_orange/N2_33.jpg",
+        "013_apple/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "014_lemon/N1_177.jpg",
+      "found": 4,
+      "returned": 6,
+      "sec": 0.0678,
+      "hits": [
+        "014_lemon/N1_156.jpg",
+        "014_lemon/N4_282.jpg",
+        "015_peach/N4_282.jpg",
+        "014_lemon/N2_33.jpg",
+        "017_orange/N2_33.jpg",
+        "014_lemon/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "015_peach/N1_177.jpg",
+      "found": 4,
+      "returned": 5,
+      "sec": 0.0576,
+      "hits": [
+        "015_peach/N1_156.jpg",
+        "017_orange/N1_156.jpg",
+        "015_peach/N4_282.jpg",
+        "015_peach/N2_33.jpg",
+        "015_peach/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "016_pear/N1_177.jpg",
+      "found": 2,
+      "returned": 6,
+      "sec": 0.0534,
+      "hits": [
+        "016_pear/N1_156.jpg",
+        "010_potted_meat_can/N4_282.jpg",
+        "011_banana/N4_282.jpg",
+        "016_pear/N2_33.jpg",
+        "010_potted_meat_can/N4_27.jpg",
+        "011_banana/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "017_orange/N1_177.jpg",
+      "found": 4,
+      "returned": 7,
+      "sec": 0.0557,
+      "hits": [
+        "017_orange/N1_156.jpg",
+        "017_orange/N4_282.jpg",
+        "013_apple/N4_282.jpg",
+        "017_orange/N2_33.jpg",
+        "013_apple/N2_33.jpg",
+        "013_apple/N4_27.jpg",
+        "017_orange/N4_27.jpg"
+      ]
+    }
+  ]
+}

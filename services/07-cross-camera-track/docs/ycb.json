@@ -1,0 +1,142 @@
+{
+  "gallery": {
+    "3c3064428e516a2c8318aa4e": "002_master_chef_can/N1_156.jpg",
+    "49f7426034d44e92dc2ce67b": "002_master_chef_can/N4_282.jpg",
+    "e45a85413aa7e642616439cd": "002_master_chef_can/N2_33.jpg",
+    "dee1cf47a8eaad5016013f7e": "002_master_chef_can/N4_27.jpg",
+    "3321d22f8f0a8d0666f7cb2a": "003_cracker_box/N1_156.jpg",
+    "913774e0f9a78c3c045f46d2": "003_cracker_box/N4_282.jpg",
+    "b4b4b561c02fe46a47328102": "003_cracker_box/N2_33.jpg",
+    "1cb87e2e976839e1c182165f": "003_cracker_box/N4_27.jpg",
+    "7be65ce0e5adf9f3d3aabfea": "004_sugar_box/N1_156.jpg",
+    "034b32f472d9cbec4855c06d": "004_sugar_box/N4_282.jpg",
+    "8ec846aa92f89533f9d04708": "004_sugar_box/N2_33.jpg",
+    "60817d445307b184b01df00c": "004_sugar_box/N4_27.jpg",
+    "4037a58747cddfe258489d0a": "005_tomato_soup_can/N1_156.jpg",
+    "5b8e4e5140ef16cafe32075a": "005_tomato_soup_can/N4_282.jpg",
+    "90e62f90a3138e906667e5b5": "005_tomato_soup_can/N2_33.jpg",
+    "e43a69150ef8cfd94071b286": "005_tomato_soup_can/N4_27.jpg",
+    "d0cc9e3f5bfee082901a79e8": "006_mustard_bottle/N1_156.jpg",
+    "6550fd97cc56b5e2cdbfe05d": "006_mustard_bottle/N4_282.jpg",
+    "255a8fa4c0cad05a12f80b30": "006_mustard_bottle/N2_33.jpg",
+    "f16cbd9c9102e3feafacdc75": "006_mustard_bottle/N4_27.jpg",
+    "e27b516ef273fac6706f1902": "007_tuna_fish_can/N1_156.jpg",
+    "2114007277170fc2080c00f4": "007_tuna_fish_can/N4_282.jpg",
+    "d24cb83f23362f0b9dc7492b": "007_tuna_fish_can/N2_33.jpg",
+    "8254476410458c900577653c": "007_tuna_fish_can/N4_27.jpg",
+    "0d94107ee885b5a8ca58843e": "008_pudding_box/N1_156.jpg",
+    "78d00a1ebd7fd961ac95f5c0": "008_pudding_box/N4_282.jpg",
+    "02ec3592bebaf94be55ef516": "008_pudding_box/N2_33.jpg",
+    "3f6831728e93934a4bf0fa04": "008_pudding_box/N4_27.jpg",
+    "32104b7c19395339f89654d5": "009_gelatin_box/N1_156.jpg",
+    "fe955d1239fc342975bd2ff9": "009_gelatin_box/N4_282.jpg",
+    "1da71f5504570545cdc6c190": "009_gelatin_box/N2_33.jpg",
+    "b429eacdf9a331a7909ab8e5": "009_gelatin_box/N4_27.jpg"
+  },
+  "queries": [
+    {
+      "ref": "002_master_chef_can/N1_177.jpg",
+      "found": 4,
+      "returned": 5,
+      "sec": 0.07916395900065254,
+      "hits": [
+        "002_master_chef_can/N1_156.jpg",
+        "002_master_chef_can/N4_282.jpg",
+        "002_master_chef_can/N2_33.jpg",
+        "002_master_chef_can/N4_27.jpg",
+        "004_sugar_box/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "003_cracker_box/N1_177.jpg",
+      "found": 4,
+      "returned": 5,
+      "sec": 0.08201116700001876,
+      "hits": [
+        "003_cracker_box/N1_156.jpg",
+        "003_cracker_box/N4_282.jpg",
+        "003_cracker_box/N2_33.jpg",
+        "003_cracker_box/N4_27.jpg",
+        "009_gelatin_box/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "004_sugar_box/N1_177.jpg",
+      "found": 4,
+      "returned": 4,
+      "sec": 0.0783724169996276,
+      "hits": [
+        "004_sugar_box/N1_156.jpg",
+        "004_sugar_box/N4_282.jpg",
+        "004_sugar_box/N2_33.jpg",
+        "004_sugar_box/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "005_tomato_soup_can/N1_177.jpg",
+      "found": 3,
+      "returned": 6,
+      "sec": 0.07971433399961825,
+      "hits": [
+        "005_tomato_soup_can/N1_156.jpg",
+        "002_master_chef_can/N4_282.jpg",
+        "005_tomato_soup_can/N2_33.jpg",
+        "002_master_chef_can/N2_33.jpg",
+        "002_master_chef_can/N4_27.jpg",
+        "005_tomato_soup_can/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "006_mustard_bottle/N1_177.jpg",
+      "found": 4,
+      "returned": 4,
+      "sec": 0.09221720900040964,
+      "hits": [
+        "006_mustard_bottle/N1_156.jpg",
+        "006_mustard_bottle/N4_282.jpg",
+        "006_mustard_bottle/N2_33.jpg",
+        "006_mustard_bottle/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "007_tuna_fish_can/N1_177.jpg",
+      "found": 2,
+      "returned": 4,
+      "sec": 0.131830125000306,
+      "hits": [
+        "007_tuna_fish_can/N1_156.jpg",
+        "002_master_chef_can/N4_282.jpg",
+        "007_tuna_fish_can/N2_33.jpg",
+        "002_master_chef_can/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "008_pudding_box/N1_177.jpg",
+      "found": 4,
+      "returned": 6,
+      "sec": 0.20946999999978289,
+      "hits": [
+        "008_pudding_box/N1_156.jpg",
+        "008_pudding_box/N4_282.jpg",
+        "009_gelatin_box/N4_282.jpg",
+        "009_gelatin_box/N2_33.jpg",
+        "008_pudding_box/N2_33.jpg",
+        "008_pudding_box/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "009_gelatin_box/N1_177.jpg",
+      "found": 3,
+      "returned": 6,
+      "sec": 0.2855565830004707,
+      "hits": [
+        "009_gelatin_box/N1_156.jpg",
+        "008_pudding_box/N1_156.jpg",
+        "008_pudding_box/N4_282.jpg",
+        "009_gelatin_box/N4_282.jpg",
+        "009_gelatin_box/N2_33.jpg",
+        "008_pudding_box/N4_27.jpg"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+services:
+  knife-detector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: saig-06-knife
+    ports:
+      - "${KNIFE_PORT:-3046}:3046"
+    environment:
+      - KNIFE_HOST=0.0.0.0
+      - KNIFE_PORT=3046
+      - KNIFE_BACKEND=${KNIFE_BACKEND:-onnx}
+      - KNIFE_THRESHOLD=${KNIFE_THRESHOLD:-0.35}
+      - KNIFE_VERIFIER_THRESHOLD=${KNIFE_VERIFIER_THRESHOLD:-0.15}
+      - KNIFE_HIGH_BYPASS=${KNIFE_HIGH_BYPASS:-0.68}
+      - ALERT_BOARD_URL=${ALERT_BOARD_URL:-http://host.docker.internal:3047}
+    volumes:
+      - ./export/out:/app/export/out:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3046/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

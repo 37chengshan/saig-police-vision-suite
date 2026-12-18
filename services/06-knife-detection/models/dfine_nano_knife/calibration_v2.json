@@ -1,0 +1,20 @@
+{
+  "recommended_threshold_tiny": 0.35,
+  "high_conf_bypass": 0.68,
+  "verifier_threshold": 0.15,
+  "sohas_452_recall": 83.63,
+  "sohas_200_330_recall": 80.77,
+  "coco_181_recall": 61.33,
+  "oi_60_recall": 78.33,
+  "combined_557_fpr": 4.13,
+  "combined_557_fp": 23,
+  "long_261_fpr": 4.6,
+  "long_261_fp": 12,
+  "sohas_neg_fp": 11,
+  "coco_neg_fp": 6,
+  "oi_neg_fp": 6,
+  "det_avg_ms": 74.2,
+  "det_p95_ms": 97.8,
+  "ver_avg_ms": 39.2,
+  "total_weight_mb": 10.33
+}

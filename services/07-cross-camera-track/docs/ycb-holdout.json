@@ -1,0 +1,144 @@
+{
+  "gallery": {
+    "fd51140ffbf28129dc6d721e": "010_potted_meat_can/N1_156.jpg",
+    "b3ace8f86ff40d6745a36b37": "010_potted_meat_can/N4_282.jpg",
+    "754e2d8a26be8c387846edef": "010_potted_meat_can/N2_33.jpg",
+    "c301d86123cd06eb33ea6223": "010_potted_meat_can/N4_27.jpg",
+    "127d68f01b9bb769bdfc85d9": "011_banana/N1_156.jpg",
+    "8df8aa7ffcc4ebb0f103bca4": "011_banana/N4_282.jpg",
+    "3754bd22b463e7f1691bd382": "011_banana/N2_33.jpg",
+    "c335a8edaec739e74dd0c61f": "011_banana/N4_27.jpg",
+    "d63b06fa23978d89a24a82a1": "012_strawberry/N1_156.jpg",
+    "eebfa1ba8cc7f3129189bc7f": "012_strawberry/N4_282.jpg",
+    "e3e4940a5ce08125732034c2": "012_strawberry/N2_33.jpg",
+    "7cd64869047963034a4ee5db": "012_strawberry/N4_27.jpg",
+    "9bdc1554ca73c4d0796612b5": "013_apple/N1_156.jpg",
+    "fb45e46d2c6c3624b5a10fe3": "013_apple/N4_282.jpg",
+    "3a5a09eb379d22046a682285": "013_apple/N2_33.jpg",
+    "812fd13a18aa8a1c3e2c8145": "013_apple/N4_27.jpg",
+    "9f5b258a32d3593714972563": "014_lemon/N1_156.jpg",
+    "f1c150fc4d0a8be5c70f947c": "014_lemon/N4_282.jpg",
+    "014d91c8097d298d72ff8870": "014_lemon/N2_33.jpg",
+    "618a2322dd68c6cf2f440961": "014_lemon/N4_27.jpg",
+    "4c47a09385cf238ab9eeaafb": "015_peach/N1_156.jpg",
+    "c427622505f34c11a265fbe2": "015_peach/N4_282.jpg",
+    "414da84f9d82251ebea62b9f": "015_peach/N2_33.jpg",
+    "c85a5109392776675f0024a8": "015_peach/N4_27.jpg",
+    "7332f21594a51f3810ec1809": "016_pear/N1_156.jpg",
+    "0030f637b71617a6321c902b": "016_pear/N4_282.jpg",
+    "3260debcc656b7e165df52f0": "016_pear/N2_33.jpg",
+    "9c2b9a42b464bfdcb83908a0": "016_pear/N4_27.jpg",
+    "5286cbffc824e306c5bd7f9f": "017_orange/N1_156.jpg",
+    "6b5d97120167402e462a1086": "017_orange/N4_282.jpg",
+    "0ab6d23060bf03b0548520b1": "017_orange/N2_33.jpg",
+    "ae71f5fa1d062834e6f04cbe": "017_orange/N4_27.jpg"
+  },
+  "queries": [
+    {
+      "ref": "010_potted_meat_can/N1_177.jpg",
+      "found": 4,
+      "returned": 4,
+      "sec": 0.07981899999867892,
+      "hits": [
+        "010_potted_meat_can/N1_156.jpg",
+        "010_potted_meat_can/N4_282.jpg",
+        "010_potted_meat_can/N2_33.jpg",
+        "010_potted_meat_can/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "011_banana/N1_177.jpg",
+      "found": 4,
+      "returned": 4,
+      "sec": 0.08339783300107229,
+      "hits": [
+        "011_banana/N1_156.jpg",
+        "011_banana/N4_282.jpg",
+        "011_banana/N2_33.jpg",
+        "011_banana/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "012_strawberry/N1_177.jpg",
+      "found": 4,
+      "returned": 4,
+      "sec": 0.0845147910004016,
+      "hits": [
+        "012_strawberry/N1_156.jpg",
+        "012_strawberry/N4_282.jpg",
+        "012_strawberry/N2_33.jpg",
+        "012_strawberry/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "013_apple/N1_177.jpg",
+      "found": 4,
+      "returned": 7,
+      "sec": 0.08135095800025738,
+      "hits": [
+        "013_apple/N1_156.jpg",
+        "017_orange/N1_156.jpg",
+        "013_apple/N4_282.jpg",
+        "013_apple/N2_33.jpg",
+        "017_orange/N2_33.jpg",
+        "017_orange/N4_27.jpg",
+        "013_apple/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "014_lemon/N1_177.jpg",
+      "found": 4,
+      "returned": 6,
+      "sec": 0.0852112920001673,
+      "hits": [
+        "014_lemon/N1_156.jpg",
+        "015_peach/N1_156.jpg",
+        "014_lemon/N4_282.jpg",
+        "014_lemon/N2_33.jpg",
+        "017_orange/N2_33.jpg",
+        "014_lemon/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "015_peach/N1_177.jpg",
+      "found": 4,
+      "returned": 5,
+      "sec": 0.08546687499983818,
+      "hits": [
+        "015_peach/N1_156.jpg",
+        "014_lemon/N1_156.jpg",
+        "015_peach/N4_282.jpg",
+        "015_peach/N2_33.jpg",
+        "015_peach/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "016_pear/N1_177.jpg",
+      "found": 4,
+      "returned": 6,
+      "sec": 0.08419870800207718,
+      "hits": [
+        "016_pear/N1_156.jpg",
+        "011_banana/N4_282.jpg",
+        "016_pear/N4_282.jpg",
+        "016_pear/N2_33.jpg",
+        "016_pear/N4_27.jpg",
+        "012_strawberry/N4_27.jpg"
+      ]
+    },
+    {
+      "ref": "017_orange/N1_177.jpg",
+      "found": 4,
+      "returned": 6,
+      "sec": 0.08660795800096821,
+      "hits": [
+        "017_orange/N1_156.jpg",
+        "013_apple/N1_156.jpg",
+        "015_peach/N1_156.jpg",
+        "017_orange/N4_282.jpg",
+        "017_orange/N2_33.jpg",
+        "017_orange/N4_27.jpg"
+      ]
+    }
+  ]
+}

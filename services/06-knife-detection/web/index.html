@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F9FE" />
+  <title>平安街区 · 管制刀具类物品识别提示</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="侧边导航">
+    <div class="team-head">
+      <span class="team-logo" aria-hidden="true">
+        <svg class="i" viewBox="0 0 24 24" width="17" height="17" fill="none"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <div>
+        <div class="team-title">平安街区</div>
+        <div class="team-sub">离线物品提示台</div>
+      </div>
+    </div>
+
+    <div class="nav-group">工作台</div>
+    <button class="btn-cta side-new-btn" id="btnSideNew" type="button">
+      <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>新建检测 / 放新图</span>
+    </button>
+    <button class="nav-item active" data-tab="inspect" type="button">
+      <svg class="i" viewBox="0 0 24 24" width="15" height="15" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.65"/><path d="M20 20L16 16M11 8V14M8 11H14" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg>
+      <span>单图检测</span>
+    </button>
+    <button class="nav-item" data-tab="batch" type="button">
+      <svg class="i" viewBox="0 0 24 24" width="15" height="15" fill="none"><rect x="3" y="4" width="8" height="7" rx="1.5" stroke="currentColor" stroke-width="1.65"/><rect x="13" y="4" width="8" height="7" rx="1.5" stroke="currentColor" stroke-width="1.65"/><rect x="3" y="13" width="8" height="7" rx="1.5" stroke="currentColor" stroke-width="1.65"/><rect x="13" y="13" width="8" height="7" rx="1.5" stroke="currentColor" stroke-width="1.65"/></svg>
+      <span>批量检测</span>
+      <span class="nav-badge" id="batchCountBadge" hidden>0</span>
+    </button>
+    <button class="nav-item" data-tab="gallery" type="button">
+      <svg class="i" viewBox="0 0 24 24" width="15" height="15" fill="none"><rect x="3" y="4" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="1.65"/><path d="M3 15L8.5 10L13 14.5L16.5 11.5L21 16" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>测试样例库</span>
+      <span class="nav-badge" id="sampleCountBadge">13</span>
+    </button>
+    <button class="nav-item" data-tab="edge" type="button">
+      <svg class="i" viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M4 8A2 2 0 0 1 6 6H8.5L10 4H14L15.5 6H18A2 2 0 0 1 20 8V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.65"/></svg>
+      <span>有线实时监控</span>
+      <span class="nav-badge" id="usbLiveBadge" hidden>LIVE</span>
+    </button>
+    <button class="nav-item" data-tab="calibration" type="button">
+      <svg class="i" viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M5 13L9.5 17.5L19 7.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>评测与校准</span>
+    </button>
+    <button class="nav-item" data-tab="logs" type="button">
+      <svg class="i" viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M21 3L14 21L11 13L3 10Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/></svg>
+      <span>复核推送记录</span>
+      <span class="nav-badge" id="logCountBadge">0</span>
+    </button>
+
+    <div class="nav-group">快捷载入样例（点选预览）</div>
+    <div class="side-samples" id="sideSampleList"></div>
+
+    <!-- 本地算力与内存占用实时卡片 -->
+    <div class="sys-card" aria-label="本地硬件与内存占用">
+      <div class="sys-hd">
+        <span class="sys-dot" id="sysStateDot"></span>
+        <span id="sysStateText">本机离线 · 就绪</span>
+        <span class="num sys-dev" id="sysDeviceTag">本机加速</span>
+      </div>
+      <div class="sys-metrics">
+        <div class="sys-row">
+          <span class="muted">模型占用</span>
+          <b class="num" id="sysRssVal">-- MB</b>
+        </div>
+        <div class="sys-row">
+          <span class="muted">权重体积</span>
+          <b class="num" id="sysMpsVal">7.3 MB</b>
+        </div>
+      </div>
+      <div class="sys-bar-wrap" title="本机物理内存占用率">
+        <div class="sys-bar-track"><div class="sys-bar-fill" id="sysMemBar"></div></div>
+        <span class="num sys-bar-pct" id="sysHostPct">--%</span>
+      </div>
+      <div class="sys-foot muted">
+        <span class="num" id="sysInferCount">已检 0 次</span>
+        <span class="num" id="sysHostTotal">16 GB 内存</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-inset">
+    <header class="topbar">
+      <div class="mobile-brand">
+        <span class="m-logo" aria-hidden="true">
+          <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <b>物品识别</b>
+      </div>
+
+      <div class="top-status-title">
+        <span class="muted" style="font-size:12.5px">离线物品识别工作台 · 支持单图检测与小米 USB 有线实时流</span>
+      </div>
+
+      <div class="search-wrap">
+        <input id="sampleSearch" type="search" placeholder="筛选样例（刀具 / 雨伞 / 球棒）" aria-label="筛选样例" />
+        <span class="kbd">/</span>
+      </div>
+
+      <div class="mem-pill" id="memPill" title="本机推理服务实时内存占用">
+        <i id="memPillDot"></i>
+        <span class="num" id="memPillText">离线 · 内存 --</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="page-head">
+        <div class="head-left">
+          <h1>管制刀具类物品识别</h1>
+          <span class="tag ok">纯本地离线 · 仅作人工复核提示</span>
+        </div>
+        <div class="head-actions">
+          <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple hidden />
+          <input id="batchFileInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple hidden />
+          <input id="videoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime" hidden />
+          <input id="batchDirInput" type="file" accept="image/jpeg,image/png,image/webp" webkitdirectory multiple hidden />
+          <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+          <button class="btn-ghost" id="btnCamera" type="button">
+            <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M4 8A2 2 0 0 1 6 6H8.5L10 4H14L15.5 6H18A2 2 0 0 1 20 8V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.65"/></svg>
+            <span>拍照</span>
+          </button>
+          <button class="btn-ghost" id="btnUpload" type="button">
+            <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M12 16V4M7 9L12 4L17 9M4 20H20" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>选本地图</span>
+          </button>
+          <button class="btn-ghost" id="btnUploadVideo" type="button">
+            <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><rect x="3" y="5" width="14" height="14" rx="2.5" stroke="currentColor" stroke-width="1.65"/><path d="M17 10L21 7.5V16.5L17 14Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/></svg>
+            <span>上传视频</span>
+          </button>
+          <button class="btn-ghost" id="btnResetTop" type="button" hidden>
+            <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M4 12A8 8 0 1 1 6.3 17.6M4 12V7M4 12H9" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>清空</span>
+          </button>
+          <button class="btn-ghost" id="btnExportCsv" type="button" disabled>
+            <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M12 4V16M7 11L12 16L17 11M4 20H20" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>导出 CSV</span>
+          </button>
+          <button class="btn-cta" id="btnSendBoard" type="button" disabled>
+            <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M21 3L14 21L11 13L3 10Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/></svg>
+            <span>送人工复核 →</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="statusBanner" class="status-banner" hidden>
+        <span id="statusText"></span>
+        <button class="btn-ghost" id="btnDismissBanner" type="button" style="height:24px;padding:0 8px;font-size:11.5px">关闭</button>
+      </div>
+
+      <!-- 顶部精简指标条 + Tab 导航同一节奏，不占首屏大画布空间 -->
+      <div class="toolbar-row">
+        <div class="seg-tabs" role="tablist">
+          <button class="seg-tab on" data-tab="inspect" type="button">单图检测</button>
+          <button class="seg-tab" data-tab="batch" type="button">批量检测</button>
+          <button class="seg-tab" data-tab="edge" type="button">有线实时监控</button>
+          <button class="seg-tab" data-tab="gallery" type="button">样例库</button>
+          <button class="seg-tab" data-tab="calibration" type="button">评测校准</button>
+          <button class="seg-tab" data-tab="logs" type="button">复核记录</button>
+        </div>
+
+        <div class="kpi-strip" aria-label="核心指标">
+          <div class="ks-item">
+            <span class="ks-lbl">留出召回</span>
+            <b class="num" id="kpiRecall" style="color:var(--primary)">81.2%</b>
+          </div>
+          <div class="ks-sep"></div>
+          <div class="ks-item">
+            <span class="ks-lbl">合并误报</span>
+            <b class="num" id="kpiFpr">3.05%</b>
+          </div>
+          <div class="ks-sep"></div>
+          <div class="ks-item">
+            <span class="ks-lbl">本次耗时</span>
+            <b class="num" id="kpiLatency">-- ms</b>
+          </div>
+          <div class="ks-sep"></div>
+          <div class="ks-item">
+            <span class="ks-lbl">合规红线</span>
+            <b class="num" style="color:var(--ok)">4 / 4</b>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手机 390 快捷样例条（点选载入画布预览） -->
+      <div class="mobile-sample-strip" id="mobileSampleStrip"></div>
+
+      <!-- Tab 1: 单图检测（首屏默认干净待上传态） -->
+      <section class="lower-grid" id="tab-inspect">
+        <div class="panel-card stage-card">
+          <div class="panel-hd">
+            <div class="hd-title-wrap">
+              <h2 id="stageTitle">放入本地图片开始检测</h2>
+              <span class="muted num" id="stageMeta" style="font-size:11.5px"></span>
+            </div>
+            <span class="tag" id="stageBadge">等待放图</span>
+          </div>
+
+          <div class="stage-photo" id="stageDropZone" data-state="idle">
+            <!-- 空态：精致取景上传区 -->
+            <div class="stage-empty" id="stageEmpty">
+              <div class="viewfinder-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div class="drop-icon" aria-hidden="true">
+                <svg class="i" viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M12 16V4M7.5 8.5L12 4L16.5 8.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15V18A2 2 0 0 0 6 20H18A2 2 0 0 0 20 18V15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+              </div>
+              <div class="drop-title">拖入本地图片，或选择文件 / 现场拍照</div>
+              <div class="drop-sub">支持 JPG / PNG / WebP · 放图后点击「开始检测」本地离线分析</div>
+              <div class="drop-actions">
+                <button class="btn-cta" id="btnPickEmpty" type="button">
+                  <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M12 16V4M7 9L12 4L17 9M4 20H20" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>选择本地图片</span>
+                </button>
+                <button class="btn-ghost" id="btnPickCamEmpty" type="button" style="height:36px;padding:0 14px">
+                  <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M4 8A2 2 0 0 1 6 6H8.5L10 4H14L15.5 6H18A2 2 0 0 1 20 8V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.65"/></svg>
+                  <span>拍照识别</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 预览/结果原图 -->
+            <img id="stageImg" alt="待检图片" hidden />
+            <!-- 向量标注层 -->
+            <svg class="stage-overlay" id="stageSvg" viewBox="0 0 1000 1000" preserveAspectRatio="none" hidden></svg>
+
+            <!-- 画布悬浮换图角标（有图时可见） -->
+            <button class="stage-float-btn" id="btnFloatSwap" type="button" hidden>换一张</button>
+
+            <!-- 识别中：物理感光学扫描等待层 -->
+            <div class="scan-overlay" id="scanOverlay" hidden aria-live="polite">
+              <div class="scan-grid" aria-hidden="true"></div>
+              <div class="scan-curtain" aria-hidden="true"></div>
+              <div class="scan-reticle-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div class="scan-hud">
+                <span class="spin-ring" aria-hidden="true"></span>
+                <div class="scan-hud-text">
+                  <b id="scanStepText">本地离线识别中…</b>
+                  <span class="muted" id="scanStepSub">目标特征定位 · 长条物排除</span>
+                </div>
+                <span class="num scan-timer" id="scanTimer">0 ms</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 主操作条：自写警务蓝阈值滑块 + 开始检测 → -->
+          <div class="detect-bar">
+            <div class="slider-inline">
+              <span class="muted">灵敏度</span>
+              <div class="c-slider" id="customThSlider" role="slider" tabindex="0" aria-label="识别阈值" aria-valuemin="0.25" aria-valuemax="0.85" aria-valuenow="0.65">
+                <div class="c-slider-track">
+                  <div class="c-slider-fill" id="thFill"></div>
+                </div>
+                <div class="c-slider-thumb" id="thThumb"></div>
+              </div>
+              <b class="num" id="thVal">0.33</b>
+              <div class="preset-group" role="group" aria-label="快捷档位">
+                <button class="preset-btn on" id="btnPresetRec" data-th="0.33" type="button">推荐 0.33</button>
+                <button class="preset-btn" data-th="0.45" type="button">严格 0.45</button>
+              </div>
+            </div>
+
+            <div class="detect-actions">
+              <button class="btn-ghost" id="btnClearStage" type="button" hidden>新建检测</button>
+              <button class="btn-cta btn-detect-main" id="btnStartDetect" type="button" disabled>
+                <span class="btn-spin" id="btnDetectSpin" hidden></span>
+                <svg class="i" id="btnDetectIcon" viewBox="0 0 24 24" width="15" height="15" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.75"/><path d="M20 20L16 16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+                <span id="btnDetectLabel">请先放入图片</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：2.2x 局部放大复核镜 + 排除明细 -->
+        <div class="panel-card review-card">
+          <div class="panel-hd">
+            <h2>局部放大复核</h2>
+            <span class="muted num" id="deviceLabel" style="font-size:11.5px">本地离线</span>
+          </div>
+
+          <!-- 复核区（空态用极简图示表达，无冗余说明文案） -->
+          <div class="zoom-box" id="zoomBox">
+            <div class="zoom-media">
+              <img id="zoomImg" alt="2.2× 局部放大复核图" hidden />
+              <div class="zoom-placeholder idle" id="zoomPlaceholder">
+                <svg class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" style="color:var(--primary);opacity:.55"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="M19.5 19.5L15.8 15.8M11 8.5V13.5M8.5 11H13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </div>
+              <div class="zoom-shimmer" id="zoomShimmer" hidden>
+                <span>裁切中</span>
+              </div>
+            </div>
+            <div class="zoom-meta">
+              <div class="muted" style="font-size:11.5px" id="confTitle">复核状态</div>
+              <div class="num conf-big" id="confVal">待检测</div>
+              <div class="conf-bar"><div class="conf-fill" id="confFill"></div></div>
+              <div class="muted" id="advisoryHint" style="font-size:11.5px">人工复核提示</div>
+            </div>
+          </div>
+
+          <div class="excl-list" id="exclList"></div>
+
+          <!-- 移动端也可看到的精简内存条 -->
+          <div class="mobile-sys-strip" id="mobileSysStrip">
+            <span class="sys-dot" id="mSysDot"></span>
+            <span class="num" id="mSysText">本机内存 -- MB · 本地离线</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: 批量检测 -->
+      <section class="tab-panel" id="tab-batch" hidden>
+        <div class="panel-card">
+          <div class="panel-hd">
+            <div class="hd-title-wrap">
+              <h2>批量图片离线检测</h2>
+              <span class="muted num" id="batchProgressText" style="font-size:12px">支持一次拖入多张图片或选择整个文件夹</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button class="btn-ghost" id="btnBatchPickFiles" type="button">多选图片</button>
+              <button class="btn-ghost" id="btnBatchPickDir" type="button">选择文件夹</button>
+              <button class="btn-ghost" id="btnBatchClear" type="button" hidden>清空</button>
+              <button class="btn-cta" id="btnBatchStart" type="button" disabled>
+                <span class="btn-spin" id="btnBatchSpin" hidden></span>
+                <span id="btnBatchLabel">开始批量检测 →</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="batch-drop" id="batchDropZone">
+            <div class="drop-title" id="batchDropTitle">把多张测评照片或整个文件夹拖到这里</div>
+            <div class="drop-sub">支持 JPG / PNG / WebP · 逐张本地离线推理并实时统计命中数、误报与平均耗时</div>
+          </div>
+
+          <div class="batch-summary" id="batchSummary" hidden>
+            <div class="batch-stat"><span class="muted">总图片</span><b class="num" id="bsTotal">0</b></div>
+            <div class="batch-stat"><span class="muted">检出刀具</span><b class="num" id="bsHit" style="color:var(--accent)">0</b></div>
+            <div class="batch-stat"><span class="muted">安全无异常</span><b class="num" id="bsSafe" style="color:var(--ok)">0</b></div>
+            <div class="batch-stat"><span class="muted">平均耗时</span><b class="num" id="bsAvgMs">-- ms</b></div>
+            <div class="batch-bar-wrap">
+              <div class="sys-bar-track"><div class="sys-bar-fill" id="batchBarFill"></div></div>
+              <span class="num muted" id="batchPct" style="font-size:11.5px;min-width:44px;text-align:right">0%</span>
+            </div>
+            <div class="preset-group" role="group" aria-label="批量结果筛选">
+              <button class="preset-btn on" data-bf="all" type="button">全部</button>
+              <button class="preset-btn" data-bf="hit" type="button">仅刀具</button>
+              <button class="preset-btn" data-bf="safe" type="button">仅安全</button>
+            </div>
+          </div>
+
+          <div class="batch-grid" id="batchGrid"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 样例库 -->
+      <section class="tab-panel" id="tab-gallery" hidden>
+        <div class="panel-card">
+          <div class="panel-hd">
+            <h2>公开非监控样例库（点击载入画布后手动点「开始检测」）</h2>
+            <span class="muted" style="font-size:12px">道具刀具 + 雨伞 / 球拍 / 瓶子等常见长条物</span>
+          </div>
+          <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 小米手机 USB 有线实时视频流监控 -->
+      <section class="tab-panel" id="tab-edge" hidden>
+        <div class="lower-grid">
+          <div class="panel-card">
+            <div class="panel-hd">
+              <div class="hd-title-wrap">
+                <h2>小米手机 USB 有线实时监控流</h2>
+                <span class="muted num" id="usbStreamMeta" style="font-size:11.5px">等待手机 App 推流</span>
+              </div>
+              <span class="tag" id="usbStreamBadge">未连接</span>
+            </div>
+
+            <div class="stage-photo usb-stage" id="usbStageBox">
+              <div class="stage-empty" id="usbStageEmpty">
+                <div class="viewfinder-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <div class="drop-icon" aria-hidden="true">
+                  <svg class="i" viewBox="0 0 24 24" width="24" height="24" fill="none"><rect x="7" y="2.5" width="10" height="19" rx="2.5" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="18" r="1" fill="currentColor"/></svg>
+                </div>
+                <div class="drop-title">USB 数据线直连小米手机 · 实时离线监控</div>
+                <div class="drop-sub">插上线后点「一键连接 USB 手机」，在小米打开「平安街区监控 #06」即可实时识别</div>
+                <div class="drop-actions">
+                  <button class="btn-cta" id="btnSetupAdb" type="button">一键连接 USB 手机 →</button>
+                </div>
+              </div>
+              <div class="usb-video-wrap" id="usbVideoWrap" hidden>
+                <canvas id="usbCanvas" aria-label="小米手机实时监控画面"></canvas>
+              </div>
+              <div class="usb-live-chip" id="usbLiveChip" hidden>
+                <i class="sys-dot busy"></i>
+                <span class="num" id="usbLiveChipText">视频 0.0 FPS · 后台识别 0.0 FPS</span>
+              </div>
+            </div>
+
+            <div class="detect-bar">
+              <div class="muted" style="font-size:12px" id="usbAdbHint">USB 有线直连 · 无需 Wi-Fi · 100% 本地离线</div>
+              <div class="detect-actions">
+                <button class="btn-ghost" id="btnSetupAdbBar" type="button">重连 USB</button>
+                <button class="btn-cta" id="btnUsbSendBoard" type="button" disabled>当前帧送 #10 复核 →</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-hd">
+              <h2>实时复核镜</h2>
+              <span class="tag blue" id="usbDevTag">USB 有线</span>
+            </div>
+
+            <div class="zoom-box">
+              <div class="zoom-media">
+                <img id="usbZoomImg" alt="实时监控局部放大" hidden />
+                <div class="zoom-placeholder idle" id="usbZoomPh">
+                  <svg class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" style="color:var(--primary);opacity:.55"><rect x="7" y="3" width="10" height="18" rx="2.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="17.5" r=".9" fill="currentColor"/></svg>
+                </div>
+              </div>
+              <div class="zoom-meta">
+                <div class="muted" style="font-size:11.5px" id="usbConfTitle">监控状态</div>
+                <div class="num conf-big" id="usbConfVal" style="color:var(--muted)">待连接</div>
+                <div class="conf-bar"><div class="conf-fill" id="usbConfFill"></div></div>
+                <div class="muted" id="usbExclHint" style="font-size:11.5px">人工复核提示</div>
+              </div>
+            </div>
+
+            <div class="edge-info-list">
+              <div class="edge-info-row">
+                <span class="muted">视频流 / 识别流</span>
+                <b class="num" id="usbDualFps">-- FPS / -- FPS</b>
+              </div>
+              <div class="edge-info-row">
+                <span class="muted">手机局域网地址</span>
+                <b class="num" id="edgeLanUrl">加载中...</b>
+              </div>
+              <div class="edge-info-row">
+                <span class="muted">本机推理内存</span>
+                <b class="num" id="edgeMemDetail">-- MB</b>
+              </div>
+            </div>
+
+            <div class="stream-feed-wrap">
+              <div class="stream-feed-hd">
+                <span>后台识别数据流</span>
+                <span class="muted num" id="usbFeedSeq">等待数据</span>
+              </div>
+              <div class="stream-feed-list" id="usbStreamFeed">
+                <div class="muted" style="font-size:11.5px;padding:6px 0">连接后实时输出每帧后台识别结果</div>
+              </div>
+            </div>
+
+            <details class="usb-extra-details">
+              <summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">更多视频源（本机摄像头 / 局域网流）</summary>
+              <div class="edge-form" style="margin-top:10px">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <div class="c-select" id="customEdgeSelect" data-value="usb">
+                    <button class="c-select-trigger" id="edgeSelectBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
+                      <span id="edgeSelectLabel">本机摄像头</span>
+                      <svg class="i" viewBox="0 0 24 24" width="13" height="13" fill="none"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <div class="c-select-menu" id="edgeSelectMenu" role="listbox" hidden>
+                      <button class="c-select-opt on" role="option" data-val="usb" type="button">本机摄像头</button>
+                      <button class="c-select-opt" role="option" data-val="rtsp" type="button">局域网 RTSP 流</button>
+                      <button class="c-select-opt" role="option" data-val="mock_edge" type="button">演练测试帧</button>
+                    </div>
+                  </div>
+                  <input id="edgeUri" class="e-input" type="text" value="0" placeholder="0 或 rtsp://192.168.x.x" />
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn-ghost" id="btnEdgeGrab" type="button">抓一帧识别</button>
+                  <button class="btn-ghost" id="btnEdgePoll" type="button">1.5s 连续巡检</button>
+                  <button class="btn-ghost" id="btnEdgePhone" type="button">浏览器拍照</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 评测与校准 -->
+      <section class="tab-panel" id="tab-calibration" hidden>
+        <div class="panel-card">
+          <div class="panel-hd">
+            <h2>零泄露留出集阈值扫描</h2>
+            <span class="tag ok" id="calRecBadge">推荐阈值 0.50</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>阈值</th><th>SOHAS 召回</th><th>COCO 误报</th><th>Open Images 误报</th><th>三集合并误报</th><th>判定</th></tr>
+              </thead>
+              <tbody id="calTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 5: 复核推送记录 -->
+      <section class="tab-panel" id="tab-logs" hidden>
+        <div class="panel-card">
+          <div class="panel-hd">
+            <h2>人工复核推送记录</h2>
+            <span class="muted num" style="font-size:12px">#10 看板 · 3047</span>
+          </div>
+          <div id="logsEmpty" class="muted" style="padding:20px 4px">暂无推送记录。完成检测后人工点击「送人工复核 →」才会写入。</div>
+          <div class="table-wrap">
+            <table class="data-table" id="logsTable" hidden>
+              <thead><tr><th>时间</th><th>事件编号</th><th>点位</th><th>置信度</th><th>看板回执</th></tr></thead>
+              <tbody id="logsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 移动端 390 底部固定操作坞 -->
+<footer class="mobile-dock" aria-label="移动端快捷操作">
+  <button class="btn-ghost" id="btnMobileCamera" type="button">
+    <svg class="i" viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M4 8A2 2 0 0 1 6 6H8.5L10 4H14L15.5 6H18A2 2 0 0 1 20 8V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.65"/></svg>
+    <span>拍照</span>
+  </button>
+  <button class="btn-ghost" id="btnMobileUpload" type="button">
+    <svg class="i" viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M12 16V4M7 9L12 4L17 9M4 20H20" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>选图</span>
+  </button>
+  <button class="btn-cta" id="btnMobilePrimary" type="button" disabled>
+    <span id="mobilePrimaryLabel">选图后检测</span>
+  </button>
+</footer>
+
+<!-- 桌面实时取景弹窗 -->
+<div class="cam-modal" id="camModal" hidden>
+  <div class="cam-dialog" role="dialog" aria-modal="true" aria-label="现场拍照">
+    <div class="cam-hd">
+      <b style="font-size:14px">现场拍照 · 仅本地离线识别</b>
+      <button class="btn-ghost" id="btnCamClose" type="button" style="height:28px">关闭</button>
+    </div>
+    <div class="cam-view" id="camViewBox">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <div class="cam-reticle"></div>
+      <div class="cam-health-hud ok" id="camHealthHud" role="status" aria-live="assertive">
+        <i class="cam-health-dot"></i>
+        <span id="camHealthText">实时镜头监测中 · 画面正常</span>
+      </div>
+    </div>
+    <div class="cam-foot">
+      <button class="btn-ghost" id="btnCamNative" type="button">改用系统相机</button>
+      <button class="btn-cta" id="btnCamSnap" type="button">拍一张放入画布 →</button>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

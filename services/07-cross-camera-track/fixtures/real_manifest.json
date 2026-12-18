@@ -1,0 +1,386 @@
+[
+  {
+    "id": "002_master_chef_can",
+    "query": "002_master_chef_can.jpg",
+    "label": "蓝色咖啡罐",
+    "tag": "遗落物件",
+    "gallery": [
+      {
+        "file": "002_master_chef_can_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T13:00:00",
+        "target": "002_master_chef_can"
+      },
+      {
+        "file": "002_master_chef_can_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T14:07:00",
+        "target": "002_master_chef_can"
+      },
+      {
+        "file": "002_master_chef_can_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T15:14:00",
+        "target": "002_master_chef_can"
+      },
+      {
+        "file": "002_master_chef_can_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T16:21:00",
+        "target": "002_master_chef_can"
+      }
+    ]
+  },
+  {
+    "id": "003_cracker_box",
+    "query": "003_cracker_box.jpg",
+    "label": "红色饼干盒",
+    "tag": "遗落包裹",
+    "gallery": [
+      {
+        "file": "003_cracker_box_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T13:06:00",
+        "target": "003_cracker_box"
+      },
+      {
+        "file": "003_cracker_box_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T14:13:00",
+        "target": "003_cracker_box"
+      },
+      {
+        "file": "003_cracker_box_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T15:20:00",
+        "target": "003_cracker_box"
+      },
+      {
+        "file": "003_cracker_box_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T16:27:00",
+        "target": "003_cracker_box"
+      }
+    ]
+  },
+  {
+    "id": "004_sugar_box",
+    "query": "004_sugar_box.jpg",
+    "label": "黄色方糖盒",
+    "tag": "遗落物件",
+    "gallery": [
+      {
+        "file": "004_sugar_box_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T13:12:00",
+        "target": "004_sugar_box"
+      },
+      {
+        "file": "004_sugar_box_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T14:19:00",
+        "target": "004_sugar_box"
+      },
+      {
+        "file": "004_sugar_box_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T15:26:00",
+        "target": "004_sugar_box"
+      },
+      {
+        "file": "004_sugar_box_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T16:33:00",
+        "target": "004_sugar_box"
+      }
+    ]
+  },
+  {
+    "id": "005_tomato_soup_can",
+    "query": "005_tomato_soup_can.jpg",
+    "label": "红白汤罐",
+    "tag": "随身物件",
+    "gallery": [
+      {
+        "file": "005_tomato_soup_can_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T13:18:00",
+        "target": "005_tomato_soup_can"
+      },
+      {
+        "file": "005_tomato_soup_can_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T14:25:00",
+        "target": "005_tomato_soup_can"
+      },
+      {
+        "file": "005_tomato_soup_can_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T15:32:00",
+        "target": "005_tomato_soup_can"
+      },
+      {
+        "file": "005_tomato_soup_can_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T16:39:00",
+        "target": "005_tomato_soup_can"
+      }
+    ]
+  },
+  {
+    "id": "006_mustard_bottle",
+    "query": "006_mustard_bottle.jpg",
+    "label": "黄色芥末瓶",
+    "tag": "随身物件",
+    "gallery": [
+      {
+        "file": "006_mustard_bottle_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T13:24:00",
+        "target": "006_mustard_bottle"
+      },
+      {
+        "file": "006_mustard_bottle_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T14:31:00",
+        "target": "006_mustard_bottle"
+      },
+      {
+        "file": "006_mustard_bottle_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T15:38:00",
+        "target": "006_mustard_bottle"
+      },
+      {
+        "file": "006_mustard_bottle_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T16:45:00",
+        "target": "006_mustard_bottle"
+      }
+    ]
+  },
+  {
+    "id": "007_tuna_fish_can",
+    "query": "007_tuna_fish_can.jpg",
+    "label": "蓝白金属罐",
+    "tag": "遗落物件",
+    "gallery": [
+      {
+        "file": "007_tuna_fish_can_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T13:30:00",
+        "target": "007_tuna_fish_can"
+      },
+      {
+        "file": "007_tuna_fish_can_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T14:37:00",
+        "target": "007_tuna_fish_can"
+      },
+      {
+        "file": "007_tuna_fish_can_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T15:44:00",
+        "target": "007_tuna_fish_can"
+      },
+      {
+        "file": "007_tuna_fish_can_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T16:51:00",
+        "target": "007_tuna_fish_can"
+      }
+    ]
+  },
+  {
+    "id": "008_pudding_box",
+    "query": "008_pudding_box.jpg",
+    "label": "棕色纸盒",
+    "tag": "遗落包裹",
+    "gallery": [
+      {
+        "file": "008_pudding_box_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T13:36:00",
+        "target": "008_pudding_box"
+      },
+      {
+        "file": "008_pudding_box_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T14:43:00",
+        "target": "008_pudding_box"
+      },
+      {
+        "file": "008_pudding_box_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T15:50:00",
+        "target": "008_pudding_box"
+      },
+      {
+        "file": "008_pudding_box_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T16:57:00",
+        "target": "008_pudding_box"
+      }
+    ]
+  },
+  {
+    "id": "009_gelatin_box",
+    "query": "009_gelatin_box.jpg",
+    "label": "红色方盒",
+    "tag": "遗落包裹",
+    "gallery": [
+      {
+        "file": "009_gelatin_box_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T13:42:00",
+        "target": "009_gelatin_box"
+      },
+      {
+        "file": "009_gelatin_box_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T14:49:00",
+        "target": "009_gelatin_box"
+      },
+      {
+        "file": "009_gelatin_box_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T15:56:00",
+        "target": "009_gelatin_box"
+      },
+      {
+        "file": "009_gelatin_box_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T16:03:00",
+        "target": "009_gelatin_box"
+      }
+    ]
+  },
+  {
+    "id": "coco_clothing_01",
+    "query": "coco_clothing_01.jpg",
+    "label": "行人衣着#1",
+    "tag": "去头衣着",
+    "gallery": [
+      {
+        "file": "coco_clothing_01_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T14:10:00",
+        "target": "coco_clothing_01"
+      },
+      {
+        "file": "coco_clothing_01_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T15:15:00",
+        "target": "coco_clothing_01"
+      },
+      {
+        "file": "coco_clothing_01_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T16:20:00",
+        "target": "coco_clothing_01"
+      },
+      {
+        "file": "coco_clothing_01_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T17:25:00",
+        "target": "coco_clothing_01"
+      }
+    ]
+  },
+  {
+    "id": "coco_clothing_02",
+    "query": "coco_clothing_02.jpg",
+    "label": "行人衣着#2",
+    "tag": "去头衣着",
+    "gallery": [
+      {
+        "file": "coco_clothing_02_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T14:21:00",
+        "target": "coco_clothing_02"
+      },
+      {
+        "file": "coco_clothing_02_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T15:26:00",
+        "target": "coco_clothing_02"
+      },
+      {
+        "file": "coco_clothing_02_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T16:31:00",
+        "target": "coco_clothing_02"
+      },
+      {
+        "file": "coco_clothing_02_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T17:36:00",
+        "target": "coco_clothing_02"
+      }
+    ]
+  },
+  {
+    "id": "coco_clothing_03",
+    "query": "coco_clothing_03.jpg",
+    "label": "行人衣着#3",
+    "tag": "去头衣着",
+    "gallery": [
+      {
+        "file": "coco_clothing_03_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T14:32:00",
+        "target": "coco_clothing_03"
+      },
+      {
+        "file": "coco_clothing_03_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T15:37:00",
+        "target": "coco_clothing_03"
+      },
+      {
+        "file": "coco_clothing_03_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T16:42:00",
+        "target": "coco_clothing_03"
+      },
+      {
+        "file": "coco_clothing_03_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T17:47:00",
+        "target": "coco_clothing_03"
+      }
+    ]
+  },
+  {
+    "id": "coco_clothing_04",
+    "query": "coco_clothing_04.jpg",
+    "label": "行人衣着#4",
+    "tag": "去头衣着",
+    "gallery": [
+      {
+        "file": "coco_clothing_04_C1.jpg",
+        "camera": "C1",
+        "stamp": "2026-12-18T14:43:00",
+        "target": "coco_clothing_04"
+      },
+      {
+        "file": "coco_clothing_04_C3.jpg",
+        "camera": "C3",
+        "stamp": "2026-12-18T15:48:00",
+        "target": "coco_clothing_04"
+      },
+      {
+        "file": "coco_clothing_04_C4.jpg",
+        "camera": "C4",
+        "stamp": "2026-12-18T16:53:00",
+        "target": "coco_clothing_04"
+      },
+      {
+        "file": "coco_clothing_04_C2.jpg",
+        "camera": "C2",
+        "stamp": "2026-12-18T17:58:00",
+        "target": "coco_clothing_04"
+      }
+    ]
+  }
+]

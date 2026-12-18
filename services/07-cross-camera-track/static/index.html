@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>遗物寻踪 · 跨镜寻物与衣着检索台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand-head">
+      <div class="brand-mark" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-title">遗物寻踪</div>
+        <div class="brand-sub">跨镜物品图像检索台</div>
+      </div>
+    </div>
+
+    <div class="nav-group">检索视图</div>
+    <nav class="side-nav">
+      <button type="button" class="nav-item active" data-tab="monitor">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M11 19A8 8 0 1 0 11 3A8 8 0 0 0 11 19Z" stroke="currentColor" stroke-width="1.8"/><path d="M21 21L16.65 16.65" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>以图寻踪台</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="live">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 10L21 7.5V16.5L16 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>实时画面</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="review">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M5 6A3 3 0 0 1 8 3H16A3 3 0 0 1 19 6V11.5A9.946 9.946 0 0 1 12 21A9.946 9.946 0 0 1 5 11.5Z" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.64 14.75A1.36 1.36 0 1 1 13.36 14.75A1.36 1.36 0 1 1 10.64 14.75Z" fill="currentColor"/></svg>
+        <span>线索复核</span>
+        <span class="nav-badge num" id="nav-pending-badge">0</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="report">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M4 16.66L12 20.02L20 16.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 12.56L12 15.92L20 12.56" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 4L20 7.8L12 11.6L4 7.8Z" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>线索台账</span>
+      </button>
+    </nav>
+
+    <div class="nav-group">检索点位</div>
+    <div class="cam-list" id="cam-list">
+      <button type="button" class="cam-item" data-cam="" aria-pressed="true"><span>全部点位</span><b class="num" id="cam-cnt-all">0</b></button>
+      <button type="button" class="cam-item" data-cam="C1" aria-pressed="false"><span>C1 北入口广场</span><b class="num" id="cam-cnt-C1">0</b></button>
+      <button type="button" class="cam-item" data-cam="C2" aria-pressed="false"><span>C2 步行街转角</span><b class="num" id="cam-cnt-C2">0</b></button>
+      <button type="button" class="cam-item" data-cam="C3" aria-pressed="false"><span>C3 中心广场</span><b class="num" id="cam-cnt-C3">0</b></button>
+      <button type="button" class="cam-item" data-cam="C4" aria-pressed="false"><span>C4 南出口通道</span><b class="num" id="cam-cnt-C4">0</b></button>
+    </div>
+
+    <div class="side-footer">
+      <div class="profile-chip">
+        <div class="avatar-dot" aria-hidden="true">寻</div>
+        <div class="profile-meta">
+          <div class="profile-name">独立寻踪端</div>
+          <div class="profile-sub">11.74 MB · 无头肩</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="demo-switch" id="sample-switch" role="group" aria-label="公开检索样本"></div>
+
+      <div class="top-actions">
+        <button type="button" class="ctrl-btn" id="headless-toggle" role="switch" aria-checked="true">
+          <span class="dot resolved" id="headless-dot"></span>
+          <span id="headless-label">自动去头肩</span>
+        </button>
+
+        <label class="ctrl-btn" for="ingest-input">
+          <span>入库新图</span>
+          <input id="ingest-input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </label>
+
+        <label class="btn-cta" for="query-input">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><path d="M4 14.25V17.25A2.75 2.75 0 0 0 6.75 20H17.25A2.75 2.75 0 0 0 20 17.25V14.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15.6L12 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 9L12 4L17 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>上传目标图 →</span>
+          <input id="query-input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </label>
+      </div>
+    </header>
+
+    <main class="page-body">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" id="page-title">跨镜物品与衣着外观检索</h1>
+        </div>
+        <div class="live-status-group">
+          <div class="clock-pill num" id="live-clock"><i class="dot live-pulse"></i><span id="live-clock-text">--:--:--</span></div>
+          <div class="status-pill-bar" id="run-status"><i class="dot ok"></i><span id="run-status-text">就绪</span></div>
+        </div>
+      </div>
+
+      <div class="health-alert-banner" id="cam-health-banner" role="alert" hidden>
+        <div class="health-alert-copy">
+          <b id="cam-health-banner-title">镜头画质异常预警</b>
+          <span id="cam-health-banner-desc"></span>
+        </div>
+        <div class="overlay-toggles">
+          <button type="button" class="btn-cta" id="cam-health-report-btn">一键上报 #10 看板 →</button>
+          <button type="button" class="ctrl-btn-sm" id="cam-health-dismiss-btn">暂不提示</button>
+        </div>
+      </div>
+
+      <section class="kpi-grid" aria-label="关键运行指标">
+        <div class="kpi-card">
+          <div class="kpi-top"><span>本地图库规模</span></div>
+          <div class="kpi-num num brand" id="kpi-total">0 张</div>
+          <div class="kpi-sub">跨点位离线索引</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>检索耗时</span></div>
+          <div class="kpi-num num" id="kpi-ms">-- ms</div>
+          <div class="kpi-sub">本地 CPU 外观特征</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>命中候选</span></div>
+          <div class="kpi-num num ok" id="kpi-hits">0 条</div>
+          <div class="kpi-sub" id="kpi-privacy-sub">仅物品与衣着</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>待复核线索</span></div>
+          <div class="kpi-num num warn" id="kpi-pending">0 条</div>
+          <div class="kpi-sub num" id="kpi-pending-sub">已确认 0 · 已排除 0</div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-monitor">
+        <div class="split-grid">
+          <div class="card stage-card">
+            <div class="card-head">
+              <div>
+                <h2 id="stage-title">检索结果图墙</h2>
+                <p class="card-desc num" id="stage-desc">上传遗失物或无头肩衣着图，按时间线召回跨镜轨迹</p>
+              </div>
+            </div>
+            <div class="match-grid" id="match-grid">
+              <p class="card-desc">选择顶栏公开样本或上传目标图开始检索</p>
+            </div>
+          </div>
+
+          <div class="card queue-card">
+            <div class="card-head">
+              <div>
+                <h2>查询目标预览</h2>
+                <p class="card-desc" id="query-meta">未上传目标</p>
+              </div>
+            </div>
+            <div class="query-preview-box" id="query-preview-box">
+              <span class="card-desc">待导入目标图</span>
+            </div>
+
+            <div class="route-box">
+              <div class="sub-head">
+                <span>街区平面轨迹图</span>
+                <button type="button" class="ctrl-btn-sm" id="play-route-btn" disabled>按时序播放轨迹</button>
+              </div>
+              <div class="route-map-wrap">
+                <svg id="route-svg" viewBox="0 0 420 220" role="img" aria-label="街区点位跨镜动线图">
+                  <rect x="1" y="1" width="418" height="218" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+                  <path d="M24 112H396 M140 24V198 M280 24V198" stroke="#E2E8F0" stroke-width="6" stroke-linecap="round"/>
+                  <path d="M24 112H396 M140 24V198 M280 24V198" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 5"/>
+                  <g id="route-edges"></g>
+                  <g id="route-nodes"></g>
+                </svg>
+              </div>
+              <div class="route-timeline" id="route-timeline">
+                <span class="card-desc">检索命中多点位后可按时间顺序演示动线</span>
+              </div>
+            </div>
+
+            <div class="sub-head" style="margin-top:14px"><span>已送审轨迹</span><span class="sub-meta num" id="recent-meta">0 条</span></div>
+            <div class="recent-list" id="recent-list" style="margin-top:8px"><p class="card-desc">暂无线索</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-live" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>实时画面大视口与跨镜抓拍溯源</h2>
+              <p class="card-desc" id="live-desc">内置 3 段真实街景与异常镜头视频，支持本机摄像头与 RTSP 流接入，实时监测镜头画质</p>
+            </div>
+            <div class="demo-switch" id="live-source-switch" role="group" aria-label="实时视频源">
+              <button type="button" class="demo-btn active" data-live-src="/demos/intel_people.mp4" data-live-cam="C1">街景人流</button>
+              <button type="button" class="demo-btn" data-live-src="/demos/intel_street.mp4" data-live-cam="C2">街区路口</button>
+              <button type="button" class="demo-btn" data-live-src="/demos/02_lens_blur.mp4" data-live-cam="C3">模糊脏污镜头</button>
+              <button type="button" class="demo-btn" id="live-webcam-btn">本机摄像头</button>
+            </div>
+          </div>
+
+          <div class="video-stage" id="live-stage">
+            <video id="live-video" src="/demos/intel_people.mp4" autoplay muted loop playsinline></video>
+            <img id="stream-img" alt="RTSP 实时画面" hidden>
+            <div class="health-chip" id="live-health-chip"><i class="dot ok"></i><span id="live-health-text">实时镜头监测中 · 画面正常</span></div>
+          </div>
+
+          <div class="live-toolbar">
+            <div class="live-metrics-inline num" id="live-metrics-text">清晰度 -- · 遮挡 0% · 亮度 --</div>
+            <div class="overlay-toggles">
+              <select id="live-cam-select" class="ctrl-btn-sm" aria-label="当前通道点位">
+                <option value="C1">C1 北入口广场</option>
+                <option value="C2">C2 步行街转角</option>
+                <option value="C3">C3 中心广场</option>
+                <option value="C4">C4 南出口通道</option>
+              </select>
+              <button type="button" class="ctrl-btn" id="live-report-health-btn" hidden>上报镜头异常至 #10</button>
+              <button type="button" class="btn-cta" id="live-capture-trace-btn">抓拍当前帧跨镜溯源 →</button>
+            </div>
+          </div>
+
+          <div class="rtsp-row">
+            <input id="rtsp-url-input" class="stream-input" type="text" placeholder="可选：输入局域网 RTSP/HTTP 流地址（如 rtsp://192.168.1.10/stream1）">
+            <button type="button" class="ctrl-btn" id="rtsp-pull-btn">拉取流画面</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-review" hidden>
+        <div class="review-layout">
+          <div class="card">
+            <div class="card-head">
+              <div><h2>线索复核队列</h2><p class="card-desc num" id="review-count">0 条</p></div>
+              <div class="filter-pills" id="status-filters">
+                <button type="button" class="pill-toggle active" data-status="">全部</button>
+                <button type="button" class="pill-toggle" data-status="pending">待复核</button>
+                <button type="button" class="pill-toggle" data-status="confirmed">已确认</button>
+                <button type="button" class="pill-toggle" data-status="dismissed">已排除</button>
+              </div>
+            </div>
+            <div class="alert-feed" id="alert-feed"></div>
+          </div>
+          <div class="card detail-card" id="detail-panel"><p class="card-desc">暂无待复核线索</p></div>
+        </div>
+      </section>
+
+      <section class="view-pane" id="pane-report" hidden>
+        <div class="card report-card">
+          <div class="card-head">
+            <div><h2>线索台账</h2><p class="card-desc num" id="report-meta">0 条</p></div>
+            <div class="overlay-toggles">
+              <button type="button" class="ctrl-btn-sm" id="refresh-report-btn">刷新</button>
+              <a class="ctrl-btn-sm" href="/api/export/csv" download>导出 CSV</a>
+            </div>
+          </div>
+          <div class="report-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>事件号</th><th>点位</th><th>相似度</th><th>时间</th><th>状态</th><th>备注</th></tr></thead>
+              <tbody id="report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="review-dialog" class="review-dialog">
+  <form id="review-form">
+    <div class="dialog-head"><h2 id="dialog-title">线索复核</h2><p id="dialog-sub" class="card-desc"></p></div>
+    <label class="field-box"><span>复核备注</span><textarea id="dialog-reason" rows="3" maxlength="200" placeholder="填写物品核对结论或归还说明"></textarea></label>
+    <p class="error-text" id="dialog-error" role="alert"></p>
+    <div class="dialog-foot"><button type="button" class="ctrl-btn" id="dialog-cancel">取消</button><button type="submit" class="btn-cta">保存复核 →</button></div>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

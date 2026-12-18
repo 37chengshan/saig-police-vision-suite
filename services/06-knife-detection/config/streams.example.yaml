@@ -1,0 +1,36 @@
+# #06 多路摄像头并发配置示例（配合 `python3 cli.py --config config/streams.example.yaml`）
+# 注意：请勿将真实摄像头账号密码提交至公开仓库，部署时建议通过环境变量或本机私有副本注入。
+
+streams:
+  # 示例 1：本地 USB / UVC 摄像头
+  - id: CAM-USB-01
+    source: "0"
+    fps: 2.0
+    threshold: 0.35
+    reconnect_backoff: 2.0
+
+  # 示例 2：海康威视 IP 摄像头（主码流 101 / 子码流 102）
+  # - id: CAM-HIK-01
+  #   source: "rtsp://admin:YOUR_PASSWORD@192.168.1.64:554/Streaming/Channels/101"
+  #   fps: 2.0
+  #   threshold: 0.35
+  #   reconnect_backoff: 3.0
+
+  # 示例 3：大华 IP 摄像头（subtype=0 主码流 / subtype=1 辅码流）
+  # - id: CAM-DAHUA-01
+  #   source: "rtsp://admin:YOUR_PASSWORD@192.168.1.65:554/cam/realmonitor?channel=1&subtype=0"
+  #   fps: 2.0
+  #   threshold: 0.35
+
+  # 示例 4：HTTP 快照接口定时轮询
+  # - id: CAM-HTTP-01
+  #   source: "http://192.168.1.66/ISAPI/Streaming/channels/101/picture"
+  #   fps: 1.0
+  #   threshold: 0.35
+
+  # 示例 5：本地视频文件或图片目录离线批检
+  # - id: OFFLINE-BATCH-01
+  #   source: "./samples/demo.mp4"
+  #   fps: 1.0
+  #   max_frames: 30
+  #   threshold: 0.35

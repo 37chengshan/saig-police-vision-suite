@@ -1,0 +1,21 @@
+{
+  "model": "dfine_nano_knife (7.34 MB FP16) + MobileNetV3-Small Crop Verifier (2.99 MB FP16)",
+  "total_weight_mb": 10.33,
+  "licenses": ["Apache-2.0 (ustc-community/dfine-nano-obj2coco)", "BSD-3-Clause (torchvision MobileNetV3-Small)"],
+  "recommended_threshold": 0.35,
+  "recommended_threshold_tiny": 0.35,
+  "high_conf_bypass": 0.68,
+  "verifier_threshold": 0.15,
+  "best_metrics": {
+    "sohas_knife_recall": 0.8363,
+    "sohas_200_330_recall": 0.8077,
+    "coco_knife_recall": 0.6133,
+    "oi_knife_recall": 0.7833,
+    "coco_long_object_fpr": 0.04,
+    "long_261_fpr": 0.046,
+    "combined_557_fpr": 0.0413,
+    "avg_ms": 74.2,
+    "p95_ms": 97.8,
+    "verifier_avg_ms": 39.2
+  }
+}

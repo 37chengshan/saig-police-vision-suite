@@ -1,0 +1,11 @@
+services:
+  gathering-monitor:
+    build: .
+    ports:
+      - "${PORT:-3055}:3055"
+    environment:
+      - PORT=3055
+      - BOARD_PORT=${BOARD_PORT:-3047}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
