@@ -1,4 +1,4 @@
-"""#06 对接 #10 统一预警看板（严格遵循 astra-a police-vision/INTERFACE.md v1 协议）。"""
+"""#06 对接 统一预警复核台（严格遵循 astra-a police-vision/INTERFACE.md v1 协议）。"""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def submit_to_alert_board(
 ) -> dict[str, Any]:
     """仅在人工主动点击「送人工复核」后调用本机 127.0.0.1:3047/api/alerts。"""
     if not (board_url.startswith("http://127.0.0.1") or board_url.startswith("http://localhost")):
-        raise ValueError("红线拦截：只允许连接本机回环地址的 #10 预警看板")
+        raise ValueError("红线拦截：只允许连接本机回环地址的 统一预警复核台")
 
     payload = build_board_alert_payload(
         jpeg_bytes=jpeg_bytes,
@@ -75,4 +75,4 @@ def submit_to_alert_board(
         err_text = exc.read().decode("utf-8", errors="ignore")
         return {"ok": False, "status": exc.code, "eventId": payload["eventId"], "error": err_text}
     except Exception as exc:
-        return {"ok": False, "status": 0, "eventId": payload["eventId"], "error": f"本机 #10 看板未启动或不可达: {exc}"}
+        return {"ok": False, "status": 0, "eventId": payload["eventId"], "error": f"本机 统一预警复核台未启动或不可达: {exc}"}

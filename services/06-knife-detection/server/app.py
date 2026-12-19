@@ -460,7 +460,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="平安街区 · 管制刀具类物品识别提示 (#06)", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="平安街区 · 管制物品核验端", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -761,7 +761,7 @@ def api_sample_gallery() -> dict[str, Any]:
         for idx, p in enumerate(picked[:6], start=1):
             samples.append({
                 "id": f"pos:{p.name}",
-                "label": f"道具刀具样例 #{idx:02d}",
+                "label": f"道具刀具样例 {idx:02d}",
                 "group": "positive",
                 "tag": "道具测试",
                 "thumb_url": f"/api/sample-thumb/pos:{p.name}",
@@ -788,7 +788,7 @@ def api_sample_gallery() -> dict[str, Any]:
         for idx, p in enumerate(sorted(hneg_dir.glob("*.jpg"))[:2], start=1):
             samples.append({
                 "id": f"hneg:{p.name}",
-                "label": f"手持日常物对照 #{idx:02d}",
+                "label": f"手持日常物对照 {idx:02d}",
                 "group": "negative",
                 "tag": "手持非刀",
                 "thumb_url": f"/api/sample-thumb/hneg:{p.name}",

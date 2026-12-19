@@ -215,7 +215,7 @@
                   <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M12 16V4M7 9L12 4L17 9M4 20H20" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   <span>选择本地图片</span>
                 </button>
-                <button class="btn-ghost" id="btnPickCamEmpty" type="button" style="height:36px;padding:0 14px">
+                <button class="btn-ghost" id="btnPickCamEmpty" type="button" style="height:32px;padding:0 12px">
                   <svg class="i" viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M4 8A2 2 0 0 1 6 6H8.5L10 4H14L15.5 6H18A2 2 0 0 1 20 8V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.65"/></svg>
                   <span>拍照识别</span>
                 </button>
@@ -294,7 +294,7 @@
             </div>
             <div class="zoom-meta">
               <div class="muted" style="font-size:11.5px" id="confTitle">复核状态</div>
-              <div class="num conf-big" id="confVal">待检测</div>
+              <div class="num conf-big" id="confVal"><span class="kpi-word" style="font-size:18px">待检测</span></div>
               <div class="conf-bar"><div class="conf-fill" id="confFill"></div></div>
               <div class="muted" id="advisoryHint" style="font-size:11.5px">人工复核提示</div>
             </div>
@@ -384,7 +384,7 @@
                   <svg class="i" viewBox="0 0 24 24" width="24" height="24" fill="none"><rect x="7" y="2.5" width="10" height="19" rx="2.5" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="18" r="1" fill="currentColor"/></svg>
                 </div>
                 <div class="drop-title">USB 数据线直连小米手机 · 实时离线监控</div>
-                <div class="drop-sub">插上线后点「一键连接 USB 手机」，在小米打开「平安街区监控 #06」即可实时识别</div>
+                <div class="drop-sub">插上线后点「一键连接 USB 手机」，在小米打开「管制物品核验端」即可实时识别</div>
                 <div class="drop-actions">
                   <button class="btn-cta" id="btnSetupAdb" type="button">一键连接 USB 手机 →</button>
                 </div>
@@ -402,7 +402,7 @@
               <div class="muted" style="font-size:12px" id="usbAdbHint">USB 有线直连 · 无需 Wi-Fi · 100% 本地离线</div>
               <div class="detect-actions">
                 <button class="btn-ghost" id="btnSetupAdbBar" type="button">重连 USB</button>
-                <button class="btn-cta" id="btnUsbSendBoard" type="button" disabled>当前帧送 #10 复核 →</button>
+                <button class="btn-cta" id="btnUsbSendBoard" type="button" disabled>当前帧送统一预警复核台 →</button>
               </div>
             </div>
           </div>
@@ -486,15 +486,16 @@
         <div class="panel-card">
           <div class="panel-hd">
             <h2>零泄露留出集阈值扫描</h2>
-            <span class="tag ok" id="calRecBadge">推荐阈值 0.50</span>
+            <span class="tag ok" id="calRecBadge">推荐阈值 0.35</span>
           </div>
           <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table" id="calTable">
               <thead>
-                <tr><th>阈值</th><th>SOHAS 召回</th><th>COCO 误报</th><th>Open Images 误报</th><th>三集合并误报</th><th>判定</th></tr>
+                <tr><th data-sort-key="threshold">阈值</th><th data-sort-key="recall">SOHAS 召回</th><th data-sort-key="coco">COCO 误报</th><th data-sort-key="oi">Open Images 误报</th><th data-sort-key="combined">三集合并误报</th><th data-sort-key="verdict">判定</th></tr>
               </thead>
               <tbody id="calTableBody"></tbody>
             </table>
+            <div class="table-pager" id="calPager" hidden></div>
           </div>
         </div>
       </section>
@@ -503,15 +504,30 @@
       <section class="tab-panel" id="tab-logs" hidden>
         <div class="panel-card">
           <div class="panel-hd">
+            <h2>本地道具刀与长条物核验记录</h2>
+            <span class="muted num" style="font-size:12px" id="detectHistMeta">本机离线留痕</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="detectHistTable">
+              <thead><tr><th data-sort-key="ts">检测时间</th><th data-sort-key="file">样本名称</th><th data-sort-key="triggered">识别结论</th><th data-sort-key="score">最高置信度</th><th data-sort-key="excluded">排除长条物</th><th data-sort-key="ms">耗时(ms)</th></tr></thead>
+              <tbody id="detectHistBody"></tbody>
+            </table>
+            <div class="table-pager" id="detectHistPager" hidden></div>
+          </div>
+        </div>
+
+        <div class="panel-card panel-stack-gap">
+          <div class="panel-hd">
             <h2>人工复核推送记录</h2>
-            <span class="muted num" style="font-size:12px">#10 看板 · 3047</span>
+            <span class="muted num" style="font-size:12px">统一预警复核台 · 3047</span>
           </div>
           <div id="logsEmpty" class="muted" style="padding:20px 4px">暂无推送记录。完成检测后人工点击「送人工复核 →」才会写入。</div>
           <div class="table-wrap">
             <table class="data-table" id="logsTable" hidden>
-              <thead><tr><th>时间</th><th>事件编号</th><th>点位</th><th>置信度</th><th>看板回执</th></tr></thead>
+              <thead><tr><th data-sort-key="time">时间</th><th data-sort-key="eventId">事件编号</th><th data-sort-key="cameraId">点位</th><th data-sort-key="score">置信度</th><th data-sort-key="status">看板回执</th></tr></thead>
               <tbody id="logsBody"></tbody>
             </table>
+            <div class="table-pager" id="logsPager" hidden></div>
           </div>
         </div>
       </section>

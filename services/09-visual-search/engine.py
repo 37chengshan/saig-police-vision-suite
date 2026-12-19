@@ -63,7 +63,7 @@ class ChineseClipEncoder:
         dtype = torch.float16 if self.device in ("mps", "cuda") else torch.float32
         self.model = ChineseCLIPModel.from_pretrained(str(model_dir), local_files_only=True, dtype=dtype).to(self.device).eval()
         self.backend = "chinese_clip"
-        self.display_name = "Chinese-CLIP ViT-B/16 (FP16)"
+        self.display_name = "本地图文语义高精引擎（离线半精度）"
         w_file = model_dir / "model.safetensors"
         total_b = sum(p.stat().st_size for p in model_dir.rglob("*") if p.is_file())
         self.weight_mb = round(total_b / (1024 * 1024), 2)
@@ -119,7 +119,7 @@ class Encoder:
             from tiny_encoder import TinySiglipEncoder
             self._delegate = TinySiglipEncoder(tiny_pt)
             self.backend = "tiny"
-            self.display_name = "Tiny-SigLIP 轻量蒸馏版"
+            self.display_name = "本地图文语义轻量引擎（离线蒸馏）"
             self.weight_mb = round(tiny_pt.stat().st_size / (1024 * 1024), 2)
             with tiny_pt.open("rb") as f:
                 self.model_tag = "tiny-" + hashlib.file_digest(f, "sha256").hexdigest()[:16]

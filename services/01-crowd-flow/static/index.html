@@ -50,7 +50,7 @@
 
     <div class="side-footer">
       <div class="profile-chip">
-        <div class="avatar-dot" aria-hidden="true">流</div>
+        <div class="avatar-dot" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.5C5.5 16.2 8.4 14 12 14C15.6 14 18.5 16.2 18.5 19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
         <div class="profile-meta">
           <div class="profile-name">独立客流端</div>
           <div class="profile-sub">16.09 MB · 离线</div>
@@ -111,22 +111,22 @@
       <section class="kpi-grid" aria-label="关键运行指标">
         <div class="kpi-card">
           <div class="kpi-top"><span>区域实时人数</span></div>
-          <div class="kpi-num num" id="kpi-count">0 人</div>
+          <div class="kpi-num num" id="kpi-count">0 <span class="kpi-unit" style="font-size:13px">人</span></div>
           <div class="kpi-sub num" id="kpi-tier-sub">绿级平稳</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>进 / 出 / 净增量</span></div>
-          <div class="kpi-num num brand" id="kpi-flow">进 0 / 出 0</div>
+          <div class="kpi-num num brand" id="kpi-flow"><span class="kpi-unit" style="font-size:13px">进</span> 0 / <span class="kpi-unit" style="font-size:13px">出</span> 0</div>
           <div class="kpi-sub num" id="kpi-net-sub">净增 0 人 · 越线统计</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>近 10 秒趋势 / 10 分钟预测</span></div>
-          <div class="kpi-num num ok" id="kpi-forecast">平稳 · -- 人</div>
+          <div class="kpi-num num ok" id="kpi-forecast"><span class="kpi-unit" style="font-size:13px">平稳</span> · -- <span class="kpi-unit" style="font-size:13px">人</span></div>
           <div class="kpi-sub num" id="kpi-ms-sub">斜率 0.0/s · 单帧 -- ms</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>待复核预警</span></div>
-          <div class="kpi-num num warn" id="kpi-pending">0 条</div>
+          <div class="kpi-num num warn" id="kpi-pending">0 <span class="kpi-unit" style="font-size:13px">条</span></div>
           <div class="kpi-sub num" id="kpi-pending-sub">已确认 0 · 已解除 0</div>
         </div>
       </section>
@@ -174,7 +174,7 @@
                 <span class="chb-badge" id="chb-label">镜头异常</span>
                 <span class="chb-msg" id="chb-msg">请检查摄像头镜头状态</span>
               </div>
-              <button type="button" class="ctrl-btn-sm chb-push-btn" id="chb-push-btn">上报 #10 看板 →</button>
+              <button type="button" class="ctrl-btn-sm chb-push-btn" id="chb-push-btn">上报统一预警复核台 →</button>
             </div>
 
             <div class="video-stage" id="video-stage">
@@ -254,10 +254,11 @@
             </div>
           </div>
           <div class="report-table-wrap">
-            <table class="data-table">
-              <thead><tr><th>时间</th><th>预警级别</th><th>人数</th><th>进/出流量</th><th>复核状态</th><th>备注</th></tr></thead>
+            <table class="data-table" id="report-table">
+              <thead><tr><th data-sort-key="stamp">时间</th><th data-sort-key="kind">预警级别</th><th data-sort-key="count">人数</th><th data-sort-key="flow">进/出流量</th><th data-sort-key="state">复核状态</th><th data-sort-key="note">备注</th></tr></thead>
               <tbody id="report-tbody"></tbody>
             </table>
+            <div class="table-pager" id="report-pager" hidden></div>
           </div>
         </div>
       </section>

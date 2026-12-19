@@ -52,7 +52,7 @@
 
     <div class="side-footer">
       <div class="profile-chip">
-        <div class="avatar-dot" aria-hidden="true">检</div>
+        <div class="avatar-dot" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.5C5.5 16.2 8.4 14 12 14C15.6 14 18.5 16.2 18.5 19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
         <div class="profile-meta">
           <div class="profile-name">独立巡检端</div>
           <div class="profile-sub">20.38 MB · 默认静默</div>
@@ -115,7 +115,7 @@
           </div>
         </div>
         <div class="health-banner-actions">
-          <button type="button" class="btn-cta" id="push-health-btn">上报 #10 维护看板 →</button>
+          <button type="button" class="btn-cta" id="push-health-btn">上报统一预警复核台 →</button>
         </div>
       </div>
 
@@ -132,22 +132,22 @@
       <section class="kpi-grid" aria-label="关键运行指标">
         <div class="kpi-card">
           <div class="kpi-top"><span>开关状态</span></div>
-          <div class="kpi-num" id="kpi-switch">默认关闭</div>
+          <div class="kpi-num" id="kpi-switch"><span class="kpi-word" style="font-size:18px">默认关闭</span></div>
           <div class="kpi-sub num" id="kpi-switch-sub">07:00–23:00</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>单帧耗时</span></div>
-          <div class="kpi-num num brand" id="kpi-ms">-- ms</div>
+          <div class="kpi-num num brand" id="kpi-ms">-- <span class="kpi-unit" style="font-size:13px">ms</span></div>
           <div class="kpi-sub">本地 CPU</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>物体研判</span></div>
-          <div class="kpi-num" id="kpi-verdict">默认静默</div>
+          <div class="kpi-num" id="kpi-verdict"><span class="kpi-word" style="font-size:18px">默认静默</span></div>
           <div class="kpi-sub" id="kpi-verdict-sub">遮挡物 / 超大包裹</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>待复核</span></div>
-          <div class="kpi-num num warn" id="kpi-pending">0 条</div>
+          <div class="kpi-num num warn" id="kpi-pending">0 <span class="kpi-unit" style="font-size:13px">条</span></div>
           <div class="kpi-sub num" id="kpi-pending-sub">累计 0 · 复核 0</div>
         </div>
       </section>
@@ -256,10 +256,11 @@
             </div>
           </div>
           <div class="report-table-wrap">
-            <table class="data-table">
-              <thead><tr><th>时间</th><th>点位</th><th>物体提示类型</th><th>开启时段</th><th>复核状态</th><th>操作</th></tr></thead>
+            <table class="data-table" id="report-table">
+              <thead><tr><th data-sort-key="time">时间</th><th data-sort-key="camera">点位</th><th data-sort-key="kind">物体提示类型</th><th data-sort-key="window">开启时段</th><th data-sort-key="state">复核状态</th><th data-sort-key="action">操作</th></tr></thead>
               <tbody id="report-tbody"></tbody>
             </table>
+            <div class="table-pager" id="report-pager" hidden></div>
           </div>
         </div>
       </section>
@@ -279,9 +280,9 @@
 <dialog id="stream-dialog" class="review-dialog">
   <form id="stream-form">
     <div class="dialog-head"><h2>接入摄像头或视频流</h2><p class="card-desc">USB · RTSP / ONVIF · HTTP / MJPEG · 本地文件</p></div>
-    <label class="field-box"><span>流地址或设备号</span><input id="stream-url-input" class="stream-input" type="text" placeholder="rtsp://user:pass@192.168.1.64:554/Streaming/Channels/101"></label>
+    <label class="field-box"><span>流地址或设备号</span><input id="stream-url-input" class="stream-input" type="text" placeholder="rtsp://192.168.1.64:554/Streaming/Channels/101"></label>
     <div class="stream-preset-row">
-      <button type="button" class="ctrl-btn-sm" data-preset="rtsp://admin:pass@192.168.1.64:554/Streaming/Channels/101">海康 RTSP</button>
+      <button type="button" class="ctrl-btn-sm" data-preset="rtsp://192.168.1.64:554/Streaming/Channels/101">海康 RTSP</button>
       <button type="button" class="ctrl-btn-sm" data-preset="http://192.168.1.66:8080/video.mjpg">HTTP / MJPEG</button>
       <button type="button" class="ctrl-btn-sm" data-preset="0">USB 摄像头 0</button>
       <button type="button" class="ctrl-btn-sm" id="onvif-scan-btn">ONVIF 扫描</button>

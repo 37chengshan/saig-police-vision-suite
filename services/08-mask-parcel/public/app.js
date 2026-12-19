@@ -1,3 +1,14 @@
+function __fmtKpiHtml(raw) {
+  const s = String(raw ?? '');
+  const e = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  if (!/[0-9]/.test(s) && !/^[\s\-−/·:%]+$/.test(s)) {
+    if (s.includes('--')) return e(s).replace(/([^\s¥￥$+\-−.,:：%/·×0-9]+(?:\/[^\s¥￥$+\-−.,:：%/·×0-9]+)*)/g, '<span class="kpi-unit" style="font-size:13px">$1</span>');
+    return `<span class="kpi-word" style="font-size:18px">${e(s)}</span>`;
+  }
+  return e(s).replace(/([^\s¥￥$+\-−.,:：%/·×0-9]+(?:\/[^\s¥￥$+\-−.,:：%/·×0-9]+)*)/g, '<span class="kpi-unit" style="font-size:13px">$1</span>');
+}
+function __setKpi(id, raw) { const el = document.getElementById(id); if (el) el.innerHTML = __fmtKpiHtml(raw); }
+
 const $ = id => document.getElementById(id)
 const SITES = { C1: '北入口广场', C2: '步行街转角', C3: '中心广场', C4: '南出口通道' }
 const PIN_POS = { C1: [24, 30], C2: [65, 25], C3: [40, 66], C4: [76, 74] }
@@ -87,7 +98,7 @@ function syncSwitchUI() {
   $('enable-toggle').setAttribute('aria-checked', String(enabled))
   $('enable-dot').className = 'dot ' + (enabled ? 'resolved' : 'falseAlarm')
   $('enable-label').textContent = enabled ? '提示已开启' : '提示已关闭'
-  $('kpi-switch').textContent = enabled ? '手动开启' : '默认关闭'
+  __setKpi('kpi-switch', enabled ? '手动开启' : '默认关闭')
   $('kpi-switch').className = 'kpi-num ' + (enabled ? 'ok' : '')
   $('kpi-switch-sub').textContent = `${winStart}–${winEnd}`
   $('win-label').textContent = `时段 ${winStart}–${winEnd}`
@@ -98,7 +109,7 @@ function syncSwitchUI() {
     $('video-stage').classList.remove('alerting')
     $('verdict-chip').className = 'verdict-chip'
     $('verdict-chip').textContent = '默认关闭 · 静默'
-    $('kpi-verdict').textContent = '默认静默'
+    __setKpi('kpi-verdict', '默认静默')
     $('kpi-verdict').className = 'kpi-num'
     $('live-fps').textContent = '等待开启'
     setStatus('默认静默', 'falseAlarm')
@@ -353,7 +364,7 @@ function updateHealthChip(hm) {
       const key = `${cameraId}:${issue}`
       if (pushedHealthKey !== key) {
         $('push-health-btn').disabled = false
-        $('push-health-btn').textContent = '上报 #10 维护看板 →'
+        $('push-health-btn').textContent = '上报统一预警复核台 →'
       }
     }
     lastHealthAlert = { issue, label: lbl, action: act }
@@ -379,10 +390,10 @@ if ($('push-health-btn')) {
         body: JSON.stringify({ cameraId, jpeg: b64, issue: lastHealthAlert.issue, label: lastHealthAlert.label, action: lastHealthAlert.action }),
       })
       pushedHealthKey = `${cameraId}:${lastHealthAlert.issue}`
-      btn.textContent = r.pushedBoard10 ? `已上报 #10 (${r.eventId})` : `已生成记录 (${r.eventId})`
+      btn.textContent = r.pushedBoard10 ? `已上报统一预警复核台 (${r.eventId})` : `已生成记录 (${r.eventId})`
     } catch {
       btn.disabled = false
-      btn.textContent = '重试上报 #10 →'
+      btn.textContent = '重试上报复核台 →'
     }
   }
 }
@@ -430,23 +441,23 @@ async function detectLiveFrame() {
     }
 
     const hit = (data.events || []).length > 0
-    $('kpi-ms').textContent = data.quiet ? '0 ms' : `${Math.round(data.ms)} ms`
+    __setKpi('kpi-ms', data.quiet ? '0 ms' : `${Math.round(data.ms)} ms`)
     $('live-fps').textContent = data.quiet ? '非时段静默' : `${Math.round(data.ms)} ms/帧`
     $('video-stage').classList.toggle('alerting', hit)
     if (data.quiet) {
-      $('kpi-verdict').textContent = '时段外静默'
+      __setKpi('kpi-verdict', '时段外静默')
       $('kpi-verdict').className = 'kpi-num'
       $('verdict-chip').className = 'verdict-chip'
       $('verdict-chip').textContent = '非设定时段 · 静默'
     } else if (hit) {
       const kstr = data.events.join(' / ')
-      $('kpi-verdict').textContent = kstr
+      __setKpi('kpi-verdict', kstr)
       $('kpi-verdict').className = 'kpi-num danger'
       $('verdict-chip').className = 'verdict-chip danger'
       $('verdict-chip').textContent = kstr
       setStatus(`触发提示 · ${kstr}`, 'danger')
     } else {
-      $('kpi-verdict').textContent = '正常通行'
+      __setKpi('kpi-verdict', '正常通行')
       $('kpi-verdict').className = 'kpi-num ok'
       $('verdict-chip').className = 'verdict-chip ok'
       $('verdict-chip').textContent = '正常通行'
@@ -505,7 +516,7 @@ async function loadDaily(focusId = '') {
     dailyData = await api('/api/reports/daily')
     const pend = dailyData.counts?.pending || 0
     $('nav-pending-badge').textContent = String(pend)
-    $('kpi-pending').textContent = `${pend} 条`
+    __setKpi('kpi-pending', `${pend} 条`)
     $('kpi-pending-sub').textContent = `累计 ${dailyData.list.length} · 复核 ${dailyData.actions}`
     $('queue-desc').textContent = `今日 ${dailyData.list.length} 条`
     for (const c of ['C1', 'C2', 'C3', 'C4']) $('cam-cnt-' + c).textContent = String(dailyData.points?.[c] || 0)
@@ -618,10 +629,102 @@ $('review-form').onsubmit = async ev => {
   } catch (e) { $('dialog-error').textContent = e.message }
 }
 
+function __parseSortTs(v) {
+  if (v == null || v === '') return null
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null
+  const s = String(v).trim(); if (!s) return null
+  const t = Date.parse(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s) ? s.replace(/\s+/, 'T') : s)
+  if (!Number.isNaN(t)) return t
+  const hm = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
+  return hm ? Number(hm[1]) * 3600 + Number(hm[2]) * 60 + Number(hm[3] || 0) : null
+}
+function __sortArrowSvg(dir) {
+  const uc = dir === 'asc' ? '#1F4FA3' : 'currentColor', dc = dir === 'desc' ? '#1F4FA3' : 'currentColor'
+  const uw = dir === 'asc' ? '1.75' : '1.4', dw = dir === 'desc' ? '1.75' : '1.4'
+  const uo = dir === 'asc' ? '1' : (dir === 'desc' ? '0.22' : '0.42'), dno = dir === 'desc' ? '1' : (dir === 'asc' ? '0.22' : '0.42')
+  return `<svg class="th-sort-icon" viewBox="0 0 10 12" width="9" height="11" aria-hidden="true"><path d="M2.1 4.4L5 1.5L7.9 4.4" fill="none" stroke="${uc}" stroke-width="${uw}" stroke-linecap="round" stroke-linejoin="round" opacity="${uo}"/><path d="M2.1 7.6L5 10.5L7.9 7.6" fill="none" stroke="${dc}" stroke-width="${dw}" stroke-linecap="round" stroke-linejoin="round" opacity="${dno}"/></svg>`
+}
+function __createTableSorter(opts) {
+  const state = { key: null, dir: 'none', page: 1, pageSize: opts.pageSize || 10 }
+  let bound = false
+  function syncHeaders() {
+    const thead = document.getElementById(opts.tableId)?.querySelector('thead'); if (!thead) return
+    thead.querySelectorAll('th[data-sort-key]').forEach(th => {
+      const k = th.getAttribute('data-sort-key'), dir = state.key === k ? state.dir : 'none'
+      th.setAttribute('scope', 'col'); th.setAttribute('tabindex', '0')
+      th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : (dir === 'desc' ? 'descending' : 'none'))
+      th.setAttribute('data-sort-dir', dir); th.setAttribute('title', '点击切换升序 ↑ / 降序 ↓ / 恢复默认')
+      th.classList.add('th-sortable'); th.classList.toggle('is-sorted', dir !== 'none')
+      const raw = th.querySelector('.th-sort-label')?.textContent ?? th.textContent.trim()
+      th.innerHTML = `<span class="th-sort-inner"><span class="th-sort-label"></span>${__sortArrowSvg(dir)}</span>`
+      th.querySelector('.th-sort-label').textContent = raw
+    })
+    if (!bound) {
+      bound = true
+      const toggle = th => {
+        const k = th?.getAttribute('data-sort-key'); if (!k) return
+        if (state.key !== k || state.dir === 'none') { state.key = k; state.dir = 'asc' }
+        else if (state.dir === 'asc') state.dir = 'desc'
+        else { state.key = null; state.dir = 'none' }
+        state.page = 1; syncHeaders(); opts.onChange?.()
+      }
+      thead.addEventListener('click', ev => toggle(ev.target.closest('th[data-sort-key]')))
+      thead.addEventListener('keydown', ev => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return
+        const th = ev.target.closest('th[data-sort-key]'); if (!th) return
+        ev.preventDefault(); toggle(th); th.focus()
+      })
+    }
+  }
+  function apply(rows) {
+    syncHeaders()
+    const src = Array.isArray(rows) ? rows : []
+    let sorted = src.slice()
+    if (state.key && state.dir !== 'none' && opts.getters?.[state.key] && src.length > 1) {
+      const g = opts.getters[state.key], f = state.dir === 'asc' ? 1 : -1
+      sorted = src.map((item, idx) => ({ item, idx, val: g(item, idx) })).sort((a, b) => {
+        const ae = a.val == null || a.val === '' || Number.isNaN(a.val), be = b.val == null || b.val === '' || Number.isNaN(b.val)
+        if (ae && be) return a.idx - b.idx; if (ae) return 1; if (be) return -1
+        const c = ((typeof a.val === 'number' && typeof b.val === 'number') ? (a.val - b.val) : String(a.val).localeCompare(String(b.val), 'zh-CN', { numeric: true, sensitivity: 'base' })) * f
+        return c !== 0 ? c : a.idx - b.idx
+      }).map(x => x.item)
+    }
+    const total = sorted.length, totalPages = Math.max(1, Math.ceil(total / state.pageSize))
+    state.page = Math.min(Math.max(1, state.page), totalPages)
+    const pager = opts.pagerId ? document.getElementById(opts.pagerId) : null
+    if (pager) {
+      if (total <= state.pageSize) { pager.hidden = true; pager.innerHTML = '' }
+      else {
+        pager.hidden = false
+        pager.innerHTML = `<span class="num">第 ${state.page} / ${totalPages} 页 · 共 ${total} 条</span><div class="table-pager-btns"><button type="button" class="ctrl-btn-sm" data-pg="prev" ${state.page <= 1 ? 'disabled' : ''}>上一页</button><button type="button" class="ctrl-btn-sm" data-pg="next" ${state.page >= totalPages ? 'disabled' : ''}>下一页</button></div>`
+        if (!pager.__b) { pager.__b = true; pager.addEventListener('click', ev => { const b = ev.target.closest('[data-pg]'); if (!b || b.disabled) return; state.page += b.dataset.pg === 'prev' ? -1 : 1; opts.onChange?.() }) }
+      }
+    }
+    return { rows: sorted.slice((state.page - 1) * state.pageSize, state.page * state.pageSize), total }
+  }
+  setTimeout(syncHeaders, 0)
+  return { state, apply, resetPage() { state.page = 1 } }
+}
+
+const __reportSorter = __createTableSorter({
+  tableId: 'report-table', pagerId: 'report-pager', pageSize: 10,
+  getters: {
+    time: e => __parseSortTs(e.capturedAt),
+    camera: e => `${e.cameraId || ''} ${SITES[e.cameraId] || ''}`.trim(),
+    kind: e => String(e.kind || ''),
+    window: e => String(e.window || '07:00–23:00'),
+    state: e => String(STATE_LABELS[e.state] || e.state || ''),
+    action: e => String(e.eventId || ''),
+  },
+  onChange: () => renderReportPane(),
+})
+
 function renderReportPane() {
   if (!dailyData) return
-  $('report-meta').textContent = `${dailyData.date} · ${dailyData.list.length} 条 · 复核 ${dailyData.actions}`
-  $('report-tbody').innerHTML = dailyData.list.map(e => `
+  const list = dailyData.list || []
+  const { rows } = __reportSorter.apply(list)
+  $('report-meta').textContent = `${dailyData.date} · ${list.length} 条 · 复核 ${dailyData.actions}`
+  $('report-tbody').innerHTML = rows.map(e => `
     <tr><td class="num">${fmtTime(e.capturedAt)}</td><td>${esc(e.cameraId)} ${esc(SITES[e.cameraId] || '')}</td><td>${esc(e.kind)}</td>
     <td class="num">${esc(e.window || '07:00–23:00')}</td><td><span class="state-tag ${esc(e.state)}">${STATE_LABELS[e.state] || e.state}</span></td>
     <td><button type="button" class="ctrl-btn-sm" data-jump-review="${esc(e.eventId)}">查看复核</button></td></tr>`).join('') || '<tr><td colspan="6">暂无记录</td></tr>'
@@ -684,12 +787,12 @@ $('stream-form').onsubmit = async ev => {
           latestDet = st.result
           updateHealthChip(st.result.camera_health || st.health)
           const hit = (st.result.events || []).length > 0
-          $('kpi-ms').textContent = `${Math.round(st.result.ms || 0)} ms`
+          __setKpi('kpi-ms', `${Math.round(st.result.ms || 0)} ms`)
           $('frame-counter').textContent = `STREAM · #${st.frameIndex}`
           $('video-stage').classList.toggle('alerting', hit)
           $('verdict-chip').className = 'verdict-chip ' + (hit ? 'danger' : 'ok')
           $('verdict-chip').textContent = hit ? st.result.events.join(' / ') : '正常通行'
-          $('kpi-verdict').textContent = hit ? st.result.events.join(' / ') : '正常通行'
+          __setKpi('kpi-verdict', hit ? st.result.events.join(' / ') : '正常通行')
           $('kpi-verdict').className = 'kpi-num ' + (hit ? 'danger' : 'ok')
           drawOverlay()
         }

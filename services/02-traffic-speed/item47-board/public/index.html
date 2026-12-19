@@ -52,7 +52,7 @@
 
     <div class="side-footer">
       <div class="profile-chip">
-        <div class="avatar-dot" aria-hidden="true">路</div>
+        <div class="avatar-dot" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.5C5.5 16.2 8.4 14 12 14C15.6 14 18.5 16.2 18.5 19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
         <div class="profile-meta">
           <div class="profile-name">本地离线引擎</div>
           <div class="profile-sub num" id="tier-sub">CPU 轻量 · 19.21 MiB</div>
@@ -111,17 +111,17 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>平均 / 最高车速</span></div>
-          <div class="kpi-num num brand" id="kpi-speed">0.0 / 0.0 km/h</div>
+          <div class="kpi-num num brand" id="kpi-speed">0.0 / 0.0 <span class="kpi-unit" style="font-size:13px">km/h</span></div>
           <div class="kpi-sub num" id="kpi-ms">单帧 -- ms · 道宽 8.0m</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>禁行区占用</span></div>
-          <div class="kpi-num num ok" id="kpi-occ">0 辆</div>
+          <div class="kpi-num num ok" id="kpi-occ">0 <span class="kpi-unit" style="font-size:13px">辆</span></div>
           <div class="kpi-sub" id="kpi-event-sub">通行正常</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>待复核</span></div>
-          <div class="kpi-num num warn" id="kpi-pending">0 条</div>
+          <div class="kpi-num num warn" id="kpi-pending">0 <span class="kpi-unit" style="font-size:13px">条</span></div>
           <div class="kpi-sub num" id="kpi-pending-sub">累计 0 · 复核 0</div>
         </div>
       </section>
@@ -171,7 +171,7 @@
                 <span class="chb-badge" id="chb-label">镜头异常</span>
                 <span class="chb-msg" id="chb-msg">请检查摄像头镜头状态</span>
               </div>
-              <button type="button" class="ctrl-btn-sm chb-push-btn" id="chb-push-btn">上报 #10 看板 →</button>
+              <button type="button" class="ctrl-btn-sm chb-push-btn" id="chb-push-btn">上报统一预警复核台 →</button>
             </div>
 
             <div class="video-stage" id="video-stage">
@@ -271,10 +271,11 @@
             </div>
           </div>
           <div class="report-table-wrap">
-            <table class="data-table">
-              <thead><tr><th>时间</th><th>点位</th><th>提示类型</th><th>车速(km/h)</th><th>状态</th><th>操作</th></tr></thead>
+            <table class="data-table" id="report-table">
+              <thead><tr><th data-sort-key="time">时间</th><th data-sort-key="camera">点位</th><th data-sort-key="kind">提示类型</th><th data-sort-key="speed">车速(km/h)</th><th data-sort-key="state">状态</th><th data-sort-key="action">操作</th></tr></thead>
               <tbody id="report-tbody"></tbody>
             </table>
+            <div class="table-pager" id="report-pager" hidden></div>
           </div>
         </div>
       </section>

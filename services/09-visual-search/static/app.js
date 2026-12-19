@@ -1,3 +1,14 @@
+function __fmtKpiHtml(raw) {
+  const s = String(raw ?? '');
+  const e = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  if (!/[0-9]/.test(s) && !/^[\s\-−/·:%]+$/.test(s)) {
+    if (s.includes('--')) return e(s).replace(/([^\s¥￥$+\-−.,:：%/·×0-9]+(?:\/[^\s¥￥$+\-−.,:：%/·×0-9]+)*)/g, '<span class="kpi-unit" style="font-size:13px">$1</span>');
+    return `<span class="kpi-word" style="font-size:18px">${e(s)}</span>`;
+  }
+  return e(s).replace(/([^\s¥￥$+\-−.,:：%/·×0-9]+(?:\/[^\s¥￥$+\-−.,:：%/·×0-9]+)*)/g, '<span class="kpi-unit" style="font-size:13px">$1</span>');
+}
+function __setKpi(id, raw) { const el = document.getElementById(id); if (el) el.innerHTML = __fmtKpiHtml(raw); }
+
 const $ = id => document.getElementById(id)
 
 let activeTab = 'search'
@@ -60,7 +71,7 @@ function updateHealthBanner(ch, blob, cam = 'C4') {
   $('cam-health-banner-title').textContent = `镜头画质预警 · ${ch.label}（${cam}）`
   $('cam-health-banner-desc').textContent = `${ch.action || '建议检查摄像头镜头'}；画质异常可能降低自然语言语义检索准确率（清晰度 ${m.sharpness_lap ?? '--'} · 雨滴 ${m.raindrop_blobs ?? 0} · 遮挡 ${m.occlusion_pct ?? 0}% · 亮度 ${m.brightness ?? '--'}）`
   $('cam-health-report-btn').disabled = false
-  $('cam-health-report-btn').textContent = '一键上报 #10 看板 →'
+  $('cam-health-report-btn').textContent = '一键上报统一预警复核台 →'
   box.hidden = false
 }
 
@@ -77,13 +88,13 @@ async function reportHealthToBoard(btn) {
     fd.append('file', lastHealthBlob, 'camera-health.jpg')
     fd.append('camera', lastHealthCam || 'C4')
     const r = await (await postForm('/api/report-camera-health', fd)).json()
-    const msg = r.forwarded ? `已上报 #10 看板（${r.eventId}）` : '已记录异常（#10 未连通）'
+    const msg = r.forwarded ? `已上报统一预警复核台（${r.eventId}）` : '已记录异常（统一预警复核台未连通）'
     setStatus(msg, r.forwarded ? 'ok' : 'pending')
-    if (btn) btn.textContent = r.forwarded ? '已上报 #10' : '重试上报'
+    if (btn) btn.textContent = r.forwarded ? '已上报统一预警复核台' : '重试上报'
     if (!r.forwarded && btn) btn.disabled = false
   } catch (e) {
     setStatus(e.message, 'danger')
-    if (btn) { btn.disabled = false; btn.textContent = '一键上报 #10 看板 →' }
+    if (btn) { btn.disabled = false; btn.textContent = '一键上报统一预警复核台 →' }
   }
 }
 $('cam-health-report-btn').onclick = () => reportHealthToBoard($('cam-health-report-btn'))
@@ -129,7 +140,7 @@ $('model-switch').onclick = async ev => {
 
 function applyHealth(r) {
   const n = r.count ?? 0
-  $('kpi-total').textContent = `${n} 张`
+  __setKpi('kpi-total', `${n} 张`)
   $('nav-lib-badge').textContent = String(n)
   $('cam-cnt-all').textContent = String(n)
   $('lib-meta').textContent = `当前索引 ${n} 张`
@@ -147,6 +158,128 @@ async function refreshCount() {
   } catch {}
 }
 
+function __parseSortTs(v) {
+  if (v == null || v === '') return null
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null
+  const s = String(v).trim(); if (!s) return null
+  const t = Date.parse(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s) ? s.replace(/\s+/, 'T') : s)
+  if (!Number.isNaN(t)) return t
+  const hm = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
+  return hm ? Number(hm[1]) * 3600 + Number(hm[2]) * 60 + Number(hm[3] || 0) : null
+}
+function __sortArrowSvg(dir) {
+  const uc = dir === 'asc' ? '#1F4FA3' : 'currentColor', dc = dir === 'desc' ? '#1F4FA3' : 'currentColor'
+  const uw = dir === 'asc' ? '1.75' : '1.4', dw = dir === 'desc' ? '1.75' : '1.4'
+  const uo = dir === 'asc' ? '1' : (dir === 'desc' ? '0.22' : '0.42'), dno = dir === 'desc' ? '1' : (dir === 'asc' ? '0.22' : '0.42')
+  return `<svg class="th-sort-icon" viewBox="0 0 10 12" width="9" height="11" aria-hidden="true"><path d="M2.1 4.4L5 1.5L7.9 4.4" fill="none" stroke="${uc}" stroke-width="${uw}" stroke-linecap="round" stroke-linejoin="round" opacity="${uo}"/><path d="M2.1 7.6L5 10.5L7.9 7.6" fill="none" stroke="${dc}" stroke-width="${dw}" stroke-linecap="round" stroke-linejoin="round" opacity="${dno}"/></svg>`
+}
+function __createTableSorter(opts) {
+  const state = { key: null, dir: 'none', page: 1, pageSize: opts.pageSize || 10 }
+  let bound = false
+  function syncHeaders() {
+    const thead = document.getElementById(opts.tableId)?.querySelector('thead'); if (!thead) return
+    thead.querySelectorAll('th[data-sort-key]').forEach(th => {
+      const k = th.getAttribute('data-sort-key'), dir = state.key === k ? state.dir : 'none'
+      th.setAttribute('scope', 'col'); th.setAttribute('tabindex', '0')
+      th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : (dir === 'desc' ? 'descending' : 'none'))
+      th.setAttribute('data-sort-dir', dir); th.setAttribute('title', '点击切换升序 ↑ / 降序 ↓ / 恢复默认')
+      th.classList.add('th-sortable'); th.classList.toggle('is-sorted', dir !== 'none')
+      const raw = th.querySelector('.th-sort-label')?.textContent ?? th.textContent.trim()
+      th.innerHTML = `<span class="th-sort-inner"><span class="th-sort-label"></span>${__sortArrowSvg(dir)}</span>`
+      th.querySelector('.th-sort-label').textContent = raw
+    })
+    if (!bound) {
+      bound = true
+      const toggle = th => {
+        const k = th?.getAttribute('data-sort-key'); if (!k) return
+        if (state.key !== k || state.dir === 'none') { state.key = k; state.dir = 'asc' }
+        else if (state.dir === 'asc') state.dir = 'desc'
+        else { state.key = null; state.dir = 'none' }
+        state.page = 1; syncHeaders(); opts.onChange?.()
+      }
+      thead.addEventListener('click', ev => toggle(ev.target.closest('th[data-sort-key]')))
+      thead.addEventListener('keydown', ev => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return
+        const th = ev.target.closest('th[data-sort-key]'); if (!th) return
+        ev.preventDefault(); toggle(th); th.focus()
+      })
+    }
+  }
+  function apply(rows) {
+    syncHeaders()
+    const src = Array.isArray(rows) ? rows : []
+    let sorted = src.slice()
+    if (state.key && state.dir !== 'none' && opts.getters?.[state.key] && src.length > 1) {
+      const g = opts.getters[state.key], f = state.dir === 'asc' ? 1 : -1
+      sorted = src.map((item, idx) => ({ item, idx, val: g(item, idx) })).sort((a, b) => {
+        const ae = a.val == null || a.val === '' || Number.isNaN(a.val), be = b.val == null || b.val === '' || Number.isNaN(b.val)
+        if (ae && be) return a.idx - b.idx; if (ae) return 1; if (be) return -1
+        const c = ((typeof a.val === 'number' && typeof b.val === 'number') ? (a.val - b.val) : String(a.val).localeCompare(String(b.val), 'zh-CN', { numeric: true, sensitivity: 'base' })) * f
+        return c !== 0 ? c : a.idx - b.idx
+      }).map(x => x.item)
+    }
+    const total = sorted.length, totalPages = Math.max(1, Math.ceil(total / state.pageSize))
+    state.page = Math.min(Math.max(1, state.page), totalPages)
+    const pager = opts.pagerId ? document.getElementById(opts.pagerId) : null
+    if (pager) {
+      if (total <= state.pageSize) { pager.hidden = true; pager.innerHTML = '' }
+      else {
+        pager.hidden = false
+        pager.innerHTML = `<span class="num">第 ${state.page} / ${totalPages} 页 · 共 ${total} 条</span><div class="table-pager-btns"><button type="button" class="ctrl-btn-sm" data-pg="prev" ${state.page <= 1 ? 'disabled' : ''}>上一页</button><button type="button" class="ctrl-btn-sm" data-pg="next" ${state.page >= totalPages ? 'disabled' : ''}>下一页</button></div>`
+        if (!pager.__b) { pager.__b = true; pager.addEventListener('click', ev => { const b = ev.target.closest('[data-pg]'); if (!b || b.disabled) return; state.page += b.dataset.pg === 'prev' ? -1 : 1; opts.onChange?.() }) }
+      }
+    }
+    return { rows: sorted.slice((state.page - 1) * state.pageSize, state.page * state.pageSize), total }
+  }
+  setTimeout(syncHeaders, 0)
+  return { state, apply, resetPage() { state.page = 1 } }
+}
+
+const sentReviewIds = new Set()
+const __hitSorter = __createTableSorter({
+  tableId: 'hit-table', pagerId: 'hit-pager', pageSize: 10,
+  getters: {
+    rank: h => Number(h._rank),
+    camera: h => String(h.camera || ''),
+    tier: h => String(h._tier || ''),
+    score: h => Number(h._bar),
+    stamp: h => __parseSortTs(h.stamp),
+    action: h => String(h.id || ''),
+  },
+  onChange: () => renderHitTable(),
+})
+
+function renderHitTable() {
+  const wrap = $('hit-table-wrap'), tbody = $('hit-tbody')
+  if (!wrap || !tbody) return
+  if (!lastHits.length) {
+    wrap.hidden = true
+    tbody.innerHTML = ''
+    return
+  }
+  wrap.hidden = false
+  const tierCls = { high: 'resolved', medium: 'confirmed', low: 'pending' }
+  const enriched = lastHits.map((h, i) => {
+    const _rank = h.rank || (i + 1)
+    const _tier = h.tier || (_rank <= 2 ? '高度匹配' : (_rank <= 5 ? '较匹配' : '相关候选'))
+    const _tcls = tierCls[h.tierKey] || 'confirmed'
+    const _bar = Number(h.barPct ?? Math.max(40, 96 - i * 6))
+    return { ...h, _rank, _tier, _tcls, _bar }
+  })
+  const { rows } = __hitSorter.apply(enriched)
+  tbody.innerHTML = rows.map(h => {
+    const sent = sentReviewIds.has(String(h.id))
+    return `<tr>
+      <td class="num">#${h._rank}</td>
+      <td>${esc(h.camera)}</td>
+      <td><span class="state-tag ${h._tcls}">${esc(h._tier)}</span></td>
+      <td class="num">${h._bar}%</td>
+      <td class="num">${esc((h.stamp || '').replace('T', ' '))}</td>
+      <td><button type="button" class="ctrl-btn-sm" data-review-id="${esc(h.id)}" ${sent ? 'disabled' : ''}>${sent ? '已送达看板' : '送复核看板'}</button></td>
+    </tr>`
+  }).join('')
+}
+
 async function doSearch(text) {
   const q = String(text || '').trim()
   if (!q) return
@@ -159,8 +292,9 @@ async function doSearch(text) {
     if (filterCam) fd.append('camera', filterCam)
     const data = await (await postForm('/search', fd)).json()
     lastHits = data.hits || []
-    $('kpi-ms').textContent = `${Math.round(data.ms || 0)} ms`
-    $('kpi-hits').textContent = `Top ${lastHits.length}`
+    __hitSorter.resetPage()
+    __setKpi('kpi-ms', `${Math.round(data.ms || 0)} ms`)
+    __setKpi('kpi-hits', `Top ${lastHits.length}`)
     $('export-zip-btn').disabled = lastHits.length === 0
     const parsed = data.parsed || q
     $('stage-desc').textContent = parsed
@@ -173,6 +307,7 @@ async function doSearch(text) {
       const tier = h.tier || (rank <= 2 ? '高度匹配' : (rank <= 5 ? '较匹配' : '相关候选'))
       const tcls = tierCls[h.tierKey] || 'confirmed'
       const bar = h.barPct || Math.max(40, 96 - i * 6)
+      const sent = sentReviewIds.has(String(h.id))
       return `
         <div class="match-card">
           <img class="match-thumb" src="/image/${esc(h.id)}" alt="第 ${rank} 名 · ${esc(h.camera)}">
@@ -184,12 +319,22 @@ async function doSearch(text) {
             <progress class="sim-progress" max="100" value="${bar}"></progress>
             <div class="match-row">
               <span class="sub-meta num">${esc((h.stamp || '').replace('T', ' '))}</span>
-              <button type="button" class="ctrl-btn-sm" data-review-id="${esc(h.id)}">送复核看板</button>
+              <button type="button" class="ctrl-btn-sm" data-review-id="${esc(h.id)}" ${sent ? 'disabled' : ''}>${sent ? '已送达看板' : '送复核看板'}</button>
             </div>
           </div>
         </div>`
     }).join('') || '<p class="card-desc">未检索到匹配候选</p>'
-  } catch (e) { setStatus(e.message, 'danger') }
+    renderHitTable()
+  } catch (e) {
+    lastHits = []
+    renderHitTable()
+    __setKpi('kpi-hits', '已拦截')
+    $('export-zip-btn').disabled = true
+    $('parsed-strip').innerHTML = ''
+    $('stage-desc').textContent = '已触发合规红线拦截，候选画面已清空'
+    $('match-grid').innerHTML = `<div class="compliance-block-card" role="alert"><strong>合规红线硬拦截：本系统严禁人脸识别、身份核验与生物特征检索</strong><p>${esc(e.message || '仅支持描述衣物、随身物件与场景外观特征。')}</p></div>`
+    setStatus(e.message, 'danger')
+  }
 }
 
 $('search-form').onsubmit = ev => {
@@ -198,21 +343,27 @@ $('search-form').onsubmit = ev => {
   else doSearch($('query-text').value)
 }
 
-$('match-grid').onclick = async ev => {
-  const b = ev.target.closest('[data-review-id]'); if (!b) return
+async function handleSendReviewClick(ev) {
+  const b = ev.target.closest('[data-review-id]'); if (!b || b.disabled) return
   b.disabled = true
   try {
     const fd = new FormData(); fd.append('id', b.dataset.reviewId); fd.append('mode', '09')
     await postForm('/review', fd)
     sentCount += 1
-    $('kpi-sent').textContent = `${sentCount} 条`
-    b.textContent = '已送达看板'
+    sentReviewIds.add(String(b.dataset.reviewId))
+    __setKpi('kpi-sent', `${sentCount} 条`)
+    document.querySelectorAll(`[data-review-id="${CSS.escape(b.dataset.reviewId)}"]`).forEach(el => {
+      el.disabled = true
+      el.textContent = '已送达看板'
+    })
   } catch (e) {
     b.textContent = '重试送审'
     b.disabled = false
     setStatus(e.message, 'pending')
   }
 }
+$('match-grid').onclick = handleSendReviewClick
+if ($('hit-tbody')) $('hit-tbody').onclick = handleSendReviewClick
 
 $('export-zip-btn').onclick = async () => {
   if (!lastHits.length) return
@@ -251,7 +402,7 @@ $('lib-load-demo').onclick = async () => {
 $('lib-clear-btn').onclick = async () => {
   const fd = new FormData(); fd.append('library', 'empty')
   await postForm('/library', fd).catch(() => {})
-  lastHits = []; $('match-grid').innerHTML = '<p class="card-desc">图库已清空</p>'; $('kpi-hits').textContent = '0 条'
+  lastHits = []; renderHitTable(); $('match-grid').innerHTML = '<p class="card-desc">图库已清空</p>'; __setKpi('kpi-hits', '0 条')
   $('lib-health-summary').hidden = true
   $('lib-health-grid').innerHTML = ''
   await refreshCount()
@@ -287,7 +438,7 @@ $('lib-health-scan-btn').onclick = async () => {
           </div>
           <div class="match-row">
             <span class="sub-meta num">清晰度 ${it.metrics.sharpness_lap} · 亮度 ${it.metrics.brightness}</span>
-            <button type="button" class="ctrl-btn-sm" data-scan-report-id="${esc(it.id)}" data-scan-cam="${esc(it.camera)}">上报 #10</button>
+            <button type="button" class="ctrl-btn-sm" data-scan-report-id="${esc(it.id)}" data-scan-cam="${esc(it.camera)}">上报统一预警复核台</button>
           </div>
         </div>
       </div>`).join('') || '<p class="card-desc" style="margin-top:10px">当前图库未发现偏暗、模糊或遮挡异常抓拍。</p>'

@@ -49,7 +49,7 @@
 
     <div class="side-footer">
       <div class="profile-chip">
-        <div class="avatar-dot" aria-hidden="true">枢</div>
+        <div class="avatar-dot" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.5C5.5 16.2 8.4 14 12 14C15.6 14 18.5 16.2 18.5 19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
         <div class="profile-meta">
           <div class="profile-name">值班席 A</div>
           <div class="profile-sub">本地离线 · 审计留痕</div>
@@ -87,22 +87,22 @@
       <section class="kpi-grid" aria-label="值班汇总">
         <div class="kpi-card">
           <div class="kpi-top"><span>待人工复核</span></div>
-          <div class="kpi-num num warn" id="kpi-pending">0 条</div>
+          <div class="kpi-num num warn" id="kpi-pending">0 <span class="kpi-unit" style="font-size:13px">条</span></div>
           <div class="kpi-sub">须人工目视核查</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>已确认 / 已处置</span></div>
-          <div class="kpi-num num ok" id="kpi-handled">0 条</div>
+          <div class="kpi-num num ok" id="kpi-handled">0 <span class="kpi-unit" style="font-size:13px">条</span></div>
           <div class="kpi-sub num" id="kpi-total-sub">今日实收 0 条</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>复核留痕动作</span></div>
-          <div class="kpi-num num brand" id="kpi-actions">0 次</div>
+          <div class="kpi-num num brand" id="kpi-actions">0 <span class="kpi-unit" style="font-size:13px">次</span></div>
           <div class="kpi-sub">不可篡改审计流</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>设备维护提醒</span></div>
-          <div class="kpi-num num" id="kpi-maint">0 条</div>
+          <div class="kpi-num num" id="kpi-maint">0 <span class="kpi-unit" style="font-size:13px">条</span></div>
           <div class="kpi-sub">镜头遮挡 / 模糊 / 雨滴</div>
         </div>
       </section>
@@ -167,10 +167,11 @@
             <a class="ctrl-btn-sm" href="/api/reports/daily.csv?source=local" download>下载 CSV</a>
           </div>
           <div class="report-table-wrap">
-            <table class="data-table">
-              <thead><tr><th>时间</th><th>来源终端</th><th>点位</th><th>提示类型</th><th>状态</th><th>操作</th></tr></thead>
+            <table class="data-table" id="report-table">
+              <thead><tr><th data-sort-key="time">时间</th><th data-sort-key="sourceTerm">来源终端</th><th data-sort-key="camera">点位</th><th data-sort-key="kind">提示类型</th><th data-sort-key="state">状态</th><th data-sort-key="action">操作</th></tr></thead>
               <tbody id="report-tbody"></tbody>
             </table>
+            <div class="table-pager" id="report-pager" hidden></div>
           </div>
         </div>
       </section>

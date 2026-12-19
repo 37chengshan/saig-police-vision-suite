@@ -120,7 +120,7 @@ def create(index: Index):
             "offline": True,
             "advisory_only": True,
             "backend": getattr(index.encoder, "backend", "chinese_clip"),
-            "model_name": getattr(index.encoder, "display_name", "Chinese-CLIP ViT-B/16 (FP16)"),
+            "model_name": getattr(index.encoder, "display_name", "本地图文语义高精引擎（离线半精度）"),
             "weight_mb": getattr(index.encoder, "weight_mb", 0),
             "count": len(index.items),
         }
@@ -363,10 +363,23 @@ def create(index: Index):
         if any(mark in data.lower() for mark in (b"aigc", b"c2pa", b"ai generated", "ai生成".encode())):
             raise ValueError("请勿使用生成素材")
         cam_health = _eval_image_health(data)
-        if regions is None:
-            from regions import Regions
-            regions = Regions()
-        rows = [row(pic, f["site"], f["stamp"]) for _, pic in regions.extract(data)]
+        site = f.get("site") if f.get("site") in CAMERAS else "C3"
+        stamp = f.get("stamp") or datetime.now(TZ_CN).strftime("%Y-%m-%dT%H:%M:%S")
+        extracted = []
+        try:
+            if regions is None:
+                from regions import Regions
+                regions = Regions()
+            extracted = [pic for _, pic in regions.extract(data)]
+        except Exception:
+            extracted = []
+        if not extracted:
+            with Image.open(io.BytesIO(data), formats=["JPEG", "PNG"]) as im:
+                clean_im = ImageOps.exif_transpose(im).convert("RGB")
+                top = int(clean_im.height * 0.25) if clean_im.height >= 32 else 0
+                cropped = clean_im.crop((0, top, clean_im.width, clean_im.height))
+                extracted = [jpeg(cropped)]
+        rows = [row(pic, site, stamp) for pic in extracted]
         if rows:
             with infer_lock:
                 index.insert(rows)

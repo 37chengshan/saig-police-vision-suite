@@ -732,7 +732,7 @@ $('send-board').onclick = async () => {
   $('send-board').disabled = true
   try {
     await submitCurrentToBoard()
-    $('message').textContent = '已送至 #10 统一预警看板，等待值班人员人工复核'
+    $('message').textContent = '已送至统一预警复核台，等待值班人员人工复核'
   } catch (e) {
     $('message').textContent = e.message
   } finally {

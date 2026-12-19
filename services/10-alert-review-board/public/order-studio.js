@@ -5,6 +5,7 @@ const ctx = canvas.getContext('2d')
 const META = {
   '03': {
     title: '有人晕倒、跌倒监测',
+    badge: '跌倒看护',
     thirdLabel: '连续卧姿观察',
     stripTitle: '等间隔抓拍帧序与持续计时',
     verdictIdle: '导入连续抓拍后自动核对身体姿态与持续时长；默认超过 10 秒提示，自动排除蹲下、坐下、系鞋带。',
@@ -13,6 +14,7 @@ const META = {
   },
   '04': {
     title: '打架斗殴（激烈肢体冲突）监测',
+    badge: '冲突感知',
     thirdLabel: '证据链留存',
     stripTitle: '前 5 张 · 触发图 · 后 5 张 证据链',
     verdictIdle: '自动排除打闹、拥抱与表演；触发提示时自动附带前后各 5 张抓拍图送交人工复核。',
@@ -21,6 +23,7 @@ const META = {
   },
   '08': {
     title: '特殊装束与遮面提示',
+    badge: '遮面核查',
     thirdLabel: '提示开关状态',
     stripTitle: '限时抓拍帧序（全脸遮挡 / 超大件包裹）',
     verdictIdle: '提示默认关闭，需值班人员设定时段并手动开启；汉服、cosplay、帽子与口罩不触发提示。',
@@ -80,7 +83,7 @@ function closePopovers() {
 function syncModeUI() {
   const m = META[mode]
   $('page-title').textContent = m.title
-  $('mode-pill').textContent = `#${mode}`
+  $('mode-pill').textContent = m.badge || '离线监测'
   $('camera-meta').textContent = `${cameraId} ${CAMS[cameraId]} · 本地离线运行`
   $('kpi-third-label').textContent = m.thirdLabel
   $('strip-title').textContent = m.stripTitle

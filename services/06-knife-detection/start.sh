@@ -22,7 +22,7 @@ PIDFILE="${KNIFE_PIDFILE:-/tmp/saig-06-knife-${PORT}.pid}"
 
 # 1. 检测 Python 3.10+ 并准备虚拟环境（优先复用已有环境）
 PY_BIN=""
-if [ -x "$VENV_DIR/bin/python" ]; then
+if [ -x "$VENV_DIR/bin/python" ] && "$VENV_DIR/bin/python" -c "import fastapi, uvicorn" >/dev/null 2>&1; then
   PY_BIN="$VENV_DIR/bin/python"
 else
   SYS_PY="$(command -v python3 || command -v python || true)"

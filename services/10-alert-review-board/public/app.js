@@ -1,3 +1,14 @@
+function __fmtKpiHtml(raw) {
+  const s = String(raw ?? '');
+  const e = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  if (!/[0-9]/.test(s) && !/^[\s\-−/·:%]+$/.test(s)) {
+    if (s.includes('--')) return e(s).replace(/([^\s¥￥$+\-−.,:：%/·×0-9]+(?:\/[^\s¥￥$+\-−.,:：%/·×0-9]+)*)/g, '<span class="kpi-unit" style="font-size:13px">$1</span>');
+    return `<span class="kpi-word" style="font-size:18px">${e(s)}</span>`;
+  }
+  return e(s).replace(/([^\s¥￥$+\-−.,:：%/·×0-9]+(?:\/[^\s¥￥$+\-−.,:：%/·×0-9]+)*)/g, '<span class="kpi-unit" style="font-size:13px">$1</span>');
+}
+function __setKpi(id, raw) { const el = document.getElementById(id); if (el) el.innerHTML = __fmtKpiHtml(raw); }
+
 const $ = id => document.getElementById(id)
 const SITES = { C1: '北入口广场', C2: '步行街转角', C3: '中心广场', C4: '南出口通道' }
 const PIN_POS = { C1: [24, 30], C2: [65, 25], C3: [40, 66], C4: [76, 74] }
@@ -135,11 +146,11 @@ async function loadDaily(focusId = '') {
     const maint = list.filter(isCameraHealthAlert).length
 
     $('nav-pending-badge').textContent = String(pend)
-    $('kpi-pending').textContent = `${pend} 条`
-    $('kpi-handled').textContent = `${handled} 条`
+    __setKpi('kpi-pending', `${pend} 条`)
+    __setKpi('kpi-handled', `${handled} 条`)
     $('kpi-total-sub').textContent = `今日实收 ${list.length} 条`
-    $('kpi-actions').textContent = `${dailyData.actions || 0} 次`
-    $('kpi-maint').textContent = `${maint} 条`
+    __setKpi('kpi-actions', `${dailyData.actions || 0} 次`)
+    __setKpi('kpi-maint', `${maint} 条`)
     $('cam-cnt-all').textContent = String(list.length)
     Object.keys(SITES).forEach(k => { const el = $('cam-cnt-' + k); if (el) el.textContent = String(list.filter(x => x.cameraId === k).length) })
     renderHealthStrip()
@@ -278,10 +289,101 @@ $('review-form').onsubmit = async ev => {
   } catch (e) { $('dialog-error').textContent = e.message }
 }
 
+function __parseSortTs(v) {
+  if (v == null || v === '') return null
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null
+  const s = String(v).trim(); if (!s) return null
+  const t = Date.parse(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s) ? s.replace(/\s+/, 'T') : s)
+  if (!Number.isNaN(t)) return t
+  const hm = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
+  return hm ? Number(hm[1]) * 3600 + Number(hm[2]) * 60 + Number(hm[3] || 0) : null
+}
+function __sortArrowSvg(dir) {
+  const uc = dir === 'asc' ? '#1F4FA3' : 'currentColor', dc = dir === 'desc' ? '#1F4FA3' : 'currentColor'
+  const uw = dir === 'asc' ? '1.75' : '1.4', dw = dir === 'desc' ? '1.75' : '1.4'
+  const uo = dir === 'asc' ? '1' : (dir === 'desc' ? '0.22' : '0.42'), dno = dir === 'desc' ? '1' : (dir === 'asc' ? '0.22' : '0.42')
+  return `<svg class="th-sort-icon" viewBox="0 0 10 12" width="9" height="11" aria-hidden="true"><path d="M2.1 4.4L5 1.5L7.9 4.4" fill="none" stroke="${uc}" stroke-width="${uw}" stroke-linecap="round" stroke-linejoin="round" opacity="${uo}"/><path d="M2.1 7.6L5 10.5L7.9 7.6" fill="none" stroke="${dc}" stroke-width="${dw}" stroke-linecap="round" stroke-linejoin="round" opacity="${dno}"/></svg>`
+}
+function __createTableSorter(opts) {
+  const state = { key: null, dir: 'none', page: 1, pageSize: opts.pageSize || 10 }
+  let bound = false
+  function syncHeaders() {
+    const thead = document.getElementById(opts.tableId)?.querySelector('thead'); if (!thead) return
+    thead.querySelectorAll('th[data-sort-key]').forEach(th => {
+      const k = th.getAttribute('data-sort-key'), dir = state.key === k ? state.dir : 'none'
+      th.setAttribute('scope', 'col'); th.setAttribute('tabindex', '0')
+      th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : (dir === 'desc' ? 'descending' : 'none'))
+      th.setAttribute('data-sort-dir', dir); th.setAttribute('title', '点击切换升序 ↑ / 降序 ↓ / 恢复默认')
+      th.classList.add('th-sortable'); th.classList.toggle('is-sorted', dir !== 'none')
+      const raw = th.querySelector('.th-sort-label')?.textContent ?? th.textContent.trim()
+      th.innerHTML = `<span class="th-sort-inner"><span class="th-sort-label"></span>${__sortArrowSvg(dir)}</span>`
+      th.querySelector('.th-sort-label').textContent = raw
+    })
+    if (!bound) {
+      bound = true
+      const toggle = th => {
+        const k = th?.getAttribute('data-sort-key'); if (!k) return
+        if (state.key !== k || state.dir === 'none') { state.key = k; state.dir = 'asc' }
+        else if (state.dir === 'asc') state.dir = 'desc'
+        else { state.key = null; state.dir = 'none' }
+        state.page = 1; syncHeaders(); opts.onChange?.()
+      }
+      thead.addEventListener('click', ev => toggle(ev.target.closest('th[data-sort-key]')))
+      thead.addEventListener('keydown', ev => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return
+        const th = ev.target.closest('th[data-sort-key]'); if (!th) return
+        ev.preventDefault(); toggle(th); th.focus()
+      })
+    }
+  }
+  function apply(rows) {
+    syncHeaders()
+    const src = Array.isArray(rows) ? rows : []
+    let sorted = src.slice()
+    if (state.key && state.dir !== 'none' && opts.getters?.[state.key] && src.length > 1) {
+      const g = opts.getters[state.key], f = state.dir === 'asc' ? 1 : -1
+      sorted = src.map((item, idx) => ({ item, idx, val: g(item, idx) })).sort((a, b) => {
+        const ae = a.val == null || a.val === '' || Number.isNaN(a.val), be = b.val == null || b.val === '' || Number.isNaN(b.val)
+        if (ae && be) return a.idx - b.idx; if (ae) return 1; if (be) return -1
+        const c = ((typeof a.val === 'number' && typeof b.val === 'number') ? (a.val - b.val) : String(a.val).localeCompare(String(b.val), 'zh-CN', { numeric: true, sensitivity: 'base' })) * f
+        return c !== 0 ? c : a.idx - b.idx
+      }).map(x => x.item)
+    }
+    const total = sorted.length, totalPages = Math.max(1, Math.ceil(total / state.pageSize))
+    state.page = Math.min(Math.max(1, state.page), totalPages)
+    const pager = opts.pagerId ? document.getElementById(opts.pagerId) : null
+    if (pager) {
+      if (total <= state.pageSize) { pager.hidden = true; pager.innerHTML = '' }
+      else {
+        pager.hidden = false
+        pager.innerHTML = `<span class="num">第 ${state.page} / ${totalPages} 页 · 共 ${total} 条</span><div class="table-pager-btns"><button type="button" class="ctrl-btn-sm" data-pg="prev" ${state.page <= 1 ? 'disabled' : ''}>上一页</button><button type="button" class="ctrl-btn-sm" data-pg="next" ${state.page >= totalPages ? 'disabled' : ''}>下一页</button></div>`
+        if (!pager.__b) { pager.__b = true; pager.addEventListener('click', ev => { const b = ev.target.closest('[data-pg]'); if (!b || b.disabled) return; state.page += b.dataset.pg === 'prev' ? -1 : 1; opts.onChange?.() }) }
+      }
+    }
+    return { rows: sorted.slice((state.page - 1) * state.pageSize, state.page * state.pageSize), total }
+  }
+  setTimeout(syncHeaders, 0)
+  return { state, apply, resetPage() { state.page = 1 } }
+}
+
+const __reportSorter = __createTableSorter({
+  tableId: 'report-table', pagerId: 'report-pager', pageSize: 10,
+  getters: {
+    time: e => __parseSortTs(e.capturedAt),
+    sourceTerm: e => String((e.eventId || '').slice(0, 3)),
+    camera: e => `${e.cameraId || ''} ${SITES[e.cameraId] || ''}`.trim(),
+    kind: e => String(e.kind || '异常提示'),
+    state: e => String(STATE_LABELS[e.state] || e.state || ''),
+    action: e => String(e.eventId || ''),
+  },
+  onChange: () => renderReportPane(),
+})
+
 function renderReportPane() {
   const list = dailyData?.list || []
+  const { rows } = __reportSorter.apply(list)
   $('report-meta').textContent = `${dailyData?.date || ''} · ${list.length} 条 · 复核 ${dailyData?.actions || 0}`
-  $('report-tbody').innerHTML = list.map(e => `
+  $('report-tbody').innerHTML = rows.map(e => `
     <tr><td class="num">${fmtTime(e.capturedAt)}</td><td><span class="order-tag">${esc(e.eventId.slice(0, 3))}</span></td>
     <td>${esc(e.cameraId)} ${esc(SITES[e.cameraId] || '')}</td><td>${esc(e.kind || '异常提示')}</td>
     <td><span class="state-tag ${esc(e.state)}">${STATE_LABELS[e.state] || e.state}</span></td>

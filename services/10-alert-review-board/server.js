@@ -99,9 +99,7 @@ export function createApp(store,{screen=false,host='127.0.0.1',pass}={}){
   const app=new Hono()
   const amapCfg=loadAmapEnv(import.meta.dirname)
   const remoteAuth=pass?basicAuth({username:'desk',password:pass}):null
-  const csp=amapCfg.enabled
-    ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://webapi.amap.com https://*.amap.com https://*.is.autonavi.com; img-src 'self' data: blob: https://*.amap.com https://*.is.autonavi.com; media-src 'self' blob:; connect-src 'self' data: blob: https://*.amap.com https://*.is.autonavi.com; style-src 'self' 'unsafe-inline' https://*.amap.com; font-src 'self' data: https://*.amap.com; worker-src 'self' blob:; child-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-    : "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+  const csp="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
   app.onError((e,c)=>c.json({error:e instanceof HTTPException?e.message:'本地服务异常'},e.status||500))
   app.use('*',async(c,next)=>{
     const origin=c.req.header('origin')

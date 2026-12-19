@@ -51,7 +51,7 @@
 
     <div class="side-footer">
       <div class="profile-chip">
-        <div class="avatar-dot" aria-hidden="true">寻</div>
+        <div class="avatar-dot" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.5C5.5 16.2 8.4 14 12 14C15.6 14 18.5 16.2 18.5 19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
         <div class="profile-meta">
           <div class="profile-name">独立寻踪端</div>
           <div class="profile-sub">11.74 MB · 无头肩</div>
@@ -100,7 +100,7 @@
           <span id="cam-health-banner-desc"></span>
         </div>
         <div class="overlay-toggles">
-          <button type="button" class="btn-cta" id="cam-health-report-btn">一键上报 #10 看板 →</button>
+          <button type="button" class="btn-cta" id="cam-health-report-btn">一键上报统一预警复核台 →</button>
           <button type="button" class="ctrl-btn-sm" id="cam-health-dismiss-btn">暂不提示</button>
         </div>
       </div>
@@ -108,22 +108,22 @@
       <section class="kpi-grid" aria-label="关键运行指标">
         <div class="kpi-card">
           <div class="kpi-top"><span>本地图库规模</span></div>
-          <div class="kpi-num num brand" id="kpi-total">0 张</div>
+          <div class="kpi-num num brand" id="kpi-total">0 <span class="kpi-unit" style="font-size:13px">张</span></div>
           <div class="kpi-sub">跨点位离线索引</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>检索耗时</span></div>
-          <div class="kpi-num num" id="kpi-ms">-- ms</div>
+          <div class="kpi-num num" id="kpi-ms">-- <span class="kpi-unit" style="font-size:13px">ms</span></div>
           <div class="kpi-sub">本地 CPU 外观特征</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>命中候选</span></div>
-          <div class="kpi-num num ok" id="kpi-hits">0 条</div>
+          <div class="kpi-num num ok" id="kpi-hits">0 <span class="kpi-unit" style="font-size:13px">条</span></div>
           <div class="kpi-sub" id="kpi-privacy-sub">仅物品与衣着</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span>待复核线索</span></div>
-          <div class="kpi-num num warn" id="kpi-pending">0 条</div>
+          <div class="kpi-num num warn" id="kpi-pending">0 <span class="kpi-unit" style="font-size:13px">条</span></div>
           <div class="kpi-sub num" id="kpi-pending-sub">已确认 0 · 已排除 0</div>
         </div>
       </section>
@@ -139,6 +139,13 @@
             </div>
             <div class="match-grid" id="match-grid">
               <p class="card-desc">选择顶栏公开样本或上传目标图开始检索</p>
+            </div>
+            <div class="report-table-wrap trace-table-gap" id="trace-table-wrap" hidden>
+              <table class="data-table" id="trace-table">
+                <thead><tr><th data-sort-key="rank">序号</th><th data-sort-key="camera">点位</th><th data-sort-key="stamp">抓拍时间</th><th data-sort-key="score">相似度</th><th data-sort-key="action">操作</th></tr></thead>
+                <tbody id="trace-tbody"></tbody>
+              </table>
+              <div class="table-pager" id="trace-pager" hidden></div>
             </div>
           </div>
 
@@ -208,7 +215,7 @@
                 <option value="C3">C3 中心广场</option>
                 <option value="C4">C4 南出口通道</option>
               </select>
-              <button type="button" class="ctrl-btn" id="live-report-health-btn" hidden>上报镜头异常至 #10</button>
+              <button type="button" class="ctrl-btn" id="live-report-health-btn" hidden>上报镜头异常至统一预警复核台</button>
               <button type="button" class="btn-cta" id="live-capture-trace-btn">抓拍当前帧跨镜溯源 →</button>
             </div>
           </div>
@@ -248,10 +255,11 @@
             </div>
           </div>
           <div class="report-table-wrap">
-            <table class="data-table">
-              <thead><tr><th>事件号</th><th>点位</th><th>相似度</th><th>时间</th><th>状态</th><th>备注</th></tr></thead>
+            <table class="data-table" id="report-table">
+              <thead><tr><th data-sort-key="event">事件号</th><th data-sort-key="camera">点位</th><th data-sort-key="score">相似度</th><th data-sort-key="stamp">时间</th><th data-sort-key="state">状态</th><th data-sort-key="note">备注</th></tr></thead>
               <tbody id="report-tbody"></tbody>
             </table>
+            <div class="table-pager" id="report-pager" hidden></div>
           </div>
         </div>
       </section>

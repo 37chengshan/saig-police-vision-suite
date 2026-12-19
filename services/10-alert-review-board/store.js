@@ -1,5 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { HTTPException } from 'hono/http-exception'
 
 export const names=['客流密度','车辆驶入','倒地提示','肢体冲突','人员围聚','长条物品','外观候选','大件包裹','检索候选']
@@ -23,6 +25,7 @@ export class Store {
   constructor(file,clock=Date.now){
     this.db=new DatabaseSync(file)
     this.clock=clock
+    this.autoSeedLocal=file!==':memory:' && !/board-/.test(String(file))
     this.db.exec(`
       PRAGMA journal_mode=WAL;
       PRAGMA foreign_keys=ON;
@@ -51,6 +54,54 @@ export class Store {
         }
       })
     }
+    if(this.autoSeedLocal) this.ensureLocalSeeds(date)
+  }
+  ensureLocalSeeds(date){
+    if(!validDay(date)) return
+    const from=Date.parse(date+'T00:00:00+08:00'),to=from+86400000
+    if(this.db.prepare("SELECT 1 FROM alerts WHERE source='local' AND at>=? AND at<? LIMIT 1").get(from,to)) return
+    const seedDir=join(import.meta.dirname,'public','seed_local')
+    const specs=[
+      {suf:'01',file:'seed_01.jpg',orderId:'05',cam:'C1',kind:'持续围聚',state:'pending',offMin:6},
+      {suf:'02',file:'seed_02.jpg',orderId:'03',cam:'C2',kind:'疑似倒地持续',state:'pending',offMin:14},
+      {suf:'03',file:'seed_03.jpg',orderId:'03',cam:'C3',kind:'设备维护 · 镜头模糊',state:'pending',offMin:23,
+        extra:{alertType:'camera_health',healthIssue:'blur',healthLabel:'镜头模糊',healthAction:'建议擦镜头或重新对焦',
+          metrics:{sharpness_lap:28.4,occlusion_pct:4,raindrop_blobs:0,brightness:118}}},
+      {suf:'04',file:'seed_04.jpg',orderId:'09',cam:'C4',kind:'设备维护 · 雨滴水渍',state:'pending',offMin:31,
+        extra:{alertType:'camera_health',healthIssue:'raindrop',healthLabel:'雨滴水渍',healthAction:'建议擦镜头或开启雨刷/加热',
+          metrics:{sharpness_lap:41.2,occlusion_pct:12,raindrop_blobs:19,brightness:126}}},
+      {suf:'05',file:'seed_05.jpg',orderId:'01',cam:'C1',kind:'客流密度',state:'confirmed',offMin:45,
+        extra:{people:29},reason:'人工核对北入口客流高峰属实，已通知巡逻岗引导分流'},
+      {suf:'06',file:'seed_06.jpg',orderId:'02',cam:'C2',kind:'车辆驶入',state:'confirmed',offMin:58,
+        reason:'步行街转角非机动车穿行提示已确认，现场劝导驶离'},
+      {suf:'07',file:'seed_07.jpg',orderId:'07',cam:'C1',kind:'外观候选',state:'pending',offMin:72},
+    ]
+    const anchor=Math.min(to-120000,Math.max(from+5400000,this.clock()))
+    const tag=date.replace(/-/g,'')
+    this.write(()=>{
+      const insAsset=this.db.prepare('INSERT OR IGNORE INTO assets VALUES(?,?)')
+      const insAlert=this.db.prepare("INSERT OR IGNORE INTO alerts(id,source,at,payload,state,version) VALUES(?,'local',?,?,?,?)")
+      const insRev=this.db.prepare('INSERT OR IGNORE INTO reviews VALUES(?,?,?,?,?,?,?,?,?)')
+      for(const sp of specs){
+        const fp=join(seedDir,sp.file)
+        if(!existsSync(fp)) continue
+        const bytes=readFileSync(fp)
+        const assetId=hash(bytes)
+        const at=Math.max(from+60000,anchor-sp.offMin*60000)
+        const capturedAt=new Date(at).toISOString()
+        const eventId=`L${sp.orderId}-SEED-${tag}-${sp.suf}`
+        const payload={
+          eventId,orderId:sp.orderId,cameraId:sp.cam,capturedAt,schemaVersion:1,source:'local',
+          kind:sp.kind,evidence:[{assetId,role:0,capturedAt,sha256:assetId}],...(sp.extra||{})
+        }
+        const ver=sp.state==='confirmed'?1:0
+        insAsset.run(assetId,bytes)
+        insAlert.run(eventId,at,JSON.stringify(payload),sp.state,ver)
+        if(sp.state==='confirmed'){
+          insRev.run(`seed-rev-${tag}-${sp.suf}`,eventId,at+45000,'值班席 A','confirm',sp.reason||'人工复核确认','pending','confirmed',1)
+        }
+      }
+    })
   }
   write(fn){
     this.db.exec('BEGIN IMMEDIATE')
@@ -169,6 +220,7 @@ export class Store {
   }
   daily(date,source,screen=false){
     check(validDay(date) && ['mock','local'].includes(source))
+    if(source==='local' && this.autoSeedLocal && date===day(this.clock())) this.ensureLocalSeeds(date)
     const from=Date.parse(date+'T00:00:00+08:00'),to=from+86400000
     const counts={pending:0,confirmed:0,falseAlarm:0,resolved:0}
     const points={C1:0,C2:0,C3:0,C4:0},types={}
