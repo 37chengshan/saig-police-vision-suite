@@ -21,15 +21,19 @@ TYPES = {0:"person", 1:"bicycle", 2:"car", 3:"motorcycle", 5:"bus", 7:"truck",
 FULL = [[0,0],[1,0],[1,1],[0,1]]
 
 
-def image(data):
+def image_with_meta(data):
     with Image.open(io.BytesIO(data), formats=["JPEG","PNG"]) as im:
         if im.width * im.height > 24000000 or getattr(im,"n_frames",1) != 1:
             raise ValueError("请使用 2400 万像素以内的单张图片")
-        if im.getexif().get(0x8825) or b'GPSLatitude' in data or b'GPSLongitude' in data:
-            raise ValueError("请先移除定位信息，保留生成标识")
+        exif_stripped = bool(im.getexif().get(0x8825) or b'GPSLatitude' in data or b'GPSLongitude' in data)
         if im.format=='JPEG':
             im.draft('RGB',(960,960))
-        return np.array(ImageOps.exif_transpose(im).convert("RGB"))
+        return np.array(ImageOps.exif_transpose(im).convert("RGB")), exif_stripped
+
+
+def image(data):
+    rgb, _ = image_with_meta(data)
+    return rgb
 
 
 class DfineTrafficDetector:
@@ -98,7 +102,15 @@ class DfineTrafficDetector:
 
 def Detector():
     import os
-    dfine_dir = Path(os.getenv("DFINE_XL_DIR", str(Path(__file__).resolve().parents[2] / "models" / "dfine-xl"))) if (Path(__file__).resolve().parents[2] / "models" / "dfine-xl" / "model.safetensors").is_file() else Path(os.getenv("DFINE_XL_DIR", str(Path(__file__).resolve().parents[3] / "models" / "dfine-xl")))
+    _p = Path(__file__).resolve()
+    _cands = [
+        Path(os.environ["DFINE_XL_DIR"]) if os.getenv("DFINE_XL_DIR") else None,
+        _p.parents[2] / "models" / "dfine-xl",
+        _p.parents[3] / "models" / "dfine-xl",
+        _p.parents[3] / "saig-police-vision-suite-publish" / "models" / "dfine-xl",
+        _p.parents[4] / "delivery" / "item46" / "02" / "best8",
+    ]
+    dfine_dir = next((c for c in _cands if c is not None and (c / "model.safetensors").is_file()), _p.parents[3] / "models" / "dfine-xl")
     if os.getenv("USE_TINY_ONNX", "0") != "1" and (dfine_dir / "model.safetensors").is_file():
         try:
             import site as _site
@@ -376,9 +388,10 @@ def run():
                 rgb = cv.cvtColor(bgr_f, cv.COLOR_BGR2RGB)
                 req["data"] = base64.b64encode(raw_b).decode("ascii")
                 data = raw_b
+                exif_stripped = False
             else:
                 data = base64.b64decode(req["data"], validate=True)
-                rgb = image(data)
+                rgb, exif_stripped = image_with_meta(data)
             if req.get("cameraHealthOnly"):
                 res_h = analyze_sequence_health([rgb], fps=2.0, persist_sec=0.0)
                 print(json.dumps(res_h), flush=True)
@@ -413,9 +426,14 @@ def run():
             result["gpuAvailable"] = gpu_ready
             if req_tier == "gpu" and not use_gpu:
                 result["tierNote"] = "未检测到 ≥6GB NVIDIA GPU，已自动使用 19.21 MiB CPU 轻量档"
-            # Untouched source bytes retain image provenance, XMP and embedded AI labels.
+            result["exifStripped"] = exif_stripped
+            # When GPS EXIF was stripped, re-encode clean RGB preview so location metadata never leaks.
             if not req.get("noPreview"):
-                result["jpeg"]=req["data"]
+                if exif_stripped:
+                    ok_clean, clean_buf = cv.imencode(".jpg", cv.cvtColor(rgb, cv.COLOR_RGB2BGR), [int(cv.IMWRITE_JPEG_QUALITY), 88])
+                    result["jpeg"] = base64.b64encode(clean_buf.tobytes()).decode("ascii") if ok_clean else ""
+                else:
+                    result["jpeg"]=req["data"]
             result["ms"] = round((time.perf_counter()-start)*1000)
             print(json.dumps(result),flush=True)
         except Exception as exc:

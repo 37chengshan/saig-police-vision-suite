@@ -141,17 +141,17 @@ impl Db {
         let now = Utc::now().timestamp_millis();
         let conn = self.conn.lock().unwrap();
 
-        // 1. 始终同步 9 项真实 AI 服务元数据（对齐真实端口与协议）
+        // 1. 始终同步 9 项真实 AI 服务元数据（对齐真实端口、协议与双档模型元数据：D-FINE-XL 240MB / ONNX 轻量兜底 + Chinese-CLIP 359.55MB）
         let services = vec![
-            ("01", "大客流", "crowd", 3171u16, "/health", "/api/detect-frame", "multipart_frame", "LiteCrowdFPN + YOLOX-S-INT8", json!(["crowd01_fp16.safetensors","yolox_s_int8bq.onnx"]), 16.09, "CPU (ONNX)", 85.0, 78, 1, 250, "users"),
-            ("02", "车流测速", "traffic", 3048u16, "/api/health", "/api/analyze", "json_b64_cam", "YOLOX-S + 透视标定追踪器", json!(["traffic_yolox.onnx"]), 19.21, "CPU (ONNX)", 195.0, 64, 1, 205, "gauge"),
-            ("03", "跌倒守护", "safety", 4303u16, "/api/health", "/api/detect-frame", "json_jpeg", "YOLOX-S + RTMPose-T (12关节无脸)", json!(["yolox_s_int8bq.onnx","rtmpose_t_fp16.onnx"]), 16.44, "OpenCV DNN CPU", 118.0, 90, 1, 55, "heart-pulse"),
-            ("04", "激烈冲突", "security", 4304u16, "/api/health", "/api/detect-frame", "json_clip16", "S3D Kinetics400 FP16 (16帧滑窗)", json!(["s3d_kinetics400_fp16.onnx"]), 15.91, "CPU / MPS", 142.0, 92, 1, 10, "zap"),
-            ("05", "异常聚集", "crowd", 3175u16, "/health", "/api/detect-frame", "multipart_frame", "YOLOX-S-INT8 + 归一化空间聚簇", json!(["yolox_s_int8bq.onnx"]), 9.29, "CPU (ONNX)", 91.0, 75, 1, 80, "radar"),
-            ("06", "管制刀具", "security", 3046u16, "/api/health", "/api/detect-upload", "multipart_file", "D-FINE-Nano + MV3 双段核验", json!(["dfine_nano_knife.safetensors","knife_crop_verifier.pt"]), 10.33, "Apple MPS / CPU", 74.0, 95, 1, 355, "shield-alert"),
-            ("07", "跨镜轨迹", "search", 3177u16, "/health", "/api/ingest", "multipart_file", "YOLOX-S + ShuffleNetV2 (无头脸)", json!(["yolox_s_int8bq.onnx","shufflenetv2_fp16.onnx"]), 11.74, "CPU (ONNX)", 55.0, 62, 1, 292, "route"),
-            ("08", "遮面与大件", "security", 4308u16, "/api/health", "/api/detect-frame", "json_jpeg_sched", "YOLOX-S-640 + MV3-Large (1.7m标尺)", json!(["yolox_s_int8_640.onnx","mv3_large_fp16.onnx"]), 20.79, "CPU (ONNX)", 102.5, 60, 0, 325, "package"),
-            ("09", "语图快搜", "search", 3146u16, "/health", "/api/live-match", "multipart_file", "Chinese-CLIP ViT-B/16 FP16", json!(["chinese_clip_vit_b16_fp16.safetensors"]), 359.55, "CPU / MPS", 83.5, 58, 1, 155, "search"),
+            ("01", "大客流", "crowd", 3171u16, "/health", "/api/detect-frame", "multipart_frame", "D-FINE-XL 240MB + LiteCrowdFPN / ONNX 轻量兜底", json!(["dfine-xl/model.safetensors","crowd01_fp16.safetensors","yolox_s_int8bq.onnx"]), 246.76, "Apple MPS / CPU (ONNX)", 138.0, 78, 1, 250, "users"),
+            ("02", "车流测速", "traffic", 3048u16, "/api/health", "/api/analyze", "json_b64_cam", "D-FINE-XL 240MB + 透视测速 / ONNX 轻量兜底", json!(["dfine-xl/model.safetensors","traffic.onnx"]), 239.96, "Apple MPS / CPU (ONNX)", 225.0, 64, 1, 205, "gauge"),
+            ("03", "跌倒守护", "safety", 4303u16, "/api/health", "/api/detect-frame", "json_jpeg", "D-FINE-XL 240MB + RTMPose-T (12关节无脸) / ONNX 轻量兜底", json!(["dfine-xl/model.safetensors","rtmpose_t_fp16.onnx","yolox_s_int8bq.onnx"]), 246.66, "Apple MPS / OpenCV CPU", 120.5, 90, 1, 55, "heart-pulse"),
+            ("04", "激烈冲突", "security", 4304u16, "/api/health", "/api/detect-frame", "json_clip16", "S3D Kinetics400 FP16 (16帧滑窗 · 11帧锁证)", json!(["conflict04_model.safetensors"]), 15.91, "Apple MPS / CPU", 142.0, 92, 1, 10, "zap"),
+            ("05", "异常聚集", "crowd", 3175u16, "/health", "/api/detect-frame", "multipart_frame", "D-FINE-XL 240MB + 空间聚簇 / ONNX 轻量兜底", json!(["dfine-xl/model.safetensors","yolox_s_int8bq.onnx"]), 239.96, "Apple MPS / CPU (ONNX)", 135.0, 75, 1, 80, "radar"),
+            ("06", "管制刀具", "security", 3046u16, "/api/health", "/api/detect-upload", "multipart_file", "D-FINE-Nano + MV3 双段核验", json!(["dfine_nano_knife/model.safetensors","knife_crop_verifier.pt"]), 10.33, "Apple MPS / CPU", 74.2, 95, 1, 355, "shield-alert"),
+            ("07", "跨镜轨迹", "search", 3177u16, "/health", "/api/ingest", "multipart_file", "YOLOX-S + ShuffleNetV2 (无头脸 ReID)", json!(["yolox_s_int8bq.onnx","shufflenetv2_fp16.onnx"]), 11.74, "CPU (ONNX)", 55.0, 62, 1, 292, "route"),
+            ("08", "遮面与大件", "security", 4308u16, "/api/health", "/api/detect-frame", "json_jpeg_sched", "D-FINE-XL 240MB + MV3-Large (1.7m标尺) / ONNX 轻量兜底", json!(["dfine-xl/model.safetensors","mv3_large_im1k_fp16.safetensors","yolox_s_int8_640.onnx"]), 251.01, "Apple MPS / CPU (ONNX)", 145.0, 60, 0, 325, "package"),
+            ("09", "语图快搜", "search", 3146u16, "/health", "/api/live-match", "multipart_file", "Chinese-CLIP ViT-B/16 FP16 (359.55MB) / 轻量蒸馏兜底", json!(["chinese_clip_vit_b16_fp16/model.safetensors","tiny_siglip_student.pt"]), 359.55, "Apple MPS / CPU", 83.5, 58, 1, 155, "search"),
         ];
         for s in services {
             conn.execute(
@@ -162,6 +162,7 @@ impl Db {
                    infer_path=excluded.infer_path, adapter_codec=excluded.adapter_codec,
                    model_name=excluded.model_name, model_files_json=excluded.model_files_json,
                    model_size_mb=excluded.model_size_mb, compute_device=excluded.compute_device,
+                   avg_latency_ms=excluded.avg_latency_ms, default_enabled=excluded.default_enabled,
                    color_hue=excluded.color_hue, icon_name=excluded.icon_name",
                 params![s.0, s.1, s.2, s.3, s.4, s.5, s.6, s.7, s.8.to_string(), s.9, s.10, s.11, s.12, s.13, s.14, s.15],
             )
@@ -201,12 +202,14 @@ impl Db {
                 .map_err(|e| e.to_string())?;
             }
 
-            // CAM-DEMO-01 接入全部 9 项功能（#08 按合规默认时段门控开启便于演示查看，真实点位默认关）
+            // CAM-DEMO-01 接入全部 9 项功能（#08 按公安合规红线默认关闭，由值班员在核准时段手动开启）
             for sid in ["01", "02", "03", "04", "05", "06", "07", "08", "09"] {
+                let en = if sid == "08" { 0 } else { 1 };
+                let (sched_s, sched_e) = if sid == "08" { ("22:00", "06:00") } else { ("00:00", "23:59") };
                 conn.execute(
-                    "INSERT OR IGNORE INTO camera_service_bindings (camera_id, service_id, enabled, sample_hz, threshold, updated_at)
-                     VALUES ('CAM-DEMO-01', ?1, 1, 1.5, 0.5, ?2)",
-                    params![sid, now],
+                    "INSERT OR IGNORE INTO camera_service_bindings (camera_id, service_id, enabled, sample_hz, threshold, schedule_start, schedule_end, updated_at)
+                     VALUES ('CAM-DEMO-01', ?1, ?2, 1.5, 0.5, ?3, ?4, ?5)",
+                    params![sid, en, sched_s, sched_e, now],
                 )
                 .map_err(|e| e.to_string())?;
             }
@@ -220,14 +223,22 @@ impl Db {
                 ("C06", "01", 1), ("C06", "05", 1),
             ];
             for (cid, sid, en) in default_edges {
+                let (sched_s, sched_e) = if sid == "08" { ("22:00", "06:00") } else { ("00:00", "23:59") };
                 conn.execute(
-                    "INSERT OR IGNORE INTO camera_service_bindings (camera_id, service_id, enabled, sample_hz, threshold, updated_at)
-                     VALUES (?1, ?2, ?3, 1.2, 0.5, ?4)",
-                    params![cid, sid, en, now],
+                    "INSERT OR IGNORE INTO camera_service_bindings (camera_id, service_id, enabled, sample_hz, threshold, schedule_start, schedule_end, updated_at)
+                     VALUES (?1, ?2, ?3, 1.2, 0.5, ?4, ?5, ?6)",
+                    params![cid, sid, en, sched_s, sched_e, now],
                 )
                 .map_err(|e| e.to_string())?;
             }
         }
+
+        // 合规红线：#08 每次冷启动均强制默认关闭，须由值班人员在特定时段手动开启
+        conn.execute(
+            "UPDATE camera_service_bindings SET enabled = 0 WHERE service_id = '08'",
+            [],
+        )
+        .map_err(|e| e.to_string())?;
 
         // 3. 预置 2 套大屏自由画布布局模板（常规指挥总览 + 大客流应急专题）
         let bs_count: i64 = conn
@@ -289,6 +300,16 @@ impl Db {
                 .map_err(|e| e.to_string())?;
             }
         }
+
+        // 清洗任何存量告警中遗留的 (#01)..(#09) 内部题号括号，严守零题号泄露红线
+        conn.execute(
+            "UPDATE alerts
+             SET summary = TRIM(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(summary, '(#01)', ''), '(#02)', ''), '(#03)', ''), '(#04)', ''), '(#05)', ''), '(#06)', ''), '(#07)', ''), '(#08)', ''), '(#09)', '')),
+                 kind_label = TRIM(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(kind_label, '(#01)', ''), '(#02)', ''), '(#03)', ''), '(#04)', ''), '(#05)', ''), '(#06)', ''), '(#07)', ''), '(#08)', ''), '(#09)', ''))
+             WHERE summary LIKE '%(#0%' OR kind_label LIKE '%(#0%'",
+            [],
+        )
+        .map_err(|e| e.to_string())?;
 
         Ok(())
     }
@@ -679,11 +700,11 @@ impl Db {
 
                 let mut reasons = Vec::new();
                 if sev >= 90 {
-                    reasons.push(format!("一级高危(#{})", svc_id));
+                    reasons.push("一级高危".into());
                 } else if sev >= 75 {
-                    reasons.push(format!("群体风险(#{})", svc_id));
+                    reasons.push("群体风险".into());
                 } else if sev >= 60 {
-                    reasons.push(format!("秩序巡检(#{})", svc_id));
+                    reasons.push("秩序巡检".into());
                 } else {
                     reasons.push("设备运维".into());
                 }
@@ -869,6 +890,110 @@ impl Db {
         if updated == 0 {
             return Err((409, "并发复核冲突，请重试".into()));
         }
+
+        conn.execute(
+            "INSERT INTO alert_reviews (request_id, event_id, actor, action, reason, before_state, after_state, version, reviewed_at_ms)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+            params![request_id, event_id, actor, action, reason, before_state, after_state, next_ver, now],
+        )
+        .map_err(|e| (500, e.to_string()))?;
+
+        Ok((after_state.into(), next_ver))
+    }
+
+    /// 兼容实景联动/演示告警与存量告警的幂等落库复核：
+    /// 若 event_id 尚未写入 SQLite alerts 表，则先写入告警主记录，再原子更新状态与审计台账，确保刷新页面 100% 保留。
+    #[allow(clippy::too_many_arguments)]
+    pub fn upsert_and_review_alert(
+        &self,
+        event_id: &str,
+        camera_id: &str,
+        service_id: &str,
+        category: &str,
+        kind_label: &str,
+        severity: i32,
+        confidence: f64,
+        summary: &str,
+        captured_at_ms: Option<i64>,
+        request_id: &str,
+        actor: &str,
+        action: &str,
+        reason: &str,
+        jpeg_opt: Option<&[u8]>,
+    ) -> Result<(String, i64), (u16, String)> {
+        let now = Utc::now().timestamp_millis();
+        let cap_ms = captured_at_ms.unwrap_or(now);
+        let conn = self.conn.lock().unwrap();
+
+        let existing_req: Option<(String, i64)> = conn
+            .query_row(
+                "SELECT after_state, version FROM alert_reviews WHERE request_id = ?1",
+                params![request_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| (500, e.to_string()))?;
+        if let Some(hit) = existing_req {
+            return Ok(hit);
+        }
+
+        let after_state = match action {
+            "confirm" => "confirmed",
+            "falseAlarm" => {
+                if reason.trim().is_empty() {
+                    return Err((400, "标记误报必须填写排查说明".into()));
+                }
+                "falseAlarm"
+            }
+            "resolve" | "confirmResolve" => {
+                if reason.trim().is_empty() {
+                    return Err((400, "标记已处置必须填写处置结果".into()));
+                }
+                "resolved"
+            }
+            "reopen" => "pending",
+            _ => return Err((400, "不支持的复核动作".into())),
+        };
+
+        conn.execute(
+            "INSERT OR IGNORE INTO alerts (event_id, camera_id, service_id, category, kind_label, severity, confidence, summary, boxes_json, metrics_json, state, version, captured_at_ms, last_burst_count)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,'[]','{}','pending',0,?9,1)",
+            params![event_id, camera_id, service_id, category, kind_label, severity, confidence, summary, cap_ms],
+        )
+        .map_err(|e| (500, e.to_string()))?;
+
+        if let Some(blob) = jpeg_opt {
+            let has_asset: Option<i32> = conn
+                .query_row(
+                    "SELECT 1 FROM alert_assets WHERE event_id = ?1 LIMIT 1",
+                    params![event_id],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(|e| (500, e.to_string()))?;
+            if has_asset.is_none() {
+                let aid = format!("asset-{}", uuid::Uuid::new_v4());
+                let _ = conn.execute(
+                    "INSERT INTO alert_assets (asset_id, event_id, role_offset, mime_type, jpeg_blob, captured_at_ms) VALUES (?1,?2,0,'image/jpeg',?3,?4)",
+                    params![aid, event_id, blob, cap_ms],
+                );
+            }
+        }
+
+        let (before_state, cur_ver): (String, i64) = conn
+            .query_row(
+                "SELECT state, version FROM alerts WHERE event_id = ?1",
+                params![event_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(|e| (500, e.to_string()))?;
+
+        let next_ver = cur_ver + 1;
+        conn.execute(
+            "UPDATE alerts SET state = ?1, version = ?2 WHERE event_id = ?3",
+            params![after_state, next_ver, event_id],
+        )
+        .map_err(|e| (500, e.to_string()))?;
 
         conn.execute(
             "INSERT INTO alert_reviews (request_id, event_id, actor, action, reason, before_state, after_state, version, reviewed_at_ms)

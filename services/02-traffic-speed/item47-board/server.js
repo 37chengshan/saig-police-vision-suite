@@ -187,5 +187,5 @@ if(import.meta.main){
   console.log('车辆检测预热完成',status)
   if(lan)start(DESK_IP,port,{pass:DESK_PASS})
   else start('127.0.0.1',port)
-  start('127.0.0.1',port+100,{screen:true})
+  if(process.env.DISABLE_LEGACY_SCREEN!=='1')start('127.0.0.1',port+100,{screen:true})
 }

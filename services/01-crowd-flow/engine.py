@@ -35,13 +35,40 @@ LEVEL_NAMES = ["蓝级正常", "黄级关注", "橙级预警", "红级高风险"
 LEVEL_KEYS = ["blue", "yellow", "orange", "red"]
 
 
-def decode_image(data: bytes) -> np.ndarray:
+def decode_image_with_meta(data: bytes) -> tuple[np.ndarray, bool]:
     with Image.open(io.BytesIO(data), formats=["JPEG", "PNG"]) as im:
         if im.width * im.height > 24_000_000 or getattr(im, "n_frames", 1) != 1:
             raise ValueError("请使用 2400 万像素以内的单张静态图片")
-        if im.getexif().get(0x8825) or b"GPSLatitude" in data or b"GPSLongitude" in data:
-            raise ValueError("请先移除图片定位信息")
-        return np.array(ImageOps.exif_transpose(im).convert("RGB"))
+        exif_stripped = bool(im.getexif().get(0x8825) or b"GPSLatitude" in data or b"GPSLongitude" in data)
+        rgb = np.array(ImageOps.exif_transpose(im).convert("RGB"))
+        return rgb, exif_stripped
+
+
+def decode_image(data: bytes) -> np.ndarray:
+    rgb, _ = decode_image_with_meta(data)
+    return rgb
+
+
+def fuse_photo_count(det_count: int, est_raw: float, is_dfine: bool = True) -> tuple[int, float, str]:
+    """Dual-segment adaptive fusion for single-photo crowd analysis:
+    - est_raw < 75  -> D-FINE-XL ROI person bounding-box count
+    - est_raw >= 95 -> LiteCrowdFPN density map integral
+    - 75..95        -> linear smooth transition
+    """
+    raw_val = float(est_raw)
+    det_val = float(det_count)
+    if raw_val < 75.0:
+        fused = det_val if (is_dfine or raw_val < 30.0) else max(det_val, raw_val)
+        mode = "dfine-xl-roi" if is_dfine else "detector-roi"
+    elif raw_val >= 95.0:
+        fused = raw_val
+        mode = "lite-crowd-fpn"
+    else:
+        alpha = (raw_val - 75.0) / 20.0
+        anchor = det_val if is_dfine else max(det_val, raw_val * 0.75)
+        fused = (1.0 - alpha) * anchor + alpha * raw_val
+        mode = "adaptive-blend"
+    return max(0, int(round(fused))), round(fused, 2), mode
 
 
 class LiteCrowdFPN(nn.Module):
@@ -122,6 +149,7 @@ class DensityEstimator:
         sd = {k: (v.float() if v.is_floating_point() else v) for k, v in sd.items()}
         self.model.load_state_dict(sd, strict=True)
         self.model.to(self.device).eval()
+        self.predict_grid(np.zeros((256, 320, 3), dtype=np.uint8))
 
     def predict_grid(self, rgb: np.ndarray) -> np.ndarray:
         inp = resize_align32(rgb, max_side=self.max_side, min_side=512)
@@ -163,7 +191,15 @@ class LitePersonDetector:
         self.dfine_device = "cpu"
         self.dfine_fp16 = False
 
-        dfine_dir = Path(os.getenv("DFINE_XL_DIR", str(Path(__file__).resolve().parents[2] / "models" / "dfine-xl"))) if (Path(__file__).resolve().parents[2] / "models" / "dfine-xl" / "model.safetensors").is_file() else Path(os.getenv("DFINE_XL_DIR", str(Path(__file__).resolve().parents[3] / "models" / "dfine-xl")))
+        _p = Path(__file__).resolve()
+        _cands = [
+            Path(os.environ["DFINE_XL_DIR"]) if os.getenv("DFINE_XL_DIR") else None,
+            _p.parents[2] / "models" / "dfine-xl",
+            _p.parents[3] / "models" / "dfine-xl",
+            _p.parents[2] / "saig-police-vision-suite-publish" / "models" / "dfine-xl",
+            _p.parents[3] / "delivery" / "item46" / "02" / "best8",
+        ]
+        dfine_dir = next((c for c in _cands if c is not None and (c / "model.safetensors").is_file()), _p.parents[2] / "models" / "dfine-xl")
         if os.getenv("USE_TINY_ONNX", "0") != "1" and (dfine_dir / "model.safetensors").is_file():
             try:
                 import site as _site, sys as _sys

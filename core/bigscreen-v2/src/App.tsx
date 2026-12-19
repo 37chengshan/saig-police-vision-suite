@@ -30,6 +30,23 @@ export const App: React.FC = () => {
   }));
   const [kioskMouseActive, setKioskMouseActive] = useState(false);
   const kioskTimerRef = useRef<number | null>(null);
+  const [searchFocusTick, setSearchFocusTick] = useState(0);
+  const [hudNotice, setHudNotice] = useState<string | null>(null);
+  const hudTimerRef = useRef<number | null>(null);
+
+  const showHudNotice = useCallback((msg: string) => {
+    setHudNotice(msg);
+    if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current);
+    hudTimerRef.current = window.setTimeout(() => {
+      setHudNotice(null);
+    }, 2000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = store.layout.theme;
@@ -124,6 +141,13 @@ export const App: React.FC = () => {
     store.setDrawerOpen(false);
     store.setSelectedId(null);
     try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('kiosk', '1');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+    } catch {
+      // Ignore
+    }
+    try {
       if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
       }
@@ -134,6 +158,17 @@ export const App: React.FC = () => {
 
   const exitKiosk = useCallback(() => {
     store.setViewMode('edit');
+    store.setDrawerOpen(true);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('kiosk') || url.searchParams.get('mode') === 'kiosk') {
+        url.searchParams.delete('kiosk');
+        if (url.searchParams.get('mode') === 'kiosk') url.searchParams.delete('mode');
+        window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+      }
+    } catch {
+      // Ignore
+    }
     try {
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
@@ -142,6 +177,12 @@ export const App: React.FC = () => {
       // Ignore
     }
   }, [store]);
+
+  const handleResetView = useCallback(() => {
+    store.resetCanvasView();
+    setLinkedCameraId(null);
+    showHudNotice('已复位画布视图 · 100%');
+  }, [store, showHudNotice]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -168,20 +209,35 @@ export const App: React.FC = () => {
 
       if (e.key === 'Escape') {
         if (store.viewMode === 'kiosk') {
+          e.preventDefault();
           exitKiosk();
         } else {
           store.setSelectedId(null);
+          setLinkedCameraId(null);
         }
         return;
       }
 
-      if (e.key.toLowerCase() === 'g' && !mod && store.viewMode === 'edit') {
+      if (e.key === '/' && !mod && !e.altKey && store.viewMode === 'edit') {
+        e.preventDefault();
+        store.setDrawerOpen(true);
+        setSearchFocusTick((t) => t + 1);
+        return;
+      }
+
+      if (e.key.toLowerCase() === 'r' && !mod && !e.altKey) {
+        e.preventDefault();
+        handleResetView();
+        return;
+      }
+
+      if (e.key.toLowerCase() === 'g' && !mod && !e.altKey && store.viewMode === 'edit') {
         e.preventDefault();
         store.toggleSnapMode();
         return;
       }
 
-      if (e.key.toLowerCase() === 'p' && !mod) {
+      if ((e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'p') && !mod && !e.altKey) {
         e.preventDefault();
         if (store.viewMode === 'kiosk') exitKiosk();
         else enterKiosk();
@@ -190,30 +246,32 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [store, enterKiosk, exitKiosk]);
+  }, [store, enterKiosk, exitKiosk, handleResetView]);
 
   useEffect(() => {
     if (store.viewMode !== 'kiosk') {
       setKioskMouseActive(false);
       return;
     }
-    const onMove = () => {
+    const onActivity = () => {
       setKioskMouseActive(true);
       if (kioskTimerRef.current) window.clearTimeout(kioskTimerRef.current);
       kioskTimerRef.current = window.setTimeout(() => {
         setKioskMouseActive(false);
       }, 3000);
     };
-    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mousemove', onActivity);
+    window.addEventListener('pointermove', onActivity);
     return () => {
-      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mousemove', onActivity);
+      window.removeEventListener('pointermove', onActivity);
       if (kioskTimerRef.current) window.clearTimeout(kioskTimerRef.current);
     };
   }, [store.viewMode]);
 
   const isKiosk = store.viewMode === 'kiosk';
   const isEditing = store.viewMode === 'edit';
-  const isMobileFallback = viewport.w < 960;
+  const isMobileFallback = viewport.w <= 640;
 
   const scale = useMemo(() => {
     const toolbarH = isKiosk ? 0 : 44;
@@ -239,27 +297,33 @@ export const App: React.FC = () => {
           </button>
         </div>
         <div className="bs-mobile-stream">
-          {ordered.map((item) => (
-            <div
-              key={item.id}
-              className="bs-mobile-card"
-              style={{
-                minHeight:
-                  item.type === 'amap-alert-pulse'
-                    ? 280
-                    : item.type === 'duty-clock-placard' || item.type === 'kpi-stat-card'
-                      ? 112
-                      : 220,
-              }}
-            >
-              <WidgetContent
-                item={item}
-                snapshot={snapshot}
-                theme={store.layout.theme}
-                isEditing={false}
-              />
-            </div>
-          ))}
+          {ordered.map((item) => {
+            const cardHeight =
+              item.type === 'amap-alert-pulse'
+                ? 272
+                : item.type === 'duty-clock-placard'
+                  ? 96
+                  : item.type === 'kpi-stat-card' || item.type === 'response-sla-card'
+                    ? 106
+                    : 216;
+            return (
+              <div
+                key={item.id}
+                className="bs-mobile-card"
+                style={{
+                  height: cardHeight,
+                  minHeight: cardHeight,
+                }}
+              >
+                <WidgetContent
+                  item={item}
+                  snapshot={snapshot}
+                  theme={store.layout.theme}
+                  isEditing={false}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
     );
@@ -278,7 +342,7 @@ export const App: React.FC = () => {
           snapMode={store.layout.snapMode}
           showAlignmentGuides={store.layout.showAlignmentGuides}
           theme={store.layout.theme}
-          fontScale={store.layout.fontScale ?? 1.1}
+          fontScale={store.layout.fontScale ?? 1.0}
           drawerOpen={store.drawerOpen}
           canUndo={store.canUndo}
           canRedo={store.canRedo}
@@ -292,6 +356,7 @@ export const App: React.FC = () => {
           onUndo={store.undo}
           onRedo={store.redo}
           onApplyTemplate={store.applyTemplate}
+          onResetView={handleResetView}
           onToggleTheme={store.toggleTheme}
           onEnterKiosk={enterKiosk}
         />
@@ -302,10 +367,13 @@ export const App: React.FC = () => {
           <WidgetDrawer
             open={store.drawerOpen}
             activeWidgetTypes={store.layout.items.map((it) => it.type)}
+            searchFocusTick={searchFocusTick}
             onClose={() => store.setDrawerOpen(false)}
             onAddWidget={(type) => store.addWidget(type)}
             onDragStartWidget={setDraggingType}
             onDragEndWidget={() => setDraggingType(null)}
+            onResetView={handleResetView}
+            onEnterKiosk={enterKiosk}
           />
         )}
 
@@ -345,15 +413,25 @@ export const App: React.FC = () => {
         </main>
       </div>
 
-      {isKiosk && kioskMouseActive && (
+      {isKiosk && (
         <button
           type="button"
-          className="bs-kiosk-exit-pill"
+          className={`bs-kiosk-exit-pill ${kioskMouseActive ? 'is-visible' : ''}`}
+          aria-hidden={!kioskMouseActive}
+          tabIndex={kioskMouseActive ? 0 : -1}
           onClick={exitKiosk}
+          title="点击或按 Esc 退出纯净投屏模式"
         >
-          <KubaiLineIcon name="x" size={13} />
-          <span>退出投屏 Esc</span>
+          <KubaiLineIcon name="x" size={12} />
+          <span>退出投屏 (Esc)</span>
         </button>
+      )}
+
+      {hudNotice && (
+        <div className="bs-hud-toast" role="status" aria-live="polite">
+          <KubaiLineIcon name="check" size={13} />
+          <span>{hudNotice}</span>
+        </div>
       )}
     </div>
   );

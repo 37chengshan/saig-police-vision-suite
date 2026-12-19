@@ -29,6 +29,8 @@ from engine import (
     LitePersonDetector,
     CrowdMonitor,
     decode_image,
+    decode_image_with_meta,
+    fuse_photo_count,
     foot,
 )
 from video_ops import topdown_grid, forward_to_board
@@ -398,31 +400,58 @@ def create(estimator: DensityEstimator | None = None, detector: LitePersonDetect
 
     @app.post("/api/analyze-photo")
     def analyze_photo():
-        """Single high-density photo inference using 6.8 MiB LiteCrowdFPN (<=1s on CPU)."""
+        """Single photo inference: adaptive dual-model fusion of D-FINE-XL (<75) + LiteCrowdFPN (>=95) with silent GPS EXIF stripping (<=1s)."""
         f = request.files.get("file")
         if not f:
             return {"error": "请上传 JPG / PNG 图片"}, 400
         try:
-            rgb = decode_image(f.read())
+            rgb, exif_stripped = decode_image_with_meta(f.read())
         except Exception as e:
             return {"error": str(e)}, 400
 
+        est_inst = get_estimator()
+        det = get_detector()
         t0 = time.perf_counter()
-        res = get_estimator().estimate_region(rgb, zone=config["roi"])
+        res = est_inst.estimate_region(rgb, zone=config["roi"])
+        raw_boxes = det.detect(rgb, threshold=0.26, nms=0.60)
+        roi_poly = np.asarray(config["roi"], np.float32)
+        out_boxes = []
+        inside_pts = []
+        for b in raw_boxes:
+            if b.get("kind") != "person":
+                continue
+            pt = foot(b["box"])
+            inside = cv.pointPolygonTest(roi_poly, pt, False) >= 0
+            if inside:
+                inside_pts.append(pt)
+            out_boxes.append({"box": [round(float(v), 4) for v in b["box"]], "inside": inside, "score": b.get("score", 0.0)})
+
+        det_count = len(inside_pts)
+        is_dfine = det.dfine_model is not None
+        count, fused_raw, fusion_mode = fuse_photo_count(det_count, float(res["raw"]), is_dfine=is_dfine)
         ms = round((time.perf_counter() - t0) * 1000, 1)
-        count = res["count"]
         limits = (config["yellow"], config["orange"], config["red"])
         tier_idx, tier_key, tier_name = classify_tier(count, limits)
 
-        # Downsample 40x64 density grid into 6x10 top-down venue grid
+        # Downsample 40x64 density grid into 6x10 top-down venue grid (or point-based grid when sparse)
         g = np.asarray(res["grid"], dtype=np.float32)
-        td = cv.resize(g, (10, 6), interpolation=cv.INTER_AREA)
-        if g.sum() > 0:
-            td = td * (count / max(float(td.sum()), 1e-6))
+        if fusion_mode in ("dfine-xl-roi", "detector-roi") and inside_pts:
+            td_list = topdown_grid(inside_pts, rows=6, cols=10)
+        else:
+            td = cv.resize(g, (10, 6), interpolation=cv.INTER_AREA)
+            if g.sum() > 0:
+                td = td * (count / max(float(td.sum()), 1e-6))
+            td_list = np.round(td, 1).tolist()
 
         return {
             "count": count,
-            "raw": res["raw"],
+            "total": len(out_boxes),
+            "raw": fused_raw,
+            "detCount": det_count,
+            "densityRaw": res["raw"],
+            "fusionMode": fusion_mode,
+            "exifStripped": exif_stripped,
+            "boxes": out_boxes,
             "ms": ms,
             "tierIdx": tier_idx,
             "tier": tier_key,
@@ -430,7 +459,7 @@ def create(estimator: DensityEstimator | None = None, detector: LitePersonDetect
             "limits": {"yellow": config["yellow"], "orange": config["orange"], "red": config["red"]},
             "roi": config["roi"],
             "grid": res["grid"],
-            "topdown": np.round(td, 1).tolist(),
+            "topdown": td_list,
             "forecast": forecast_10m([max(0, int(count * 0.85)), max(0, int(count * 0.92)), count]),
             "camera_health": analyze_sequence_health([rgb], fps=2.0, persist_sec=0.0),
         }
@@ -510,4 +539,8 @@ def create(estimator: DensityEstimator | None = None, detector: LitePersonDetect
 
 
 if __name__ == "__main__":
-    create().run(host="127.0.0.1", port=int(os.getenv("PORT", "3051")), threaded=True)
+    create(estimator=DensityEstimator(), detector=LitePersonDetector()).run(
+        host="127.0.0.1",
+        port=int(os.getenv("PORT", "3051")),
+        threaded=True,
+    )

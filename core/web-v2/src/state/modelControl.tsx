@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { api } from '../api/client';
 import { CAPABILITY_ORDER, getCapabilityTheme, type AlertRecord, type ReviewAuditRecord } from '../types';
 
 export interface ModelThresholds {
@@ -12,6 +13,9 @@ export interface ModelThresholds {
   knifeConf: number;          // #06 管制刀具置信度 0..1
   reidMinScore: number;       // #07 跨镜最小相似度 0..1
   maskParcelConf: number;     // #08 遮面/大件置信度 0..1
+  maskEnabled: boolean;       // #08 布控提示开关（按公安合规红线默认关闭，由值班员在核准时段手动开启）
+  maskStart: string;          // #08 生效开始时间 HH:MM
+  maskEnd: string;            // #08 生效结束时间 HH:MM
   clipMinPct: number;         // #09 语图快搜最低匹配度 %
 }
 
@@ -26,6 +30,9 @@ export const DEFAULT_THRESHOLDS: ModelThresholds = {
   knifeConf: 0.45,
   reidMinScore: 0.38,
   maskParcelConf: 0.45,
+  maskEnabled: false,
+  maskStart: '22:00',
+  maskEnd: '06:00',
   clipMinPct: 35,
 };
 
@@ -48,6 +55,9 @@ export interface LiveReviewAlert extends AlertRecord {
   /** Trigger timestamp in seconds within videoUrl */
   videoTimeSec?: number;
   liveBoxes?: LiveReviewBox[];
+  reviewedBy?: string;
+  reviewedAtMs?: number;
+  reviewReason?: string;
 }
 
 const DEFAULT_LOADED: Record<string, boolean> = Object.fromEntries(
@@ -55,10 +65,16 @@ const DEFAULT_LOADED: Record<string, boolean> = Object.fromEntries(
 );
 
 const STORAGE_KEY = 'saig-vms-model-control-v1';
+const LIVE_REVIEW_STORAGE_KEY = 'saig-vms-live-reviews-v2';
 
 interface PersistedControl {
   loaded: Record<string, boolean>;
   thresholds: ModelThresholds;
+}
+
+interface PersistedLiveReviews {
+  alerts: LiveReviewAlert[];
+  audits: ReviewAuditRecord[];
 }
 
 function readStored(): PersistedControl {
@@ -68,10 +84,25 @@ function readStored(): PersistedControl {
     const parsed = JSON.parse(raw) as Partial<PersistedControl>;
     return {
       loaded: { ...DEFAULT_LOADED, ...(parsed.loaded ?? {}) },
-      thresholds: { ...DEFAULT_THRESHOLDS, ...(parsed.thresholds ?? {}) },
+      // 合规红线：#08 每次进入/刷新页面默认处于关闭状态，须由值班员核准时段后手动开启
+      thresholds: { ...DEFAULT_THRESHOLDS, ...(parsed.thresholds ?? {}), maskEnabled: false },
     };
   } catch {
     return { loaded: { ...DEFAULT_LOADED }, thresholds: { ...DEFAULT_THRESHOLDS } };
+  }
+}
+
+function readStoredLiveReviews(): PersistedLiveReviews {
+  try {
+    const raw = window.localStorage.getItem(LIVE_REVIEW_STORAGE_KEY);
+    if (!raw) return { alerts: [], audits: [] };
+    const parsed = JSON.parse(raw) as Partial<PersistedLiveReviews>;
+    return {
+      alerts: Array.isArray(parsed.alerts) ? parsed.alerts : [],
+      audits: Array.isArray(parsed.audits) ? parsed.audits : [],
+    };
+  } catch {
+    return { alerts: [], audits: [] };
   }
 }
 
@@ -96,15 +127,23 @@ export interface ModelControlContextValue {
     eventId: string,
     action: 'confirm' | 'falseAlarm' | 'resolve' | 'reopen',
     reason: string,
-  ) => void;
+  ) => ReviewAuditRecord | null;
 }
 
 const ModelControlContext = React.createContext<ModelControlContextValue | null>(null);
 
 export function ModelControlProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = React.useState<PersistedControl>(() => readStored());
-  const [liveReviewAlerts, setLiveReviewAlerts] = React.useState<LiveReviewAlert[]>([]);
-  const [liveAudits, setLiveAudits] = React.useState<ReviewAuditRecord[]>([]);
+  const initialReviewsRef = React.useRef<PersistedLiveReviews | null>(null);
+  if (!initialReviewsRef.current) {
+    initialReviewsRef.current = readStoredLiveReviews();
+  }
+  const [liveReviewAlerts, setLiveReviewAlerts] = React.useState<LiveReviewAlert[]>(
+    () => initialReviewsRef.current?.alerts ?? [],
+  );
+  const [liveAudits, setLiveAudits] = React.useState<ReviewAuditRecord[]>(
+    () => initialReviewsRef.current?.audits ?? [],
+  );
 
   React.useEffect(() => {
     try {
@@ -113,6 +152,35 @@ export function ModelControlProvider({ children }: { children: React.ReactNode }
       // ignore storage quota
     }
   }, [state]);
+
+  // Persist live/demo alerts & review audit records across page reloads (omit bulky base64 frame arrays to keep storage compact)
+  React.useEffect(() => {
+    try {
+      const compactAlerts = liveReviewAlerts.slice(0, 24).map(({ frames: _frames, ...rest }) => rest);
+      window.localStorage.setItem(
+        LIVE_REVIEW_STORAGE_KEY,
+        JSON.stringify({
+          alerts: compactAlerts,
+          audits: liveAudits.slice(0, 60),
+        }),
+      );
+    } catch {
+      // ignore storage quota
+    }
+  }, [liveReviewAlerts, liveAudits]);
+
+  // Sync persisted model loaded states to Rust VMS backend on mount so /api/topology & /api/vms/models/state remain 100% aligned
+  const didSyncBackendRef = React.useRef(false);
+  React.useEffect(() => {
+    if (didSyncBackendRef.current) return;
+    didSyncBackendRef.current = true;
+    for (const sid of CAPABILITY_ORDER) {
+      const loaded = state.loaded[sid] !== false;
+      if (!loaded) {
+        api.setModelState(sid, false).catch(() => {});
+      }
+    }
+  }, [state.loaded]);
 
   const isModelLoaded = React.useCallback(
     (serviceId: string) => state.loaded[serviceId] !== false,
@@ -124,6 +192,7 @@ export function ModelControlProvider({ children }: { children: React.ReactNode }
       ...prev,
       loaded: { ...prev.loaded, [serviceId]: loaded },
     }));
+    api.setModelState(serviceId, loaded).catch(() => {});
   }, []);
 
   const updateThreshold = React.useCallback(
@@ -145,6 +214,11 @@ export function ModelControlProvider({ children }: { children: React.ReactNode }
 
   const pushLiveReviewAlert = React.useCallback((alert: LiveReviewAlertInput) => {
     setLiveReviewAlerts((prev) => {
+      // Never overwrite an already-reviewed alert with the same eventId on reload or re-seed!
+      const existing = prev.find((x) => x.eventId === alert.eventId);
+      if (existing && existing.state !== 'pending') {
+        return prev;
+      }
       const next: LiveReviewAlert = {
         lng: 114.3042,
         lat: 30.5896,
@@ -154,14 +228,18 @@ export function ModelControlProvider({ children }: { children: React.ReactNode }
         lastBurstCount: 1,
         ...alert,
         isLiveDemo: true,
-        version: 1,
+        version: existing ? existing.version : 1,
       };
       return [next, ...prev.filter((x) => x.eventId !== alert.eventId)].slice(0, 24);
     });
   }, []);
 
   const actOnLiveReviewAlert = React.useCallback(
-    (eventId: string, action: 'confirm' | 'falseAlarm' | 'resolve' | 'reopen', reason: string) => {
+    (
+      eventId: string,
+      action: 'confirm' | 'falseAlarm' | 'resolve' | 'reopen',
+      reason: string,
+    ): ReviewAuditRecord | null => {
       const nextStateMap = {
         confirm: 'confirmed',
         falseAlarm: 'falseAlarm',
@@ -169,6 +247,8 @@ export function ModelControlProvider({ children }: { children: React.ReactNode }
         reopen: 'pending',
       } as const;
       const nextState = nextStateMap[action];
+      const nowMs = Date.now();
+      const reqId = `live-aud-${nowMs}-${Math.random().toString(36).slice(2, 6)}`;
       let beforeState = 'pending';
       let nextVersion = 2;
 
@@ -182,26 +262,26 @@ export function ModelControlProvider({ children }: { children: React.ReactNode }
             state: nextState,
             version: nextVersion,
             reviewedBy: '值班席-01',
-            reviewedAtMs: Date.now(),
+            reviewedAtMs: nowMs,
             reviewReason: reason,
           };
         }),
       );
 
-      setLiveAudits((prev) => [
-        {
-          requestId: `live-aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-          eventId,
-          actor: '值班席-01',
-          action,
-          beforeState,
-          afterState: nextState,
-          reason,
-          version: nextVersion,
-          reviewedAtMs: Date.now(),
-        },
-        ...prev.slice(0, 49),
-      ]);
+      const auditRec: ReviewAuditRecord = {
+        requestId: reqId,
+        eventId,
+        actor: '值班席-01',
+        action,
+        beforeState,
+        afterState: nextState,
+        reason,
+        version: nextVersion,
+        reviewedAtMs: nowMs,
+      };
+
+      setLiveAudits((prev) => [auditRec, ...prev.filter((x) => x.requestId !== reqId).slice(0, 59)]);
+      return auditRec;
     },
     [],
   );

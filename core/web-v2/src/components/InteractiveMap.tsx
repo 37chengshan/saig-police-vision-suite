@@ -421,7 +421,7 @@ export function InteractiveMap({
                 return (
                   <g>
                     <circle cx={bx} cy={by} r="22" fill="#F3EFEA" stroke="#DDD6CC" strokeWidth="1" />
-                    <text x={bx} y={by + 33} textAnchor="middle" fontSize="10" fill="#6B7280" fontWeight="500">
+                    <text x={bx} y={by + 34} textAnchor="middle" fontSize="11" fill="#6B7280" fontWeight="500">
                       巴公房子广场
                     </text>
                   </g>
@@ -441,7 +441,7 @@ export function InteractiveMap({
                       x={lp[0]}
                       y={lp[1] - 7}
                       textAnchor="middle"
-                      fontSize="10"
+                      fontSize="11"
                       fontWeight="500"
                       fill="#6B7280"
                     >
@@ -536,12 +536,12 @@ export function InteractiveMap({
                     <circle cx={cx} cy={cy} r="4" fill={accent} />
 
                     {/* Compact pin label */}
-                    <g transform={`translate(${cx + 11}, ${cy - 10})`}>
+                    <g transform={`translate(${cx + 11}, ${cy - 10.5})`}>
                       <rect
                         x="0"
                         y="0"
-                        width={Math.max(76, cam.name.length * 10 + (isAlerting ? 26 : 14))}
-                        height="20"
+                        width={Math.max(82, cam.name.length * 11 + (isAlerting ? 28 : 16))}
+                        height="21"
                         rx="5"
                         fill={isSelected ? '#0F1115' : 'rgba(255,255,255,0.92)'}
                         stroke={isAlerting ? 'rgba(227,111,118,0.55)' : '#DCE0E6'}
@@ -549,8 +549,8 @@ export function InteractiveMap({
                       />
                       <text
                         x="7"
-                        y="13.5"
-                        fontSize="10"
+                        y="14.5"
+                        fontSize="11"
                         fontWeight="600"
                         fill={isSelected ? '#FFFFFF' : '#0F1115'}
                       >
@@ -558,10 +558,10 @@ export function InteractiveMap({
                       </text>
                       {isAlerting && (
                         <text
-                          x={Math.max(76, cam.name.length * 10 + 26) - 8}
-                          y="13.5"
+                          x={Math.max(82, cam.name.length * 11 + 28) - 8}
+                          y="14.5"
                           textAnchor="end"
-                          fontSize="10"
+                          fontSize="11"
                           fontWeight="600"
                           fill={isSelected ? '#FCA5A5' : '#A23C45'}
                         >

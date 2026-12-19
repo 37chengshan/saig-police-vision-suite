@@ -30,7 +30,7 @@ use tower_http::cors::CorsLayer;
 use tower_http::services::{ServeDir, ServeFile};
 
 pub const PUBLIC_SCREEN_CSP: &str =
-    "default-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.amap.com https://webapi.amap.com https://restapi.amap.com data: blob:; media-src 'none'; object-src 'none';";
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; media-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';";
 
 pub fn build_main_router(state: Arc<AppState>, static_dir: &str) -> Router {
     let index_html = PathBuf::from(static_dir).join("index.html");
@@ -76,6 +76,9 @@ pub fn build_main_router(state: Arc<AppState>, static_dir: &str) -> Router {
         )
         .route("/api/bigscreen/snapshot", get(api_bigscreen_snapshot))
         .route("/api/bigscreen/events", get(api_bigscreen_events))
+        .route("/api/vms/models/state", get(api_get_models_state))
+        .route("/api/vms/models/{id}/state", post(api_set_model_state))
+        .route("/api/vms/review", post(api_vms_upsert_review))
         .route("/api/vms/events", get(api_vms_events))
         .route("/api/vms/diagnostics", get(api_diagnostics))
         .route("/api/map-config", get(api_map_config))
@@ -277,20 +280,22 @@ async fn api_topology(State(st): State<Arc<AppState>>) -> Json<Value> {
 
     let mut active_qps = 0.0f64;
     for b in &bindings {
-        if b.enabled {
+        if b.enabled && st.is_model_loaded(&b.service_id) {
             active_qps += b.sample_hz;
         }
     }
-    let global_safe_qps = 28.0f64;
+    let global_safe_qps = 36.0f64;
 
     let svc_nodes: Vec<Value> = services
         .iter()
         .map(|s| {
-            let (online, ping_ms) = st
+            let is_loaded = st.is_model_loaded(&s.service_id);
+            let (raw_online, ping_ms) = st
                 .service_online
                 .get(&s.service_id)
                 .map(|r| *r.value())
                 .unwrap_or((false, 0));
+            let online = raw_online && is_loaded;
             let bound_cams: Vec<String> = bindings
                 .iter()
                 .filter(|b| b.service_id == s.service_id && b.enabled)
@@ -298,11 +303,12 @@ async fn api_topology(State(st): State<Arc<AppState>>) -> Json<Value> {
                 .collect();
             json!({
                 "serviceId": s.service_id,
-                "code": format!("#{}", s.service_id),
+                "code": format!("SVC-{}", s.service_id),
                 "name": s.name,
                 "category": s.category,
                 "colorHue": s.color_hue,
                 "iconName": s.icon_name,
+                "loaded": is_loaded,
                 "model": {
                     "name": s.model_name,
                     "files": s.model_files,
@@ -314,7 +320,9 @@ async fn api_topology(State(st): State<Arc<AppState>>) -> Json<Value> {
                     "host": "127.0.0.1",
                     "port": s.port,
                     "online": online,
-                    "pingMs": ping_ms,
+                    "daemonAlive": raw_online,
+                    "suspended": !is_loaded,
+                    "pingMs": if is_loaded { ping_ms } else { 0 },
                     "avgLatencyMs": s.avg_latency_ms,
                     "adapterCodec": s.adapter_codec
                 },
@@ -341,7 +349,7 @@ async fn api_topology(State(st): State<Arc<AppState>>) -> Json<Value> {
                     let last = slot.service_results.get(&s.service_id).map(|r| r.value().clone());
                     json!({
                         "serviceId": s.service_id,
-                        "code": format!("#{}", s.service_id),
+                        "code": format!("SVC-{}", s.service_id),
                         "name": s.name,
                         "enabled": b.enabled,
                         "sampleHz": b.sample_hz,
@@ -375,7 +383,7 @@ async fn api_topology(State(st): State<Arc<AppState>>) -> Json<Value> {
         "budget": {
             "globalSafeQps": global_safe_qps,
             "activeEstimatedQps": (active_qps * 10.0).round() / 10.0,
-            "utilizationPct": ((active_qps / global_safe_qps) * 1000.0).round() / 10.0
+            "utilizationPct": (((active_qps / global_safe_qps) * 1000.0).round() / 10.0).min(100.0)
         },
         "camerasCount": cams.len(),
         "cameras": cam_nodes,
@@ -1323,4 +1331,154 @@ async fn api_vms_events(
         Err(_) => None,
     });
     Sse::new(hello.chain(live)).keep_alive(KeepAlive::new().interval(Duration::from_secs(15)))
+}
+
+async fn api_get_models_state(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let mut loaded_map: HashMap<String, bool> = HashMap::new();
+    for sid in ["01", "02", "03", "04", "05", "06", "07", "08", "09"] {
+        loaded_map.insert(sid.to_string(), st.is_model_loaded(sid));
+    }
+    Json(json!({
+        "ok": true,
+        "loaded": loaded_map
+    }))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SetModelStateReq {
+    loaded: bool,
+}
+
+async fn api_set_model_state(
+    State(st): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<SetModelStateReq>,
+) -> impl IntoResponse {
+    let valid = matches!(
+        id.as_str(),
+        "01" | "02" | "03" | "04" | "05" | "06" | "07" | "08" | "09"
+    );
+    if !valid {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": format!("无效模型编号: {id}") })),
+        );
+    }
+    st.model_loaded.insert(id.clone(), req.loaded);
+    let _ = st.vms_events_tx.send(json!({
+        "type": "model_state_changed",
+        "serviceId": id,
+        "loaded": req.loaded,
+        "ts": Utc::now().timestamp_millis()
+    }));
+    let mut loaded_map: HashMap<String, bool> = HashMap::new();
+    for sid in ["01", "02", "03", "04", "05", "06", "07", "08", "09"] {
+        loaded_map.insert(sid.to_string(), st.is_model_loaded(sid));
+    }
+    (
+        StatusCode::OK,
+        Json(json!({
+            "ok": true,
+            "serviceId": id,
+            "loaded": req.loaded,
+            "allLoaded": loaded_map
+        })),
+    )
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct VmsUpsertReviewReq {
+    event_id: String,
+    camera_id: Option<String>,
+    service_id: Option<String>,
+    category: Option<String>,
+    kind_label: Option<String>,
+    severity: Option<i32>,
+    confidence: Option<f64>,
+    summary: Option<String>,
+    captured_at_ms: Option<i64>,
+    request_id: Option<String>,
+    actor: Option<String>,
+    action: String,
+    reason: Option<String>,
+    jpeg_base64: Option<String>,
+}
+
+async fn api_vms_upsert_review(
+    State(st): State<Arc<AppState>>,
+    Json(req): Json<VmsUpsertReviewReq>,
+) -> impl IntoResponse {
+    let event_id = req.event_id.trim();
+    if event_id.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "缺少 eventId" })),
+        );
+    }
+    let rid = req
+        .request_id
+        .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+    let actor = req.actor.unwrap_or_else(|| "值班席-01".into());
+    let reason = req.reason.unwrap_or_default();
+    let cam_id = req.camera_id.unwrap_or_else(|| "CAM-DEMO-01".into());
+    let svc_id = req.service_id.unwrap_or_else(|| "06".into());
+    let cat = req.category.unwrap_or_else(|| "security".into());
+    let kind_label = req.kind_label.unwrap_or_else(|| "现场复核预警".into());
+    let sev = req.severity.unwrap_or(85);
+    let conf = req.confidence.unwrap_or(0.85);
+    let summary = req.summary.unwrap_or_else(|| kind_label.clone());
+    let jpeg_bytes = req
+        .jpeg_base64
+        .as_deref()
+        .and_then(|s| s.split(',').last())
+        .and_then(|raw| B64.decode(raw).ok())
+        .map(|b| strip_jpeg_exif(&b));
+
+    match st.db.upsert_and_review_alert(
+        event_id,
+        &cam_id,
+        &svc_id,
+        &cat,
+        &kind_label,
+        sev,
+        conf,
+        &summary,
+        req.captured_at_ms,
+        &rid,
+        &actor,
+        &req.action,
+        &reason,
+        jpeg_bytes.as_deref(),
+    ) {
+        Ok((after_state, version)) => {
+            let _ = st.vms_events_tx.send(json!({
+                "type": "alert_reviewed",
+                "eventId": event_id,
+                "state": after_state,
+                "version": version
+            }));
+            let _ = st.public_events_tx.send(json!({
+                "type": "public_alert_updated",
+                "eventId": event_id,
+                "stateLabel": match after_state.as_str() {
+                    "pending" => "待人工核查",
+                    "confirmed" => "已确认跟进",
+                    "resolved" => "已处置闭环",
+                    "falseAlarm" => "已排误归档",
+                    _ => "记录归档"
+                },
+                "ts": Utc::now().timestamp_millis()
+            }));
+            (
+                StatusCode::OK,
+                Json(json!({ "ok": true, "eventId": event_id, "state": after_state, "version": version })),
+            )
+        }
+        Err((code, msg)) => (
+            StatusCode::from_u16(code).unwrap_or(StatusCode::BAD_REQUEST),
+            Json(json!({ "ok": false, "error": msg })),
+        ),
+    }
 }

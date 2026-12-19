@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { KubaiIcon } from '../components/KubaiIcon';
-import { ResourceContextCard } from '../components/ResourceContextCard';
+import { computeResourceSummary, ResourceContextCard } from '../components/ResourceContextCard';
+import { useModelControl } from '../state/modelControl';
 import {
   getCapabilityTheme,
   type OverviewStatsResponse,
@@ -104,10 +105,10 @@ function DualTrendChart({
           return (
             <g key={t}>
               <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#EEF0F3" strokeWidth="1" />
-              <text x={padL - 6} y={y + 3.5} textAnchor="end" fontSize="10" fill="#9CA3AF" className="tnum">
+              <text x={padL - 6} y={y + 3.5} textAnchor="end" fontSize="11" fill="#9CA3AF" className="tnum">
                 {Math.round(maxCrowd * t)}
               </text>
-              <text x={W - padR + 6} y={y + 3.5} textAnchor="start" fontSize="10" fill="#9CA3AF" className="tnum">
+              <text x={W - padR + 6} y={y + 3.5} textAnchor="start" fontSize="11" fill="#9CA3AF" className="tnum">
                 {Math.round(maxVeh * t)}
               </text>
             </g>
@@ -129,7 +130,7 @@ function DualTrendChart({
               x={xOf(i)}
               y={H - 6}
               textAnchor="middle"
-              fontSize="10"
+              fontSize="11"
               fill="#9CA3AF"
               className="tnum"
             >
@@ -242,7 +243,15 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
     { label: '误报排除', count: kpi?.falseAlarmAlerts ?? 0, pct: ((kpi?.falseAlarmAlerts ?? 0) / funnelTotal) * 100, color: '#9CA3AF' },
   ];
 
-  const onlineServicesCount = topology?.services.filter((s) => s.process.online).length ?? 0;
+  const { isModelLoaded } = useModelControl();
+  const resourceSummary = React.useMemo(
+    () => computeResourceSummary(topology, isModelLoaded),
+    [topology, isModelLoaded],
+  );
+  const onlineServicesCount =
+    topology?.services.filter(
+      (s) => isModelLoaded(s.serviceId) && (s.process.daemonAlive ?? s.process.online),
+    ).length ?? 0;
 
   return (
     <div className="ov-stack">
@@ -384,7 +393,7 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
             </div>
           </div>
           <div className="ov-kpi-foot">
-            <span>算力负载 {topology?.budget.utilizationPct ?? 0}%</span>
+            <span>算力占用 {resourceSummary.ramPctInt}%</span>
             <span style={{ color: '#6651A9', fontWeight: 500 }}>功能总表 →</span>
           </div>
         </button>
@@ -460,7 +469,7 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
                   <span className="tnum" style={{ fontSize: 18, fontWeight: 600, color: 'var(--ink-primary)' }}>
                     {kpi?.totalAlerts ?? 0}
                   </span>
-                  <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>预警总数</span>
+                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>预警总数</span>
                 </div>
               </div>
 
@@ -551,7 +560,7 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
                             </span>
                           )}
                         </div>
-                        <div className="tnum" style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>{cam.id}</div>
+                        <div className="tnum" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{cam.id}</div>
                       </td>
                       <td>{cam.zone}</td>
                       <td>
@@ -634,16 +643,16 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11.5 }}>
                 <span style={{ color: 'var(--ink-muted)' }}>调度引擎实时推理吞吐配额</span>
                 <span className="tnum" style={{ fontWeight: 600, color: 'var(--ink-primary)' }}>
-                  {topology?.budget.activeEstimatedQps ?? 0} / {topology?.budget.globalSafeQps ?? 28} QPS ({topology?.budget.utilizationPct ?? 0}%)
+                  {resourceSummary.activeQps} / {resourceSummary.safeQps} QPS ({Math.min(100, Math.round((resourceSummary.activeQps / resourceSummary.safeQps) * 100))}%)
                 </span>
               </div>
               <div className="funnel-bar-track" style={{ height: 8 }}>
                 <div
                   className="funnel-bar-fill"
                   style={{
-                    width: `${Math.min(100, topology?.budget.utilizationPct ?? 0)}%`,
+                    width: `${Math.min(100, Math.round((resourceSummary.activeQps / resourceSummary.safeQps) * 100))}%`,
                     background:
-                      (topology?.budget.utilizationPct ?? 0) > 85 ? '#E36F76' : '#00B0C2',
+                      resourceSummary.activeQps / resourceSummary.safeQps > 0.85 ? '#E36F76' : '#00B0C2',
                   }}
                 />
               </div>

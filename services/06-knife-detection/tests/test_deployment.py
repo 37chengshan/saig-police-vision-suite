@@ -42,13 +42,22 @@ class TestDeploymentModules(unittest.TestCase):
         m_ok, _ = analyze_frame_health(sharp)
         self.assertEqual(m_ok["issues"], [])
 
-        dark = np.full((240, 320, 3), 8, dtype=np.uint8)
+        covered = np.full((240, 320, 3), 8, dtype=np.uint8)
+        m_cov, _ = analyze_frame_health(covered)
+        self.assertIn("occlusion", m_cov["issues"])
+
+        dark = rng.integers(0, 34, size=(240, 320, 3), dtype=np.uint8)
         m_dark, _ = analyze_frame_health(dark)
         self.assertIn("dark", m_dark["issues"])
 
         frozen_seq = analyze_sequence_health([sharp.copy() for _ in range(6)], fps=2.0, persist_sec=1.5)
         self.assertFalse(frozen_seq["healthy"])
         self.assertEqual(frozen_seq["primary_issue"], "frozen")
+
+    def test_usb_tcp_port_no_conflict_with_service_02(self):
+        from server.app import USB_TCP_PORT
+        self.assertNotEqual(USB_TCP_PORT, 3048)
+        self.assertEqual(USB_TCP_PORT, 3049)
 
     def test_video_source_classification_and_image_dir(self):
         self.assertEqual(classify_source("0"), "usb")

@@ -190,7 +190,7 @@ async fn proxy_module_impl(
             StatusCode::BAD_GATEWAY,
             Json(json!({
                 "ok": false,
-                "error": format!("下游模块 #{module_id} (:{port}) 暂不可达: {e}")
+                "error": format!("下游视觉子服务 ({module_id}:{port}) 暂不可达: {e}")
             })),
         )
             .into_response(),

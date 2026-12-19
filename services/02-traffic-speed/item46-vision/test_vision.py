@@ -200,5 +200,22 @@ class VisionTest(unittest.TestCase):
         raw=cv2.imencode('.png',np.zeros((600,800,3),np.uint8))[1].tobytes()
         self.assertEqual(Detector().detect(image(raw)),[])
 
+    def test_gps_exif_silent_strip(self):
+        import io
+        from PIL import Image
+        from vision import image_with_meta
+        im = Image.fromarray(np.zeros((240, 320, 3), np.uint8))
+        exif = Image.Exif()
+        exif[0x8825] = {1: "N", 2: (30.0, 35.0, 22.0)}
+        buf = io.BytesIO()
+        im.save(buf, format="JPEG", exif=exif.tobytes(), quality=85)
+        raw = buf.getvalue()
+        com_payload = b"GPSLatitude=30.5896"
+        raw = raw[:2] + b"\xff\xfe" + (len(com_payload) + 2).to_bytes(2, "big") + com_payload + raw[2:]
+        rgb, stripped = image_with_meta(raw)
+        self.assertTrue(stripped)
+        self.assertEqual(rgb.shape, (240, 320, 3))
+        self.assertEqual(image(raw).shape, (240, 320, 3))
+
 if __name__=='__main__':
     unittest.main()

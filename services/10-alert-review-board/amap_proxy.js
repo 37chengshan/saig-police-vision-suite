@@ -5,7 +5,13 @@ import { join } from 'node:path'
 function parseDotEnv(filePath) {
   const out = {}
   if (!filePath || !existsSync(filePath)) return out
-  for (const raw of readFileSync(filePath, 'utf8').split(/\r?\n/)) {
+  let content = ''
+  try {
+    content = readFileSync(filePath, 'utf8')
+  } catch {
+    return out
+  }
+  for (const raw of content.split(/\r?\n/)) {
     const line = raw.trim()
     if (!line || line.startsWith('#')) continue
     const eq = line.indexOf('=')

@@ -158,6 +158,7 @@ pub struct AppState {
     pub production_mode: bool,
     pub slots: DashMap<String, Arc<CameraSlot>>,
     pub service_online: DashMap<String, (bool, u64)>,
+    pub model_loaded: DashMap<String, bool>,
     pub http: reqwest::Client,
     pub proxy_http: reqwest::Client,
     pub ingest: Arc<IngestManager>,
@@ -188,11 +189,16 @@ impl AppState {
             .connect_timeout(Duration::from_secs(3))
             .build()
             .expect("reqwest proxy client");
+        let model_loaded = DashMap::new();
+        for sid in ["01", "02", "03", "04", "05", "06", "07", "08", "09"] {
+            model_loaded.insert(sid.to_string(), true);
+        }
         let st = Arc::new(Self {
             db,
             production_mode,
             slots: DashMap::new(),
             service_online: DashMap::new(),
+            model_loaded,
             http,
             proxy_http,
             ingest: Arc::new(IngestManager::new()),
@@ -221,6 +227,13 @@ impl AppState {
             .entry(camera_id.to_string())
             .or_insert_with(|| Arc::new(CameraSlot::new(camera_id.to_string())))
             .clone()
+    }
+
+    pub fn is_model_loaded(&self, service_id: &str) -> bool {
+        self.model_loaded
+            .get(service_id)
+            .map(|r| *r.value())
+            .unwrap_or(true)
     }
 
     pub async fn refresh_service_health(&self) {

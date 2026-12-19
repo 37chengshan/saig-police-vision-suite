@@ -547,3 +547,59 @@ async fn test_spa_fallback_amap_offline_and_range_proxy() {
     }
     assert_eq!(out_frames.len(), 2);
 }
+
+/// 测试 6：#08 合规默认关闭（CAM-DEMO-01 与真实点位冷启动均 enabled=false + 时段可配）与双档模型元数据核验
+#[tokio::test]
+async fn test_order08_default_disabled_and_dual_tier_metadata() {
+    let env = TempEnv::new("order08");
+    let db = Db::open(&env.db_path).unwrap();
+    let state = AppState::new_with_amap(db, false, AmapConfig::offline());
+    let base = spawn_router(build_main_router(state, env.static_dir.to_str().unwrap())).await;
+    let client = reqwest::Client::new();
+
+    let topo: Value = client
+        .get(format!("{base}/api/topology"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+
+    // 1. 验证双档模型元数据包含 D-FINE-XL 240MB 与 Chinese-CLIP 359.55MB，且 #08 boundCameras 默认为空
+    let svcs = topo["services"].as_array().unwrap();
+    let svc01 = svcs.iter().find(|s| s["serviceId"] == "01").unwrap();
+    assert!(svc01["model"]["name"].as_str().unwrap().contains("D-FINE-XL"));
+    let svc08 = svcs.iter().find(|s| s["serviceId"] == "08").unwrap();
+    assert!(svc08["model"]["name"].as_str().unwrap().contains("D-FINE-XL"));
+    assert_eq!(svc08["boundCameras"], json!([]));
+    let svc09 = svcs.iter().find(|s| s["serviceId"] == "09").unwrap();
+    assert!(svc09["model"]["name"].as_str().unwrap().contains("Chinese-CLIP"));
+    assert_eq!(svc09["model"]["sizeMb"], json!(359.55));
+
+    // 2. 验证所有摄像头的 #08 初始绑定均为关闭 (enabled == false)，含 CAM-DEMO-01 与 C01
+    let bindings = topo["bindings"].as_array().unwrap();
+    let edges_08: Vec<&Value> = bindings.iter().filter(|e| e["serviceId"] == "08").collect();
+    assert!(!edges_08.is_empty());
+    for e in edges_08 {
+        assert_eq!(
+            e["enabled"],
+            json!(false),
+            "#08 binding on camera {} must default to disabled",
+            e["cameraId"]
+        );
+    }
+
+    // 3. 验证值班员可手动开启特定时段并生效
+    let put_resp = client
+        .patch(format!("{base}/api/cameras/CAM-DEMO-01/services/08"))
+        .json(&json!({
+            "enabled": true,
+            "scheduleStart": "22:00",
+            "scheduleEnd": "06:00"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(put_resp.status().as_u16(), 200);
+}

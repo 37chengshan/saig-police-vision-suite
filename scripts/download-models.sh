@@ -24,12 +24,32 @@ verify_sha256() {
   fi
 }
 
+try_seed_from_local_sibling() {
+  local target_dir="$1" sentinel="$2"
+  shift 2
+  local local_dirs=("$@")
+  for src in "${local_dirs[@]}"; do
+    if [ -n "$src" ] && [ -f "$src/$sentinel" ]; then
+      mkdir -p "$ROOT_DIR/$target_dir"
+      cp -f "$src/$sentinel" "$ROOT_DIR/$target_dir/$sentinel"
+      for cfg in config.json preprocessor_config.json processor_config.json tokenizer_config.json tokenizer.json; do
+        if [ -f "$src/$cfg" ] && [ ! -f "$ROOT_DIR/$target_dir/$cfg" ]; then
+          cp -f "$src/$cfg" "$ROOT_DIR/$target_dir/$cfg"
+        fi
+      done
+      echo "[LOCAL] Seeded $target_dir/$sentinel from local cache."
+      return 0
+    fi
+  done
+  return 1
+}
+
 download_and_extract() {
   local name="$1" sha="$2" target_dir="$3" sentinel="$4"
   shift 4
   local parts=("$@")
   if [ -f "$ROOT_DIR/$target_dir/$sentinel" ]; then
-    echo "[SKIP] $target_dir/$sentinel already exists."
+    echo "[SKIP] $target_dir/$sentinel already exists (offline ready)."
     return 0
   fi
   : > "$TMP_DIR/$name"
@@ -45,6 +65,17 @@ download_and_extract() {
   tar -xzf "$TMP_DIR/$name" -C "$ROOT_DIR/$target_dir"
   echo "[OK] Extracted to $target_dir"
 }
+
+if [ ! -f "$ROOT_DIR/models/dfine-xl/model.safetensors" ]; then
+  try_seed_from_local_sibling "models/dfine-xl" "model.safetensors" \
+    "${DFINE_XL_DIR:-}" \
+    "$ROOT_DIR/../../delivery/item46/02/best8" || true
+fi
+
+if [ ! -f "$ROOT_DIR/services/09-visual-search/models/chinese_clip_vit_b16_fp16/model.safetensors" ]; then
+  try_seed_from_local_sibling "services/09-visual-search/models/chinese_clip_vit_b16_fp16" "model.safetensors" \
+    "$ROOT_DIR/../09/repo/models/chinese_clip_vit_b16_fp16" || true
+fi
 
 download_and_extract \
   "dfine-xl-fp16-240mb.tar.gz" \

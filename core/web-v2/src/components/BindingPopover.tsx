@@ -128,7 +128,7 @@ export function BindingPopover({
                 </div>
                 <div
                   style={{
-                    fontSize: 10.5,
+                    fontSize: 11,
                     color: 'var(--ink-muted)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',

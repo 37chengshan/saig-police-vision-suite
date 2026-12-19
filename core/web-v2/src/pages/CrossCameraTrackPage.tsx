@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { KubaiIcon } from '../components/KubaiIcon';
 import { useModelControl } from '../state/modelControl';
-import type { CameraListItem } from '../types';
+import type { CameraListItem, TopologyResponse } from '../types';
 
 interface SampleItem {
   id: string;
@@ -33,6 +33,7 @@ interface TrackHistoryItem {
 
 export interface CrossCameraTrackPageProps {
   cameras: CameraListItem[];
+  topology?: TopologyResponse | null;
   onNavigate: (path: string) => void;
   onToast: (tone: 'success' | 'error' | 'info' | 'warn', text: string) => void;
 }
@@ -76,15 +77,23 @@ function loadHistory(): TrackHistoryItem[] {
     const raw = window.localStorage.getItem(HISTORY_KEY);
     if (!raw) return [];
     const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.slice(0, 12) : [];
+    if (!Array.isArray(arr)) return [];
+    return arr.slice(0, 12).map((item: TrackHistoryItem) => ({
+      ...item,
+      label: String(item.label || '').replace(/#0?(\d+)/g, '样本$1').trim(),
+    }));
   } catch {
     return [];
   }
 }
 
-export function CrossCameraTrackPage({ cameras, onToast }: CrossCameraTrackPageProps) {
+export function CrossCameraTrackPage({ cameras, topology, onToast }: CrossCameraTrackPageProps) {
   const { isModelLoaded, thresholds, updateThreshold } = useModelControl();
   const reidLoaded = isModelLoaded('07');
+  const svc07FromTopo = React.useMemo(
+    () => topology?.services.find((s) => s.serviceId === '07') ?? null,
+    [topology],
+  );
 
   const [samples, setSamples] = React.useState<SampleItem[]>([]);
   const [selectedSampleIdx, setSelectedSampleIdx] = React.useState(0);
@@ -109,20 +118,26 @@ export function CrossCameraTrackPage({ cameras, onToast }: CrossCameraTrackPageP
     }
   }, [history]);
 
-  // Fetch sample list ONLY (DO NOT auto-start playback on page enter!)
+  // Fetch sample list ONLY when #07 sub-service is online (avoids 502 on offline standby!)
   React.useEffect(() => {
+    if (topology === null) return;
+    if (svc07FromTopo && !svc07FromTopo.process.online) return;
     fetch('/m/07/api/samples')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && Array.isArray(d.samples) && d.samples.length > 0) {
-          const sorted = [...d.samples].sort((a: SampleItem, b: SampleItem) =>
+          const cleaned = d.samples.map((item: SampleItem) => ({
+            ...item,
+            label: String(item.label || '').replace(/#0?(\d+)/g, '样本$1').trim(),
+          }));
+          const sorted = [...cleaned].sort((a: SampleItem, b: SampleItem) =>
             String(b.id).includes('clothing') ? 1 : String(a.id).includes('clothing') ? -1 : 0,
           );
           setSamples(sorted);
         }
       })
       .catch(() => {});
-  }, []);
+  }, [topology, svc07FromTopo]);
 
   const fileToThumbDataUrl = (blob: Blob): Promise<string> =>
     new Promise((resolve) => {
@@ -141,7 +156,7 @@ export function CrossCameraTrackPage({ cameras, onToast }: CrossCameraTrackPageP
       rawPreviewSrc: string,
     ) => {
       if (!reidLoaded) {
-        onToast('warn', '#07 跨镜轨迹模型已卸载，请先在左下角「算力与模型」加载');
+        onToast('warn', '跨镜轨迹模型已卸载，请先在左下角「算力与模型」加载');
         return;
       }
       setActiveLabel(label);
@@ -336,6 +351,67 @@ export function CrossCameraTrackPage({ cameras, onToast }: CrossCameraTrackPageP
     return () => window.clearTimeout(timer);
   }, [isPlaying, visibleSteps, orderedNodes.length]);
 
+  // Auto-seed initial street demo silently on cold open so trajectory & single-line playback controls are immediately ready
+  const autoSeededRef = React.useRef(false);
+  React.useEffect(() => {
+    if (autoSeededRef.current || !reidLoaded || samples.length === 0 || phase !== 'idle') return;
+    autoSeededRef.current = true;
+    if (history.length > 0) {
+      const first = {
+        ...history[0],
+        label: String(history[0].label || '').replace(/#0?(\d+)/g, '样本$1'),
+      };
+      setActiveLabel(first.label);
+      setRawTargetPreview(first.rawPreview);
+      setHeadlessPreview(first.headlessPreview);
+      setHeadlessApplied(first.headlessApplied);
+      setMs(first.ms);
+      setAllMatches(first.matches);
+      setVisibleSteps(Math.max(1, Math.min(first.matches.length, 6)));
+      setPhase('done');
+      setIsPlaying(false);
+      return;
+    }
+    const sample = samples[0];
+    const url = `/m/07/sample/${encodeURIComponent(sample.file)}`;
+    fetch(url)
+      .then((resp) => (resp.ok ? resp.blob() : null))
+      .then((blob) => {
+        if (blob) {
+          void runVisualTrackFlow(blob, sample.file, `街景演示 · ${sample.label}`, 'demo', url);
+        }
+      })
+      .catch(() => {});
+  }, [reidLoaded, samples, phase, history, runVisualTrackFlow]);
+
+  // Keyboard Left/Right steps trajectory nodes smoothly
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        orderedNodes.length === 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setIsPlaying(false);
+        setVisibleSteps((n) => Math.max(1, n - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setIsPlaying(false);
+        setVisibleSteps((n) => Math.min(orderedNodes.length, n + 1));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [orderedNodes.length]);
+
   const revealedNodes = orderedNodes.slice(0, visibleSteps);
   const revealedPolyline = revealedNodes.map((n) => `${n.x.toFixed(1)},${n.y.toFixed(1)}`).join(' ');
 
@@ -348,7 +424,7 @@ export function CrossCameraTrackPage({ cameras, onToast }: CrossCameraTrackPageP
             <KubaiIcon name="route" size={18} color="#39B26F" trigger="none" />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--ink-primary)' }}>
-                跨镜轨迹可视化追踪 · 无头脸衣着 ReID (#07)
+                跨镜轨迹可视化追踪 · 无头脸衣着 ReID
               </div>
               <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
                 手动启动演示或上传任意人物/物品照片，自动裁去头脸脱敏并在真实街区地图逐点还原轨迹
@@ -441,14 +517,46 @@ export function CrossCameraTrackPage({ cameras, onToast }: CrossCameraTrackPageP
       {/* Main Split (responsive, zero right-edge clipping!) */}
       <div className="track-main-grid">
         <section className="v-panel" style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 600, fontSize: 13 }}>
-              武汉江岸区黎黄陂路 · 真实街区跨镜轨迹{activeLabel ? `（${activeLabel}）` : ''}
+          <div
+            className="track-playback-bar"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              flexWrap: 'nowrap',
+              minWidth: 0,
+            }}
+          >
+            <span
+              title={`武汉江岸区黎黄陂路 · 真实街区跨镜轨迹${activeLabel ? `（${activeLabel}）` : ''}`}
+              style={{
+                fontWeight: 600,
+                fontSize: 13,
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              黎黄陂路跨镜轨迹{activeLabel ? ` · ${activeLabel}` : ''}
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <div
+              role="group"
+              aria-label="跨镜轨迹播放控制"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                flexShrink: 0,
+                flexWrap: 'nowrap',
+                whiteSpace: 'nowrap',
+              }}
+            >
               <button
                 type="button"
                 className="v-btn v-btn-xs"
+                style={{ whiteSpace: 'nowrap' }}
                 disabled={orderedNodes.length === 0}
                 onClick={() => {
                   setVisibleSteps(1);
@@ -456,15 +564,31 @@ export function CrossCameraTrackPage({ cameras, onToast }: CrossCameraTrackPageP
                   setIsPlaying(true);
                 }}
               >
-                ↺ 逐点重播
+                ↺ 重播
               </button>
               <button
                 type="button"
                 className="v-btn v-btn-xs"
+                aria-label="上一点位"
+                title="上一点位 (←)"
+                style={{ padding: '0 7px', whiteSpace: 'nowrap' }}
+                disabled={orderedNodes.length === 0 || visibleSteps <= 1}
+                onClick={() => {
+                  setIsPlaying(false);
+                  setVisibleSteps((n) => Math.max(1, n - 1));
+                }}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className="v-btn v-btn-xs"
+                style={{ whiteSpace: 'nowrap' }}
                 disabled={orderedNodes.length === 0}
                 onClick={() => {
                   if (visibleSteps >= orderedNodes.length) {
                     setVisibleSteps(1);
+                    setPhase('replaying');
                     setIsPlaying(true);
                   } else {
                     setIsPlaying((p) => !p);
@@ -476,13 +600,16 @@ export function CrossCameraTrackPage({ cameras, onToast }: CrossCameraTrackPageP
               <button
                 type="button"
                 className="v-btn v-btn-xs"
+                aria-label="下一点位"
+                title="下一点位 (→)"
+                style={{ whiteSpace: 'nowrap' }}
                 disabled={visibleSteps >= orderedNodes.length}
                 onClick={() => {
                   setIsPlaying(false);
                   setVisibleSteps((n) => Math.min(orderedNodes.length, n + 1));
                 }}
               >
-                下一点位 →
+                下一点 ›
               </button>
             </div>
           </div>
@@ -622,12 +749,12 @@ export function CrossCameraTrackPage({ cameras, onToast }: CrossCameraTrackPageP
 
             {!reidLoaded && (
               <div style={{ padding: 24, textAlign: 'center', color: 'var(--ink-muted)', fontSize: 12 }}>
-                #07 跨镜轨迹模型当前已卸载，请在左下角「算力与模型」重新加载。
+                跨镜轨迹模型当前已卸载，请在左下角「算力与模型」重新加载。
               </div>
             )}
 
             {reidLoaded && phase === 'idle' && (
-              <div style={{ padding: 26, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+              <div style={{ padding: 20, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
                 <div style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>
                   已就绪，点击上方「▶ 启动街景演示」或上传一张照片开始跨镜轨迹识别。
                 </div>

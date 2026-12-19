@@ -39,14 +39,38 @@ const UPGRADED_MODEL_SPEC: Record<string, { name: string; sizeMb: number }> = {
   '08': { name: 'D-FINE-XL FP16 + MobileNetV3-Large', sizeMb: 251.1 },
 };
 
+function stripInternalOrderTags(text: string): string {
+  return text
+    .replace(/[（(]#?0[1-9][）)]/g, '')
+    .replace(/#0[1-9]\s*/g, '')
+    .trim();
+}
+
+function sanitizeAlertRecord(a: AlertRecord): AlertRecord {
+  return {
+    ...a,
+    serviceName: stripInternalOrderTags(a.serviceName || ''),
+    kindLabel: stripInternalOrderTags(a.kindLabel || ''),
+    summary: stripInternalOrderTags(a.summary || ''),
+    priorityReasons: Array.isArray(a.priorityReasons)
+      ? a.priorityReasons.map((r) => stripInternalOrderTags(String(r)))
+      : [],
+  };
+}
+
 function enrichTopologyModels(topo: TopologyResponse): TopologyResponse {
   return {
     ...topo,
     services: topo.services.map((s) => {
+      const cleanName = stripInternalOrderTags(s.name);
       const up = UPGRADED_MODEL_SPEC[s.serviceId];
-      if (!up || !s.process.online) return s;
+      const daemonOnline = s.process.daemonAlive ?? s.process.online;
+      if (!up || !daemonOnline) {
+        return { ...s, name: cleanName };
+      }
       return {
         ...s,
+        name: cleanName,
         model: {
           ...s.model,
           name: up.name,
@@ -162,7 +186,7 @@ export const api = {
       body: JSON.stringify({ edge }),
     }),
 
-  reviewQueue: (params?: {
+  reviewQueue: async (params?: {
     state?: string;
     category?: string;
     cameraId?: string;
@@ -174,12 +198,16 @@ export const api = {
     if (params?.cameraId && params.cameraId !== 'all') q.set('cameraId', params.cameraId);
     if (params?.sort) q.set('sort', params.sort);
     const qs = q.toString();
-    return fetchJson<{
+    const res = await fetchJson<{
       ok: boolean;
       sortMode: string;
       alerts: AlertRecord[];
       cameras: CameraRecord[];
     }>(`/api/review/queue${qs ? `?${qs}` : ''}`);
+    return {
+      ...res,
+      alerts: Array.isArray(res.alerts) ? res.alerts.map(sanitizeAlertRecord) : [],
+    };
   },
 
   reviewAction: (
@@ -208,6 +236,50 @@ export const api = {
 
   reviewAudits: () =>
     fetchJson<{ ok: boolean; audits: ReviewAuditRecord[] }>('/api/review/audits'),
+
+  upsertReview: (payload: {
+    eventId: string;
+    cameraId: string;
+    serviceId: string;
+    category: string;
+    kindLabel: string;
+    severity: number;
+    confidence: number;
+    summary: string;
+    capturedAtMs?: number;
+    requestId?: string;
+    actor?: string;
+    action: 'confirm' | 'falseAlarm' | 'resolve' | 'reopen';
+    reason: string;
+    jpegBase64?: string;
+  }) =>
+    fetchJson<{ ok: boolean; eventId: string; state: string; version: number }>(
+      '/api/vms/review',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...payload,
+          requestId: payload.requestId ?? crypto.randomUUID(),
+          actor: payload.actor ?? '值班席-01',
+        }),
+      },
+    ),
+
+  getModelsState: () =>
+    fetchJson<{ ok: boolean; loaded: Record<string, boolean> }>('/api/vms/models/state'),
+
+  setModelState: (serviceId: string, loaded: boolean) =>
+    fetchJson<{
+      ok: boolean;
+      serviceId: string;
+      loaded: boolean;
+      allLoaded: Record<string, boolean>;
+    }>(`/api/vms/models/${encodeURIComponent(serviceId)}/state`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ loaded }),
+    }),
 
   mapConfig: async (): Promise<MapConfigResponse> => {
     try {

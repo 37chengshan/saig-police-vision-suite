@@ -412,7 +412,7 @@ export function CamerasPage({
                             >
                               {camera.name}
                             </div>
-                            <div className="tnum" style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+                            <div className="tnum" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
                               {camera.id}
                             </div>
                           </div>
@@ -523,7 +523,7 @@ export function CamerasPage({
                           />
                           <div>
                             <div style={{ fontWeight: 600, color: 'var(--ink-primary)' }}>{camera.name}</div>
-                            <div className="tnum" style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+                            <div className="tnum" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
                               {camera.id}
                             </div>
                           </div>
@@ -537,7 +537,7 @@ export function CamerasPage({
                         <div
                           className="tnum"
                           style={{
-                            fontSize: 10.5,
+                            fontSize: 11,
                             color: 'var(--ink-muted)',
                             maxWidth: 210,
                             overflow: 'hidden',

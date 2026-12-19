@@ -335,7 +335,7 @@ export function CapabilitiesPage({
                             <div style={{ fontWeight: 600, color: 'var(--ink-primary)', fontSize: 12.5 }}>
                               {svc.name}
                             </div>
-                            <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+                            <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
                               {theme.categoryLabel}
                             </div>
                           </div>
@@ -363,8 +363,8 @@ export function CapabilitiesPage({
                               onToast(
                                 !loaded ? 'success' : 'info',
                                 !loaded
-                                  ? `已加载模型 #${svc.serviceId} ${svc.name}`
-                                  : `已卸载模型 #${svc.serviceId} ${svc.name}（摄像头已联动停用）`,
+                                  ? `已加载「${svc.name.replace(/^#\d{2}\s*/, '')}」模型`
+                                  : `已卸载「${svc.name.replace(/^#\d{2}\s*/, '')}」模型（摄像头已联动停用）`,
                               );
                             }}
                           />
@@ -478,7 +478,7 @@ export function CapabilitiesPage({
                                         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-primary)' }}>
                                           {cam?.name ?? edge.cameraId}
                                         </div>
-                                        <div className="tnum" style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+                                        <div className="tnum" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
                                           采样 {edge.sampleHz} Hz · 阈值 {edge.threshold}
                                         </div>
                                       </div>

@@ -93,7 +93,7 @@ export interface BigScreenLayoutSchema {
   theme: BigScreenTheme;
   snapMode: SnapMode;
   showAlignmentGuides: boolean;
-  fontScale: number; // global canvas typography multiplier (0.85 .. 1.5, default 1.1)
+  fontScale: number; // global canvas typography multiplier (0.85 .. 1.5, default 1.0)
   statusCorner: StatusCorner;
   stage: StageConfig;
   items: BigScreenWidgetItem[];
@@ -381,7 +381,7 @@ export const PRESET_STANDARD_COMMAND: BigScreenLayoutSchema = {
   theme: 'slate-light',
   snapMode: 'grid',
   showAlignmentGuides: true,
-  fontScale: 1.1,
+  fontScale: 1.0,
   statusCorner: 'bottom-right',
   stage: STAGE_DEFAULT,
   updatedAt: '2026-12-18T12:00:00Z',
@@ -497,7 +497,7 @@ export const PRESET_CROWD_EMERGENCY: BigScreenLayoutSchema = {
   theme: 'slate-light',
   snapMode: 'free',
   showAlignmentGuides: true,
-  fontScale: 1.1,
+  fontScale: 1.0,
   statusCorner: 'bottom-right',
   stage: STAGE_DEFAULT,
   updatedAt: '2026-12-18T12:00:00Z',
@@ -645,8 +645,10 @@ export function validateAndHealLayout(raw: unknown): BigScreenLayoutSchema {
       showAlignmentGuides: obj.showAlignmentGuides !== false,
       fontScale:
         typeof obj.fontScale === 'number' && obj.fontScale >= 0.8 && obj.fontScale <= 1.6
-          ? obj.fontScale
-          : 1.1,
+          ? obj.isPreset && Math.abs(obj.fontScale - 1.1) < 0.005
+            ? 1.0
+            : obj.fontScale
+          : 1.0,
       statusCorner: obj.statusCorner === 'top-left' ? 'top-left' : 'bottom-right',
       stage: STAGE_DEFAULT,
       items: validItems,

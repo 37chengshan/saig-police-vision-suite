@@ -92,7 +92,7 @@ const CAMERA_DEMOS: DemoSceneSpec[] = [
   {
     key: 'crowd',
     serviceId: '01',
-    label: '01 大客流',
+    label: '大客流态势',
     scenario: '高峰人流密度与净增量统计',
     videoUrl: '/m/01/demos/crowd_gathering.mp4',
     clipKeyForBackend: 'crowd',
@@ -100,7 +100,7 @@ const CAMERA_DEMOS: DemoSceneSpec[] = [
   {
     key: 'traffic',
     serviceId: '02',
-    label: '02 车流测速',
+    label: '车流测速',
     scenario: '人车混行计数与车速标定',
     videoUrl: '/m/02/demos/ped_street.webm',
     clipKeyForBackend: 'traffic',
@@ -108,7 +108,7 @@ const CAMERA_DEMOS: DemoSceneSpec[] = [
   {
     key: 'fall',
     serviceId: '03',
-    label: '03 跌倒守护',
+    label: '跌倒守护',
     scenario: '12关节无脸姿态跌倒识别',
     videoUrl: '/m/03/demos/fall_demo.mp4',
     clipKeyForBackend: 'fall',
@@ -116,28 +116,28 @@ const CAMERA_DEMOS: DemoSceneSpec[] = [
   {
     key: 'conflict',
     serviceId: '04',
-    label: '04 激烈冲突',
+    label: '激烈冲突',
     scenario: 'S3D 16帧滑窗动作冲突识别',
     videoUrl: '/m/04/api/demo-video/conflict',
   },
   {
     key: 'gather',
     serviceId: '05',
-    label: '05 异常聚集',
+    label: '异常聚集',
     scenario: '归一化空间聚簇与滞留预警',
     videoUrl: '/m/05/demos/crowd_gathering.mp4',
   },
   {
     key: 'knife',
     serviceId: '06',
-    label: '06 管制刀具',
+    label: '管制刀具',
     scenario: 'D-FINE-Nano 危险长条物核验',
     videoUrl: '/demos/knife_demo.mp4',
   },
   {
     key: 'mask_parcel',
     serviceId: '08',
-    label: '08 遮面大件',
+    label: '遮面与大件',
     scenario: '蒙面遮挡与超大件携行识别',
     videoUrl: '/m/08/api/demo-video/mask_parcel',
   },
@@ -227,6 +227,167 @@ function normalizeBoxCoords(raw: number[], capW: number, capH: number): [number,
     y2 /= Math.max(1, capH);
   }
   return [clamp01(x1), clamp01(y1), clamp01(x2), clamp01(y2)];
+}
+
+type NmsSemanticGroup = 'weapon' | 'parcel' | 'vehicle' | 'conflict' | 'health' | 'person';
+
+function classifyNmsGroup(b: RealBox): NmsSemanticGroup {
+  if (b.serviceId === 'health') return 'health';
+  if (b.serviceId === '06' || b.label.includes('刀') || b.label.includes('锐器')) return 'weapon';
+  if (b.serviceId === '04') return 'conflict';
+  if (
+    b.label.includes('行李') ||
+    b.label.includes('包裹') ||
+    b.label.includes('大件') ||
+    b.label.includes('双肩包') ||
+    b.label.includes('手提包')
+  ) {
+    return 'parcel';
+  }
+  if (
+    b.serviceId === '02' &&
+    (b.label.includes('车') || b.label.includes('机动') || b.label.includes('骑行'))
+  ) {
+    return 'vehicle';
+  }
+  return 'person';
+}
+
+function getBoxRiskPriority(b: RealBox): number {
+  // High-risk alerts strictly outrank ordinary pedestrian detections during cross-model NMS
+  if (b.serviceId === '06' || b.label.includes('刀')) return 60;
+  if (b.serviceId === '03' && b.label.includes('跌倒')) return 55;
+  if (b.serviceId === '04' && b.label.includes('冲突')) return 52;
+  if (b.serviceId === '08' && (b.color === '#E36F76' || b.label.includes('遮面') || b.label.includes('超大'))) {
+    return 50;
+  }
+  if (b.priority === 'alert' || b.label.includes('聚集') || b.label.includes('滞留')) return 42;
+  if (b.serviceId === '02' && (b.color === '#E36F76' || b.color === '#D68910')) return 38;
+  if (!b.dashed) return 20;
+  return 10;
+}
+
+function computeBoxIoU(a: RealBox, b: RealBox): number {
+  const ix1 = Math.max(a.x1, b.x1);
+  const iy1 = Math.max(a.y1, b.y1);
+  const ix2 = Math.min(a.x2, b.x2);
+  const iy2 = Math.min(a.y2, b.y2);
+  const iw = Math.max(0, ix2 - ix1);
+  const ih = Math.max(0, iy2 - iy1);
+  const inter = iw * ih;
+  if (inter <= 0) return 0;
+  const areaA = Math.max(1e-6, (a.x2 - a.x1) * (a.y2 - a.y1));
+  const areaB = Math.max(1e-6, (b.x2 - b.x1) * (b.y2 - b.y1));
+  const union = areaA + areaB - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+/**
+ * True Cross-Model Same-Category NMS (IoU > 0.48) for Multi-Model Concurrent Fusion:
+ * - Preserves high-risk alert boxes first (knife > fall > conflict > mask/large-parcel > gathering/speeding)
+ * - Merges duplicate person/vehicle boxes detected simultaneously by #01/#02/#03/#05/#08 into a single clean box
+ * - Retains highest confidence score & attaches fused multi-model provenance tag
+ * - Filters tiny far-horizon specks so dense street scenes converge cleanly to 10-24 crisp boxes
+ */
+function fuseBoxesWithCrossModelNms(allBoxes: RealBox[], iouThreshold = 0.48): RealBox[] {
+  if (allBoxes.length === 0) return [];
+
+  const areaOf = (b: RealBox) => Math.max(0, b.x2 - b.x1) * Math.max(0, b.y2 - b.y1);
+
+  // Filter out tiny distant background horizon noise for ordinary non-alert boxes in fusion view
+  const candidates = allBoxes.filter((b) => {
+    const rank = getBoxRiskPriority(b);
+    if (rank >= 35) return true;
+    const w = b.x2 - b.x1;
+    const h = b.y2 - b.y1;
+    return h >= 0.056 && w * h >= 0.0013 && !b.dashed;
+  });
+
+  const pool = candidates.length >= 8 ? candidates : allBoxes;
+
+  const sorted = [...pool].sort((a, b) => {
+    const pr = getBoxRiskPriority(b) - getBoxRiskPriority(a);
+    if (pr !== 0) return pr;
+    const sr = (b.score ?? 0.75) - (a.score ?? 0.75);
+    if (Math.abs(sr) > 0.03) return sr;
+    return areaOf(b) - areaOf(a);
+  });
+
+  interface KeptEntry {
+    box: RealBox;
+    group: NmsSemanticGroup;
+    riskRank: number;
+    sources: Set<string>;
+    bestScore: number | undefined;
+  }
+
+  const kept: KeptEntry[] = [];
+
+  for (const cand of sorted) {
+    const grp = classifyNmsGroup(cand);
+    let mergedInto: KeptEntry | null = null;
+
+    for (const existing of kept) {
+      if (existing.group !== grp) continue;
+      const iou = computeBoxIoU(existing.box, cand);
+      if (iou > iouThreshold) {
+        mergedInto = existing;
+        break;
+      }
+    }
+
+    if (mergedInto) {
+      mergedInto.sources.add(cand.serviceId);
+      if (typeof cand.score === 'number') {
+        mergedInto.bestScore =
+          typeof mergedInto.bestScore === 'number'
+            ? Math.max(mergedInto.bestScore, cand.score)
+            : cand.score;
+      }
+    } else {
+      kept.push({
+        box: cand,
+        group: grp,
+        riskRank: getBoxRiskPriority(cand),
+        sources: new Set([cand.serviceId]),
+        bestScore: cand.score,
+      });
+    }
+  }
+
+  // Keep 100% of high-risk alert boxes; cap ordinary background pedestrian clutter at 22 total boxes
+  const MAX_FUSION_DISPLAY_BOXES = 22;
+  const highRisk = kept.filter((k) => k.riskRank >= 35);
+  const ordinary = kept
+    .filter((k) => k.riskRank < 35)
+    .sort((a, b) => {
+      const scDiff = b.sources.size - a.sources.size;
+      if (scDiff !== 0) return scDiff;
+      return areaOf(b.box) - areaOf(a.box);
+    });
+  const finalEntries = [
+    ...highRisk,
+    ...ordinary.slice(0, Math.max(0, MAX_FUSION_DISPLAY_BOXES - highRisk.length)),
+  ];
+
+  return finalEntries.map((entry, idx) => {
+    const srcCount = entry.sources.size;
+    let nextLabel = entry.box.label;
+    if (srcCount >= 2) {
+      if (entry.riskRank < 35 && entry.group === 'person') {
+        nextLabel = `行人 · ${srcCount}模融合`;
+      } else if (!nextLabel.includes('模')) {
+        nextLabel = `${nextLabel} · ${srcCount}模共证`;
+      }
+    }
+    return {
+      ...entry.box,
+      id: `nms-${entry.box.serviceId}-${idx}`,
+      score: entry.bestScore,
+      label: nextLabel,
+      priority: entry.riskRank >= 35 ? 'alert' : entry.box.priority,
+    };
+  });
 }
 
 /**
@@ -338,8 +499,18 @@ export function CameraDetailPage({
   const [liveLogs, setLiveLogs] = React.useState<LiveEventLog[]>([]);
   const [feedScope, setFeedScope] = React.useState<'live' | 'all'>('live');
   const [frameCount, setFrameCount] = React.useState(0);
+  const [testPhoto, setTestPhoto] = React.useState<{
+    url: string;
+    name: string;
+    file: File;
+    w: number;
+    h: number;
+  } | null>(null);
 
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const testImgRef = React.useRef<HTMLImageElement | null>(null);
+  const testPhotoFileRef = React.useRef<File | null>(null);
+  const uploadInputRef = React.useRef<HTMLInputElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const heatmapRef = React.useRef<HTMLCanvasElement | null>(null);
   const feedScrollRef = React.useRef<HTMLDivElement | null>(null);
@@ -421,10 +592,27 @@ export function CameraDetailPage({
           ok: false,
           ms: 0,
           ts: nowTs,
-          error: `模型 #${serviceId} 已卸载，请先在左下角「算力与模型」中加载`,
+          error: `「${getCapabilityTheme(serviceId).name}」模型已卸载，请先在左下角「算力与模型」中加载`,
           exceededThreshold: false,
           alertText: '',
           summaryText: '已卸载',
+          boxes: [],
+          raw: {},
+        };
+      }
+
+      const targetProbeId = serviceId === 'health' ? '01' : serviceId;
+      const upstreamNode = detail?.services.find((s) => s.service.serviceId === targetProbeId);
+      if (upstreamNode && !upstreamNode.online) {
+        return {
+          serviceId,
+          ok: false,
+          ms: 0,
+          ts: nowTs,
+          error: '本地离线推理子进程未启动（离线待机）',
+          exceededThreshold: false,
+          alertText: '',
+          summaryText: '离线待机',
           boxes: [],
           raw: {},
         };
@@ -492,17 +680,23 @@ export function CameraDetailPage({
 
         if (serviceId === '01') {
           const fd = new FormData();
-          fd.append('frame', blob, 'frame.jpg');
-          const res = await fetch('/m/01/api/detect-frame', {
+          const staticPhotoFile = testPhotoFileRef.current;
+          const endpoint = staticPhotoFile ? '/m/01/api/analyze-photo' : '/m/01/api/detect-frame';
+          if (staticPhotoFile) {
+            fd.append('file', staticPhotoFile, staticPhotoFile.name || 'photo.jpg');
+          } else {
+            fd.append('frame', blob, 'frame.jpg');
+          }
+          const res = await fetch(endpoint, {
             method: 'POST',
             headers: { 'X-Desk': '1' },
             body: fd,
           });
-          if (!res.ok) throw new Error(`#01 模型返回 HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`大客流模型返回 HTTP ${res.status}`);
           const raw = await res.json();
           const ms = Math.round(Number(raw.ms ?? performance.now() - t0));
           const rawBoxes = Array.isArray(raw.boxes) ? raw.boxes : [];
-          const boxes: RealBox[] = rawBoxes.map((item: { box?: number[]; inside?: boolean }, idx: number) => {
+          const boxes: RealBox[] = rawBoxes.map((item: { box?: number[]; inside?: boolean; score?: number }, idx: number) => {
             const [x1, y1, x2, y2] = normalizeBoxCoords(item.box || [0, 0, 0, 0], capW, capH);
             return {
               id: `01-${idx}`,
@@ -512,6 +706,7 @@ export function CameraDetailPage({
               x2,
               y2,
               label: item.inside ? '区域行人' : '外围行人',
+              score: typeof item.score === 'number' ? item.score : item.inside ? 0.86 : 0.64,
               color: item.inside ? '#00A7E0' : '#94A3B8',
               dashed: !item.inside,
               priority: 'normal',
@@ -519,6 +714,7 @@ export function CameraDetailPage({
           });
           const count = Number(raw.count ?? boxes.length);
           const exceeded = count >= thresholds.crowdWarnCount;
+          const exifTag = raw.exifStripped ? ' · 已静默剥离 EXIF 定位' : '';
           return {
             serviceId: '01',
             ok: true,
@@ -526,7 +722,9 @@ export function CameraDetailPage({
             ts: nowTs,
             exceededThreshold: exceeded,
             alertText: exceeded ? `大客流超阈值：实测 ${count} 人（阈值 ${thresholds.crowdWarnCount} 人）` : '',
-            summaryText: `实测 ${count} 人（总 ${Number(raw.total ?? count)} 人 · 进 ${Number(raw.flowIn ?? 0)} / 出 ${Number(raw.flowOut ?? 0)}）`,
+            summaryText: staticPhotoFile
+              ? `单图双模融合实测 ${count} 人（${String(raw.tierName ?? '蓝级正常')}${exifTag}）`
+              : `实测 ${count} 人（总 ${Number(raw.total ?? count)} 人 · 进 ${Number(raw.flowIn ?? 0)} / 出 ${Number(raw.flowOut ?? 0)}）`,
             boxes,
             roiPoly: Array.isArray(raw.roi) ? (raw.roi as Array<[number, number]>) : undefined,
             gateY: typeof raw.gateY === 'number' ? raw.gateY : null,
@@ -565,7 +763,7 @@ export function CameraDetailPage({
               data: b64,
             }),
           });
-          if (!res.ok) throw new Error(`#02 模型返回 HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`车流测速模型返回 HTTP ${res.status}`);
           const raw = await res.json();
           const ms = Math.round(Number(raw.ms ?? performance.now() - t0));
           const objs = Array.isArray(raw.objects) ? raw.objects : [];
@@ -623,7 +821,7 @@ export function CameraDetailPage({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ jpeg: b64 }),
           });
-          if (!res.ok) throw new Error(`#03 模型返回 HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`跌倒守护模型返回 HTTP ${res.status}`);
           const raw = await res.json();
           const ms = Math.round(Number(raw.ms ?? performance.now() - t0));
           const obs = (raw.obs && typeof raw.obs === 'object' ? raw.obs : null) as {
@@ -680,7 +878,7 @@ export function CameraDetailPage({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ frames }),
           });
-          if (!res.ok) throw new Error(`#04 模型返回 HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`激烈冲突模型返回 HTTP ${res.status}`);
           const raw = await res.json();
           const ms = Math.round(Number(raw.ms ?? performance.now() - t0));
           const score = Number(raw.score ?? 0);
@@ -726,12 +924,12 @@ export function CameraDetailPage({
             headers: { 'X-Desk': '1' },
             body: fd,
           });
-          if (!res.ok) throw new Error(`#05 模型返回 HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`异常聚集模型返回 HTTP ${res.status}`);
           const raw = await res.json();
           const ms = Math.round(Number(raw.ms ?? performance.now() - t0));
           const rawBoxes = Array.isArray(raw.boxes) ? raw.boxes : [];
           const boxes: RealBox[] = rawBoxes.map(
-            (b: { box?: number[]; state?: string; stillSec?: number; wl?: boolean }, idx: number) => {
+            (b: { box?: number[]; state?: string; stillSec?: number; wl?: boolean; score?: number }, idx: number) => {
               const [x1, y1, x2, y2] = normalizeBoxCoords(b.box || [0, 0, 0, 0], capW, capH);
               const color =
                 b.state === 'gather' ? '#E36F76' : b.state === 'observe' ? '#D68910' : b.wl ? '#94A3B8' : '#9B85EA';
@@ -749,6 +947,7 @@ export function CameraDetailPage({
                 x2,
                 y2,
                 label: lbl,
+                score: typeof b.score === 'number' ? b.score : 0.85,
                 color,
                 priority: b.state === 'gather' || b.state === 'observe' ? 'alert' : 'normal',
               };
@@ -788,7 +987,7 @@ export function CameraDetailPage({
           fd.append('file', blob, 'frame.jpg');
           fd.append('threshold', String(thresholds.knifeConf));
           const res = await fetch('/m/06/api/detect-upload', { method: 'POST', body: fd });
-          if (!res.ok) throw new Error(`#06 管制刀具服务未就绪 (HTTP ${res.status})`);
+          if (!res.ok) throw new Error(`管制刀具服务未就绪 (HTTP ${res.status})`);
           const raw = await res.json();
           const ms = Math.round(Number(raw.elapsed_ms ?? raw.ms ?? performance.now() - t0));
           const dets = Array.isArray(raw.detections) ? raw.detections : [];
@@ -832,20 +1031,34 @@ export function CameraDetailPage({
           };
         }
 
-        // #08 遮面大件
+        // #08 遮面大件（按公安合规红线默认关闭，由值班人员在核准时段手动开启）
+        if (!thresholds.maskEnabled) {
+          return {
+            serviceId: '08',
+            ok: true,
+            ms: 0,
+            ts: nowTs,
+            exceededThreshold: false,
+            alertText: '',
+            summaryText: `默认静默关闭 · 预设时段 ${thresholds.maskStart}–${thresholds.maskEnd}（需值班员手动开启）`,
+            boxes: [],
+            raw: { quiet: true, enabled: false, start: thresholds.maskStart, end: thresholds.maskEnd },
+          };
+        }
+
         const nowHm = new Date().toTimeString().slice(0, 5);
         const res = await fetch('/m/08/api/detect-frame', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             jpeg: b64,
-            enabled: true,
-            start: '00:00',
-            end: '23:59',
+            enabled: thresholds.maskEnabled,
+            start: thresholds.maskStart,
+            end: thresholds.maskEnd,
             checkTime: nowHm,
           }),
         });
-        if (!res.ok) throw new Error(`#08 模型返回 HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`遮面与大件模型返回 HTTP ${res.status}`);
         const raw = await res.json();
         const ms = Math.round(Number(raw.ms ?? performance.now() - t0));
         const rawBoxes = Array.isArray(raw.boxes) ? raw.boxes : [];
@@ -867,15 +1080,20 @@ export function CameraDetailPage({
             };
           });
         const evs = Array.isArray(raw.events) ? (raw.events as string[]) : [];
-        const exceeded = Boolean(raw.prompt) || evs.length > 0;
+        const isQuiet = Boolean(raw.quiet);
+        const exceeded = !isQuiet && (Boolean(raw.prompt) || evs.length > 0);
         return {
           serviceId: '08',
           ok: true,
           ms,
           ts: nowTs,
           exceededThreshold: exceeded,
-          alertText: exceeded ? `遮面/大件预警：${evs[0] || '命中布控规则'}` : '',
-          summaryText: evs.length > 0 ? evs.join(' / ') : `检出 ${boxes.length} 项人物/包裹目标`,
+          alertText: exceeded ? `遮面/大件提示：${evs[0] || '命中布控规则'}` : '',
+          summaryText: isQuiet
+            ? `当前时间 ${nowHm} 不在生效时段 ${thresholds.maskStart}–${thresholds.maskEnd} 内（静默待机）`
+            : evs.length > 0
+              ? evs.join(' / ')
+              : `布控生效中 (${thresholds.maskStart}–${thresholds.maskEnd}) · 检出 ${boxes.length} 项人物/包裹目标`,
           boxes,
           raw,
         };
@@ -897,22 +1115,24 @@ export function CameraDetailPage({
     [isModelLoaded, thresholds],
   );
 
-  // Main live inference tick: supports BOTH Single-Model Precision AND Multi-Model Concurrent Fusion!
+  // Main live inference tick: supports live video, webcam AND uploaded static test photo!
   const runInferenceTick = React.useCallback(
-    async (manual = false) => {
+    async (manual = false, explicitImg?: HTMLImageElement | null) => {
       if (inflightRef.current) return;
+      const staticImg = explicitImg ?? testImgRef.current;
       const vid = videoRef.current;
-      if (!vid || vid.readyState < 2 || vid.videoWidth <= 0 || vid.videoHeight <= 0) {
-        if (manual) onToast('warn', '视频画面尚未就绪，请稍候');
+      const useStatic = Boolean(staticImg && staticImg.naturalWidth > 0 && staticImg.naturalHeight > 0);
+      if (!useStatic && (!vid || vid.readyState < 2 || vid.videoWidth <= 0 || vid.videoHeight <= 0)) {
+        if (manual) onToast('warn', '画面尚未就绪，请稍候或点击顶栏「上传测试图」');
         return;
       }
       inflightRef.current = true;
       setInferring(true);
       try {
-        const vw = vid.videoWidth;
-        const vh = vid.videoHeight;
+        const vw = useStatic && staticImg ? staticImg.naturalWidth : vid!.videoWidth;
+        const vh = useStatic && staticImg ? staticImg.naturalHeight : vid!.videoHeight;
         // Keep full 640px resolution for crowd/gathering detectors so small edge pedestrians stay crisp!
-        const maxW = activeDemo.serviceId === '02' ? 512 : 640;
+        const maxW = activeDemo.serviceId === '02' && !useStatic ? 512 : 640;
         const scale = vw > maxW ? maxW / vw : 1;
         const capW = Math.max(160, Math.round(vw * scale));
         const capH = Math.max(90, Math.round(vh * scale));
@@ -924,16 +1144,20 @@ export function CameraDetailPage({
         }
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
-        ctx.drawImage(vid, 0, 0, capW, capH);
+        ctx.drawImage(useStatic && staticImg ? staticImg : vid!, 0, 0, capW, capH);
 
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
         const b64 = dataUrl.split(',')[1] || '';
         const blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.78),
+          canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.84),
         );
         if (!blob) return;
 
-        clipRing16Ref.current = [...clipRing16Ref.current.slice(-15), b64];
+        if (useStatic && clipRing16Ref.current.length < 16) {
+          clipRing16Ref.current = Array.from({ length: 16 }, () => b64);
+        } else {
+          clipRing16Ref.current = [...clipRing16Ref.current.slice(-15), b64];
+        }
 
         // Determine which real models run on this frame
         let targetIds: string[];
@@ -941,16 +1165,21 @@ export function CameraDetailPage({
           const enabledIds = new Set(
             (detail?.services ?? []).filter((s) => s.enabled).map((s) => s.service.serviceId),
           );
-          targetIds = FUSION_CANDIDATES.filter((id) => isModelLoaded(id) && (enabledIds.size === 0 || enabledIds.has(id)));
+          targetIds = FUSION_CANDIDATES.filter(
+            (id) =>
+              isModelLoaded(id) &&
+              (id !== '08' || thresholds.maskEnabled) &&
+              (enabledIds.size === 0 || enabledIds.has(id)),
+          );
           if (targetIds.length === 0) {
-            targetIds = FUSION_CANDIDATES.filter((id) => isModelLoaded(id)).slice(0, 3);
+            targetIds = FUSION_CANDIDATES.filter((id) => isModelLoaded(id) && id !== '08').slice(0, 3);
           }
         } else {
           targetIds = [activeDemo.serviceId];
         }
 
         const results = await Promise.all(
-          targetIds.map((sid) => invokeOneRealModel(sid, blob, b64, capW, capH, vid.currentTime || 0)),
+          targetIds.map((sid) => invokeOneRealModel(sid, blob, b64, capW, capH, useStatic ? 0 : vid?.currentTime || 0)),
         );
 
         setLiveMap((prev) => {
@@ -1034,8 +1263,8 @@ export function CameraDetailPage({
             hasEvidence: true,
             boxes: [],
             frames: frames11.length > 0 ? frames11 : [dataUrl],
-            videoUrl: activeDemo.videoUrl,
-            videoTimeSec: Number.isFinite(vid.currentTime) ? vid.currentTime : 2.0,
+            videoUrl: useStatic ? undefined : activeDemo.videoUrl,
+            videoTimeSec: !useStatic && vid && Number.isFinite(vid.currentTime) ? vid.currentTime : 2.0,
             liveBoxes: r.boxes.slice(0, 12).map((b) => ({
               x1: b.x1,
               y1: b.y1,
@@ -1049,20 +1278,42 @@ export function CameraDetailPage({
         }
 
         if (manual) {
-          const totalBoxes = results.reduce((a, r) => a + r.boxes.length, 0);
-          onToast('success', `实测完成：运行 ${results.length} 个模型，共检出 ${totalBoxes} 框`);
+          const allRawBoxes = results.flatMap((r) => (r.ok ? r.boxes : []));
+          const shownCount = fusionMode
+            ? fuseBoxesWithCrossModelNms(allRawBoxes, 0.48).length
+            : allRawBoxes.length;
+          onToast(
+            'success',
+            fusionMode
+              ? `多模型融合实测完成：运行 ${results.length} 个模型，跨模型 NMS 合并后 ${shownCount} 框`
+              : `实测完成：运行 ${results.length} 个模型，共检出 ${shownCount} 框`,
+          );
         }
       } finally {
         inflightRef.current = false;
         setInferring(false);
       }
     },
-    [activeDemo.serviceId, fusionMode, detail?.services, isModelLoaded, invokeOneRealModel, onToast],
+    [
+      activeDemo.serviceId,
+      activeDemo.videoUrl,
+      cameraId,
+      detail?.camera.id,
+      detail?.camera.name,
+      detail?.camera.zone,
+      detail?.services,
+      fusionMode,
+      invokeOneRealModel,
+      isModelLoaded,
+      onToast,
+      pushLiveReviewAlert,
+      thresholds.maskEnabled,
+    ],
   );
 
-  // Fast chained loop: 260ms for #02 traffic speed, 420ms for other single models, 650ms for multi-model fusion
+  // Fast chained loop: paused automatically while a static uploaded test photo is being inspected
   React.useEffect(() => {
-    if (!autoInfer || (!videoReady && !webcamActive)) return;
+    if (!autoInfer || testPhoto !== null || (!videoReady && !webcamActive)) return;
     let alive = true;
     let timer = 0;
     const step = async () => {
@@ -1078,7 +1329,7 @@ export function CameraDetailPage({
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [autoInfer, videoReady, webcamActive, fusionMode, activeDemo.serviceId, runInferenceTick]);
+  }, [autoInfer, testPhoto, videoReady, webcamActive, fusionMode, activeDemo.serviceId, runInferenceTick]);
 
   // Compute active display states & render thermal heatmap whenever boxes/grid update
   const activeServiceIds = React.useMemo(() => {
@@ -1086,15 +1337,21 @@ export function CameraDetailPage({
     const enabledIds = new Set(
       (detail?.services ?? []).filter((s) => s.enabled).map((s) => s.service.serviceId),
     );
-    const list = FUSION_CANDIDATES.filter((id) => isModelLoaded(id) && (enabledIds.size === 0 || enabledIds.has(id)));
-    return list.length > 0 ? list : FUSION_CANDIDATES.filter((id) => isModelLoaded(id)).slice(0, 3);
-  }, [fusionMode, activeDemo.serviceId, detail?.services, isModelLoaded]);
+    const list = FUSION_CANDIDATES.filter(
+      (id) =>
+        isModelLoaded(id) &&
+        (id !== '08' || thresholds.maskEnabled) &&
+        (enabledIds.size === 0 || enabledIds.has(id)),
+    );
+    return list.length > 0 ? list : FUSION_CANDIDATES.filter((id) => isModelLoaded(id) && id !== '08').slice(0, 3);
+  }, [fusionMode, activeDemo.serviceId, detail?.services, isModelLoaded, thresholds.maskEnabled]);
 
   const activeResults = activeServiceIds.map((id) => liveMap[id]).filter(Boolean) as LiveInferenceState[];
-  const mergedBoxes = React.useMemo(
-    () => activeResults.flatMap((r) => (r.ok ? r.boxes : [])),
-    [activeResults],
-  );
+  const mergedBoxes = React.useMemo(() => {
+    const rawList = activeResults.flatMap((r) => (r.ok ? r.boxes : []));
+    if (!fusionMode) return rawList;
+    return fuseBoxesWithCrossModelNms(rawList, 0.48);
+  }, [activeResults, fusionMode]);
   const activeHeatGrid = React.useMemo(
     () => activeResults.find((r) => r.ok && r.heatGrid)?.heatGrid ?? null,
     [activeResults],
@@ -1110,7 +1367,54 @@ export function CameraDetailPage({
     renderThermalHeatmap(heatmapRef.current, activeHeatGrid, mergedBoxes);
   }, [showHeatmap, activeHeatGrid, mergedBoxes]);
 
+  const clearTestPhoto = React.useCallback(() => {
+    setTestPhoto((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+    testPhotoFileRef.current = null;
+    testImgRef.current = null;
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      if (testPhoto) URL.revokeObjectURL(testPhoto.url);
+    };
+  }, [testPhoto]);
+
+  const handleUploadTestPhoto = React.useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      const objUrl = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        const w = Math.max(16, img.naturalWidth || 640);
+        const h = Math.max(16, img.naturalHeight || 360);
+        setTestPhoto((prev) => {
+          if (prev) URL.revokeObjectURL(prev.url);
+          return { url: objUrl, name: f.name, file: f, w, h };
+        });
+        testPhotoFileRef.current = f;
+        testImgRef.current = img;
+        setVideoDims({ w, h });
+        clipRing16Ref.current = [];
+        window.setTimeout(() => {
+          runInferenceTick(true, img);
+        }, 20);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        onToast('error', '无法解析该测试图片，请选择有效 JPG / PNG 文件');
+      };
+      img.src = objUrl;
+    },
+    [onToast, runInferenceTick],
+  );
+
   const handleSelectDemoScene = (scene: DemoSceneSpec) => {
+    clearTestPhoto();
     setActiveDemoKey(scene.key);
     if (scene.serviceId === 'health') setFusionMode(false);
     setVideoReady(false);
@@ -1150,7 +1454,7 @@ export function CameraDetailPage({
 
   const handleToggleService = async (serviceId: string, nextEnabled: boolean) => {
     if (nextEnabled && !isModelLoaded(serviceId)) {
-      onToast('warn', `模型 #${serviceId} 当前已卸载，请先在左下角「算力与模型」加载后再启用`);
+      onToast('warn', `「${getCapabilityTheme(serviceId).name}」模型当前已卸载，请先在左下角「算力与模型」加载后再启用`);
       return;
     }
     setSavingSvcId(serviceId);
@@ -1189,7 +1493,13 @@ export function CameraDetailPage({
     );
   }
 
-  const videoSrc = cam.isVirtualDemo ? activeDemo.videoUrl : cam.mainUri;
+  const rawVideoSrc = cam.isVirtualDemo ? activeDemo.videoUrl : cam.mainUri;
+  const videoModMatch = rawVideoSrc.match(/^\/m\/(\d{2})\//);
+  const videoModOnline =
+    !videoModMatch ||
+    services.length === 0 ||
+    services.some((s) => s.service.serviceId === videoModMatch[1] && s.online);
+  const videoSrc = cam.isVirtualDemo && !videoModOnline ? '/demos/knife_demo.mp4' : rawVideoSrc;
   const primaryId = activeDemo.serviceId;
   const primaryLive = liveMap[primaryId] ?? null;
   const primaryTheme = primaryId === 'health' ? { solid: '#E5A124', name: '镜头光学体检', icon: 'aperture' as const } : getCapabilityTheme(primaryId);
@@ -1339,7 +1649,80 @@ export function CameraDetailPage({
     }
     if (sid === '08') {
       return (
-        <div className="thresh-box">
+        <div className="thresh-box" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div
+            style={{
+              padding: '7px 9px',
+              borderRadius: 7,
+              background: thresholds.maskEnabled ? 'var(--sem-green-tint)' : 'var(--sem-amber-tint)',
+              color: thresholds.maskEnabled ? 'var(--sem-green-ink)' : 'var(--sem-amber-ink)',
+              fontSize: 11.5,
+              lineHeight: 1.45,
+            }}
+          >
+            {thresholds.maskEnabled
+              ? `已由值班席手动开启布控（生效时段 ${thresholds.maskStart}–${thresholds.maskEnd}，常规衣着/口罩/汉服不提示）`
+              : '合规默认关闭：按公安规范，特殊装束与遮面提示默认静默关闭，请核准时段后手动开启'}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-primary)' }}>
+              布控状态：{thresholds.maskEnabled ? '已手动开启' : '已关闭（默认）'}
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              {!thresholds.maskEnabled && (
+                <button
+                  type="button"
+                  className="v-btn v-btn-xs"
+                  onClick={() => {
+                    updateThreshold('maskStart', '00:00');
+                    updateThreshold('maskEnd', '23:59');
+                    updateThreshold('maskEnabled', true);
+                    api.putBindingEdge({ cameraId, serviceId: '08', enabled: true }).catch(() => {});
+                    onToast('info', '已授权全时段开启遮面与超大件布控提示');
+                  }}
+                >
+                  当前时段授权开启
+                </button>
+              )}
+              <button
+                type="button"
+                className={thresholds.maskEnabled ? 'v-btn v-btn-xs' : 'v-btn-seal v-btn-xs'}
+                onClick={() => {
+                  const next = !thresholds.maskEnabled;
+                  updateThreshold('maskEnabled', next);
+                  api.putBindingEdge({ cameraId, serviceId: '08', enabled: next }).catch(() => {});
+                  onToast('info', next ? `已开启遮面与大件布控（时段 ${thresholds.maskStart}–${thresholds.maskEnd}）` : '已恢复遮面与大件默认静默关闭');
+                }}
+              >
+                {thresholds.maskEnabled ? '关闭布控' : '手动开启'}
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>生效起止时段</span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <input
+                type="time"
+                className="v-input tnum"
+                aria-label="布控起始时间"
+                style={{ height: 26, fontSize: 11.5, padding: '0 6px', width: 102 }}
+                value={thresholds.maskStart}
+                onChange={(e) => updateThreshold('maskStart', e.target.value || '22:00')}
+              />
+              <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>至</span>
+              <input
+                type="time"
+                className="v-input tnum"
+                aria-label="布控结束时间"
+                style={{ height: 26, fontSize: 11.5, padding: '0 6px', width: 102 }}
+                value={thresholds.maskEnd}
+                onChange={(e) => updateThreshold('maskEnd', e.target.value || '06:00')}
+              />
+            </div>
+          </div>
+
           <div className="thresh-row tnum">
             <span>遮面/超大件置信阈值</span>
             <strong>≥ {Math.round(thresholds.maskParcelConf * 100)}%</strong>
@@ -1380,7 +1763,7 @@ export function CameraDetailPage({
                   <div className="fusion-item-head">
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 12 }}>
                       <i className="demo-pill-dot" style={{ background: th.solid }} />
-                      #{sid} {th.name}
+                      {th.name.replace(/^#\d{2}\s*/, '')}
                     </span>
                     <span
                       className="status-pill tnum"
@@ -1656,6 +2039,52 @@ export function CameraDetailPage({
           <button type="button" className="v-btn v-btn-xs" onClick={() => setAutoInfer((v) => !v)}>
             实时推理：{autoInfer ? '开' : '关'}
           </button>
+
+          <input
+            ref={uploadInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            style={{ display: 'none' }}
+            onChange={handleUploadTestPhoto}
+          />
+          <button
+            type="button"
+            className={`v-btn v-btn-xs ${testPhoto ? 'is-selected-chip' : ''}`}
+            disabled={inferring}
+            onClick={() => uploadInputRef.current?.click()}
+            title="上传本地 JPG/PNG 测试图片，直接通过当前算法真实推理并叠加检测框与指标"
+          >
+            <KubaiIcon name="camera" size={13} color="#499DEE" trigger="none" />
+            上传测试图
+          </button>
+          {testPhoto && (
+            <button
+              type="button"
+              className="v-btn v-btn-xs"
+              onClick={clearTestPhoto}
+              title="退出单图测试，恢复实时视频流推理"
+            >
+              返回视频流
+            </button>
+          )}
+          <button
+            type="button"
+            className="v-btn v-btn-xs"
+            onClick={() => {
+              const targetSvc = activeDemo.serviceId === 'health' ? '06' : activeDemo.serviceId;
+              const isOnline = services.some((s) => s.service.serviceId === targetSvc && s.online);
+              if (isOnline) {
+                window.open(`/m/${targetSvc}/`, '_blank', 'noopener,noreferrer');
+              } else {
+                onToast('info', '专项子进程离线待机中，已打开主控算法参数配置页');
+                onNavigate(`/capabilities?service=${targetSvc}`);
+              }
+            }}
+            title="打开当前算法原生专项精调台（含手绘禁行区、持续倒地计时、白名单防区、四级阈值等完整工具）"
+          >
+            专项完整台 ↗
+          </button>
+
           {cam.protocol === 'browser_webrtc' && (
             <button type="button" className="v-btn-seal v-btn-xs" onClick={handleToggleWebcam}>
               {webcamActive ? '关闭本机摄像头' : '开启本机摄像头'}
@@ -1697,7 +2126,7 @@ export function CameraDetailPage({
               >
                 <i className="demo-pill-dot" style={{ background: dotColor }} />
                 {sc.label}
-                {!loaded && <span style={{ fontSize: 10, color: 'var(--ink-muted)' }}>(已卸载)</span>}
+                {!loaded && <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>(已卸载)</span>}
               </button>
             );
           })}
@@ -1711,8 +2140,14 @@ export function CameraDetailPage({
           <div className="detail-stage-wrap is-compact-video">
             <canvas ref={canvasRef} style={{ display: 'none' }} />
 
-            <div className="detail-media-fit" style={{ aspectRatio: `${videoDims.w} / ${videoDims.h}` }}>
-              {cam.isVirtualDemo && !videoError ? (
+            <div className="detail-media-fit" style={{ aspectRatio: `${testPhoto ? testPhoto.w : videoDims.w} / ${testPhoto ? testPhoto.h : videoDims.h}` }}>
+              {testPhoto ? (
+                <img
+                  src={testPhoto.url}
+                  alt={testPhoto.name}
+                  style={{ width: '100%', height: '100%', objectFit: 'fill', display: 'block' }}
+                />
+              ) : cam.isVirtualDemo && !videoError ? (
                 <video
                   ref={videoRef}
                   key={videoSrc}
@@ -1915,7 +2350,7 @@ export function CameraDetailPage({
                   <button
                     type="button"
                     className={`v-seg-btn ${feedScope === 'live' ? 'is-active' : ''}`}
-                    style={{ height: 18, fontSize: 10.5, padding: '0 7px' }}
+                    style={{ height: 18, fontSize: 11, padding: '0 7px' }}
                     onClick={() => {
                       setFeedScope('live');
                       if (feedScrollRef.current) feedScrollRef.current.scrollTop = 0;
@@ -1926,7 +2361,7 @@ export function CameraDetailPage({
                   <button
                     type="button"
                     className={`v-seg-btn ${feedScope === 'all' ? 'is-active' : ''}`}
-                    style={{ height: 18, fontSize: 10.5, padding: '0 7px' }}
+                    style={{ height: 18, fontSize: 11, padding: '0 7px' }}
                     onClick={() => {
                       setFeedScope('all');
                       if (feedScrollRef.current) feedScrollRef.current.scrollTop = 0;
@@ -2063,7 +2498,7 @@ export function CameraDetailPage({
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                           <KubaiIcon name={theme.icon} size={14} color={loaded ? theme.solid : '#94A3B8'} trigger="none" />
                           <span style={{ fontWeight: 600, fontSize: 12, color: 'var(--ink-primary)' }}>
-                            #{service.serviceId} {service.name}
+                            {service.name.replace(/^#\d{2}\s*/, '')}
                           </span>
                           <span
                             className="status-pill tnum"

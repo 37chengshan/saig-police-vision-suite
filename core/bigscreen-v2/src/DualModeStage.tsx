@@ -73,6 +73,8 @@ export const DualModeStage: React.FC<Props> = ({
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const moveableRef = useRef<Moveable>(null);
+  const pendingDragEventRef = useRef<MouseEvent | null>(null);
   const [altPressed, setAltPressed] = useState(false);
   const [configOpenId, setConfigOpenId] = useState<string | null>(null);
   const [moveableTarget, setMoveableTarget] = useState<HTMLElement | null>(null);
@@ -109,12 +111,28 @@ export const DualModeStage: React.FC<Props> = ({
 
   useEffect(() => {
     if (!isEditing || layout.snapMode !== 'free' || !selectedId) {
+      pendingDragEventRef.current = null;
       setMoveableTarget(null);
       return;
     }
     const el = cardRefs.current.get(selectedId) ?? null;
     setMoveableTarget(el);
   }, [isEditing, layout.snapMode, selectedId, layout.items]);
+
+  // Immediate handoff for first-press drag on an unselected card once Moveable ref attaches
+  useEffect(() => {
+    if (!pendingDragEventRef.current || !moveableTarget || !selectedItem || selectedItem.free.locked) {
+      return;
+    }
+    const ev = pendingDragEventRef.current;
+    const rafId = requestAnimationFrame(() => {
+      if (pendingDragEventRef.current === ev && moveableRef.current) {
+        pendingDragEventRef.current = null;
+        moveableRef.current.dragStart(ev);
+      }
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [selectedItem, moveableTarget]);
 
   const elementGuidelines = useMemo(() => {
     if (!isEditing || layout.snapMode !== 'free') return [];
@@ -258,7 +276,8 @@ export const DualModeStage: React.FC<Props> = ({
           width: layout.stage.baseWidth,
           height: layout.stage.baseHeight,
           transform: `scale(${scale})`,
-          '--bs-font-scale': layout.fontScale ?? 1.1,
+          '--bs-font-scale': layout.fontScale ?? 1.0,
+          '--bs-stage-scale': scale,
         } as React.CSSProperties
       }
       onMouseDown={(e) => {
@@ -371,7 +390,33 @@ export const DualModeStage: React.FC<Props> = ({
                 onMouseDown={(e) => {
                   if (!isEditing) return;
                   e.stopPropagation();
-                  onSelect(item.id);
+                  const hitEl = e.target as HTMLElement | null;
+                  const isInteractiveControl = Boolean(
+                    hitEl?.closest(
+                      'button, input, select, textarea, a, .bs-micro-toolbar, .bs-config-popover, .leaflet-control'
+                    )
+                  );
+                  if (selectedId !== item.id) {
+                    const cardEl = cardRefs.current.get(item.id) ?? e.currentTarget;
+                    setMoveableTarget(cardEl);
+                    onSelect(item.id);
+                    if (!item.free.locked && !isInteractiveControl && e.button === 0) {
+                      const nativeEvent = e.nativeEvent;
+                      pendingDragEventRef.current = nativeEvent;
+                      const cancelIfReleased = () => {
+                        if (pendingDragEventRef.current === nativeEvent) {
+                          pendingDragEventRef.current = null;
+                        }
+                      };
+                      window.addEventListener('mouseup', cancelIfReleased, { once: true });
+                      requestAnimationFrame(() => {
+                        if (pendingDragEventRef.current === nativeEvent && moveableRef.current) {
+                          pendingDragEventRef.current = null;
+                          moveableRef.current.dragStart(nativeEvent);
+                        }
+                      });
+                    }
+                  }
                 }}
               >
                 {isSelected && renderMicroToolbar(item, true)}
@@ -390,6 +435,7 @@ export const DualModeStage: React.FC<Props> = ({
 
           {isEditing && moveableTarget && selectedItem && (
             <Moveable
+              ref={moveableRef}
               key={`${selectedItem.id}-${selectedItem.free.locked ? 'lock' : 'free'}`}
               target={moveableTarget}
               container={stageRef.current}

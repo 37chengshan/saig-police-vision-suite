@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useModelControl } from '../state/modelControl';
-import { getCapabilityTheme, type TopologyResponse } from '../types';
+import { getCapabilityTheme, type TopologyResponse, type TopologyServiceNode } from '../types';
 
 export interface ResourceContextCardProps {
   topology: TopologyResponse | null;
@@ -21,10 +21,110 @@ interface BreakdownRow {
   processOnline: boolean;
 }
 
+const TOTAL_RAM_MB = 16384;
+const RUNTIME_BASE_MB = 1480;
+const VMS_CORE_CPU_PCT = 4.2;
+
+export interface UnifiedResourceSummary {
+  totalServices: number;
+  loadedCount: number;
+  totalModelRamMb: number;
+  totalWeightMb: number;
+  usedRamMb: number;
+  freeRamMb: number;
+  usedRamPct: number;
+  freeRamPct: number;
+  ramPctInt: number;
+  cpuUsedPct: number;
+  cpuIdlePct: number;
+  cpuPctInt: number;
+  activeQps: number;
+  safeQps: number;
+}
+
+export function estimateServiceRamMb(s: TopologyServiceNode, loaded: boolean): number {
+  if (!loaded) return 0;
+  const daemonOnline = s.process.daemonAlive ?? s.process.online;
+  return daemonOnline
+    ? Math.round((s.model.sizeMb * 2.55 + 110 + (s.serviceId === '09' ? 420 : 0)) * 10) / 10
+    : Math.round(s.model.sizeMb * 10) / 10;
+}
+
+/**
+ * Single deterministic source of truth for RAM / CPU / Loaded Model metrics across:
+ * 1) Left sidebar "算力与演练" badge & topbar chip
+ * 2) Bottom-left SidebarComputeWidget
+ * 3) /resources ResourceContextCard & 9-model heartbeat grid
+ * Strictly ZERO Math.sin / fake jitter and strictly <= 100%.
+ */
+export function computeResourceSummary(
+  topology: TopologyResponse | null,
+  isModelLoaded: (serviceId: string) => boolean,
+): UnifiedResourceSummary {
+  const services = topology?.services ?? [];
+  const totalServices = services.length || 9;
+  const loadedServices = services.filter((s) => isModelLoaded(s.serviceId));
+  const loadedCount = services.length > 0 ? loadedServices.length : 9;
+
+  const totalModelRamMb = services.reduce(
+    (acc, s) => acc + estimateServiceRamMb(s, isModelLoaded(s.serviceId)),
+    0,
+  );
+  const totalWeightMb = services.reduce(
+    (acc, s) => (isModelLoaded(s.serviceId) ? acc + s.model.sizeMb : acc),
+    0,
+  );
+
+  const usedRamMb = Math.min(TOTAL_RAM_MB - 512, Math.round(totalModelRamMb + RUNTIME_BASE_MB));
+  const freeRamMb = Math.max(0, TOTAL_RAM_MB - usedRamMb);
+  const usedRamPct = Math.min(100, +((usedRamMb / TOTAL_RAM_MB) * 100).toFixed(1));
+  const freeRamPct = Math.max(0, +(100 - usedRamPct).toFixed(1));
+
+  // Deterministic active QPS filtered by loaded models
+  const bindings = topology?.bindings ?? [];
+  const activeQps =
+    bindings.length > 0
+      ? +(
+          bindings.reduce(
+            (acc, b) => (b.enabled && isModelLoaded(b.serviceId) ? acc + b.sampleHz : acc),
+            0,
+          )
+        ).toFixed(1)
+      : +((topology?.budget.activeEstimatedQps ?? 16) * (loadedCount / totalServices)).toFixed(1);
+  const safeQps = Math.max(36, topology?.budget.globalSafeQps ?? 36);
+
+  const activeOnlineSvcs = services.filter(
+    (s) => isModelLoaded(s.serviceId) && (s.process.daemonAlive ?? s.process.online),
+  );
+  const modelCpuSum =
+    activeOnlineSvcs.length === 0
+      ? 0
+      : Math.min(84, +(activeQps * 1.32).toFixed(1));
+  const cpuUsedPct = Math.min(96, +(VMS_CORE_CPU_PCT + modelCpuSum).toFixed(1));
+  const cpuIdlePct = Math.max(0, +(100 - cpuUsedPct).toFixed(1));
+
+  return {
+    totalServices,
+    loadedCount,
+    totalModelRamMb,
+    totalWeightMb,
+    usedRamMb,
+    freeRamMb,
+    usedRamPct,
+    freeRamPct,
+    ramPctInt: Math.min(100, Math.round(usedRamPct)),
+    cpuUsedPct,
+    cpuIdlePct,
+    cpuPctInt: Math.min(100, Math.round(cpuUsedPct)),
+    activeQps,
+    safeQps,
+  };
+}
+
 /**
  * Compute & 9-Model Resource Breakdown Card (Claude Context style, ZERO-CLS):
  * - Floating absolute hover badge (NEVER pushes rows down / zero vertical bounce!)
- * - Real interactive Load / Unload toggle per model, immediately updating RAM/CPU & camera capabilities
+ * - Real interactive Load / Unload toggle per model, immediately updating backend state, RAM/CPU & heartbeat
  */
 export function ResourceContextCard({
   topology,
@@ -36,44 +136,35 @@ export function ResourceContextCard({
   const [tab, setTab] = React.useState<'memory' | 'cpu'>('memory');
   const [hoveredId, setHoveredId] = React.useState<string | null>(null);
   const [expandedSection, setExpandedSection] = React.useState<string | null>(null);
-  const [pulseTick, setPulseTick] = React.useState(0);
-
-  React.useEffect(() => {
-    const id = window.setInterval(() => setPulseTick((t) => t + 1), 2400);
-    return () => window.clearInterval(id);
-  }, []);
 
   const services = topology?.services ?? [];
-  const wave = Math.sin(pulseTick * 0.65);
-  const wave2 = Math.cos(pulseTick * 0.45);
+  const summary = React.useMemo(
+    () => computeResourceSummary(topology, isModelLoaded),
+    [topology, isModelLoaded],
+  );
 
-  const TOTAL_RAM_MB = 16384;
-  const RUNTIME_BASE_MB = 1480;
+  const orderedServices = React.useMemo(
+    () =>
+      [...services].sort(
+        (a, b) => b.model.sizeMb - a.model.sizeMb || a.serviceId.localeCompare(b.serviceId),
+      ),
+    [services],
+  );
 
   const modelRows: BreakdownRow[] = React.useMemo(() => {
-    const sorted = [...services].sort((a, b) => {
-      const aL = isModelLoaded(a.serviceId) ? 1 : 0;
-      const bL = isModelLoaded(b.serviceId) ? 1 : 0;
-      if (aL !== bL) return bL - aL;
-      return b.model.sizeMb - a.model.sizeMb;
-    });
-    return sorted.map((s) => {
+    return orderedServices.map((s) => {
       const theme = getCapabilityTheme(s.serviceId);
       const loaded = isModelLoaded(s.serviceId);
-      const activeOnline = loaded && s.process.online;
-      const estRamMb = !loaded
-        ? 0
-        : activeOnline
-          ? Math.round((s.model.sizeMb * 2.55 + 110 + (s.serviceId === '09' ? 420 : 0)) * 10) / 10
-          : Math.round(s.model.sizeMb * 10) / 10;
+      const daemonOnline = s.process.daemonAlive ?? s.process.online;
+      const estRamMb = estimateServiceRamMb(s, loaded);
       const pct = +((estRamMb / TOTAL_RAM_MB) * 100).toFixed(1);
       return {
-        id: `m-${s.serviceId}`,
-        label: `#${s.serviceId} ${s.name}`,
+        id: `svc-${s.serviceId}`,
+        label: s.name.replace(/^#\d{2}\s*/, ''),
         sub: loaded
-          ? `${s.model.name} · 权重 ${s.model.sizeMb.toFixed(1)} MB · :${s.process.port}`
-          : `已卸载（释放显存/内存，摄像头暂不可调用）`,
-        color: loaded ? theme.solid : '#CBD5E1',
+          ? `${s.model.name} · 权重 ${s.model.sizeMb.toFixed(1)} MB`
+          : '已挂起释放（显存/内存已回收，可一键恢复加载）',
+        color: loaded ? theme.solid : '#94A3B8',
         amountLabel: !loaded
           ? '已卸载'
           : estRamMb >= 1024
@@ -82,93 +173,63 @@ export function ResourceContextCard({
         pct,
         serviceId: s.serviceId,
         loaded,
-        processOnline: s.process.online,
+        processOnline: loaded && daemonOnline,
       };
     });
-  }, [services, isModelLoaded]);
-
-  const totalModelRamMb = React.useMemo(
-    () =>
-      services.reduce((acc, s) => {
-        if (!isModelLoaded(s.serviceId)) return acc;
-        return (
-          acc +
-          (s.process.online
-            ? s.model.sizeMb * 2.55 + 110 + (s.serviceId === '09' ? 420 : 0)
-            : s.model.sizeMb)
-        );
-      }, 0),
-    [services, isModelLoaded],
-  );
-
-  const totalWeightMb = React.useMemo(
-    () => services.reduce((acc, s) => (isModelLoaded(s.serviceId) ? acc + s.model.sizeMb : acc), 0),
-    [services, isModelLoaded],
-  );
-
-  const loadedCount = services.filter((s) => isModelLoaded(s.serviceId)).length;
-  const liveBufferMb = Math.round(RUNTIME_BASE_MB + wave * 34);
-  const usedRamMb = Math.min(TOTAL_RAM_MB - 512, Math.round(totalModelRamMb + liveBufferMb));
-  const freeRamMb = Math.max(0, TOTAL_RAM_MB - usedRamMb);
-  const usedRamPct = +((usedRamMb / TOTAL_RAM_MB) * 100).toFixed(1);
-  const freeRamPct = +(100 - usedRamPct).toFixed(1);
+  }, [orderedServices, isModelLoaded]);
 
   const cpuRows: BreakdownRow[] = React.useMemo(() => {
-    const activeQps = topology?.budget.activeEstimatedQps ?? 16;
-    const loadScale = services.length > 0 ? loadedCount / services.length : 1;
-    const baseCpu = Math.min(82, Math.max(8, Math.round(activeQps * 1.35 * loadScale + wave * 3.0)));
-    const activeSvcs = services.filter((s) => isModelLoaded(s.serviceId) && s.process.online);
-    const totalLatency = Math.max(1, activeSvcs.reduce((a, s) => a + Math.max(12, s.process.avgLatencyMs), 0));
+    const activeSvcs = services.filter(
+      (s) => isModelLoaded(s.serviceId) && (s.process.daemonAlive ?? s.process.online),
+    );
+    const totalLatency = Math.max(
+      1,
+      activeSvcs.reduce((a, s) => a + Math.max(12, s.process.avgLatencyMs), 0),
+    );
+    const modelPoolCpu = Math.max(0, summary.cpuUsedPct - VMS_CORE_CPU_PCT);
 
-    return services
-      .map((s, idx) => {
-        const theme = getCapabilityTheme(s.serviceId);
-        const loaded = isModelLoaded(s.serviceId);
-        const active = loaded && s.process.online;
-        const share = active ? Math.max(12, s.process.avgLatencyMs) / totalLatency : 0;
-        const pct = active
-          ? Math.max(1.0, +(baseCpu * 0.78 * share + Math.sin(pulseTick + idx) * 0.35).toFixed(1))
-          : 0;
-        return {
-          id: `c-${s.serviceId}`,
-          label: `#${s.serviceId} ${s.name}`,
-          sub: loaded
-            ? `${s.model.device} · 延迟 ${s.process.pingMs}ms · 绑定 ${s.boundCameras.length} 路`
-            : '已卸载（0% CPU 占用）',
-          color: loaded ? theme.solid : '#CBD5E1',
-          amountLabel: !loaded ? '已卸载' : s.process.online ? `${s.process.pingMs} ms` : '离线',
-          pct,
-          serviceId: s.serviceId,
-          loaded,
-          processOnline: s.process.online,
-        };
-      })
-      .sort((a, b) => Number(b.loaded) - Number(a.loaded) || b.pct - a.pct);
-  }, [services, topology, pulseTick, wave, isModelLoaded, loadedCount]);
-
-  const cpuVmsPct = +(4.0 + Math.abs(wave2) * 0.9).toFixed(1);
-  const cpuUsedPct = Math.min(
-    96,
-    +(cpuRows.reduce((a, r) => a + r.pct, 0) + cpuVmsPct).toFixed(1),
-  );
-  const cpuIdlePct = Math.max(0, +(100 - cpuUsedPct).toFixed(1));
+    return orderedServices.map((s) => {
+      const theme = getCapabilityTheme(s.serviceId);
+      const loaded = isModelLoaded(s.serviceId);
+      const daemonOnline = s.process.daemonAlive ?? s.process.online;
+      const active = loaded && daemonOnline;
+      const share = active ? Math.max(12, s.process.avgLatencyMs) / totalLatency : 0;
+      const pct = active ? Math.max(0.8, +(modelPoolCpu * share).toFixed(1)) : 0;
+      const boundForSvc = loaded ? s.boundCameras.length : 0;
+      return {
+        id: `svc-${s.serviceId}`,
+        label: s.name.replace(/^#\d{2}\s*/, ''),
+        sub: loaded
+          ? `${s.model.device} · 延迟 ${s.process.pingMs || 2}ms · 绑定 ${boundForSvc} 路`
+          : '已挂起释放（0% CPU 占用）',
+        color: loaded ? theme.solid : '#94A3B8',
+        amountLabel: !loaded ? '已卸载' : daemonOnline ? `${s.process.pingMs || 2} ms` : '离线',
+        pct,
+        serviceId: s.serviceId,
+        loaded,
+        processOnline: active,
+      };
+    });
+  }, [orderedServices, services, summary.cpuUsedPct, isModelLoaded]);
 
   const activeRows = tab === 'memory' ? modelRows : cpuRows;
   const visibleRows = compact ? activeRows.slice(0, 9) : activeRows;
   const hoveredRow = activeRows.find((r) => r.id === hoveredId) ?? null;
 
-  const headlinePct = tab === 'memory' ? usedRamPct : cpuUsedPct;
+  const headlinePct = tab === 'memory' ? summary.usedRamPct : summary.cpuUsedPct;
   const headlineRight =
     tab === 'memory'
-      ? `${(usedRamMb / 1024).toFixed(2)} GB / ${(TOTAL_RAM_MB / 1024).toFixed(0)} GB`
-      : `${cpuUsedPct.toFixed(1)}% / 100% (10 Cores)`;
+      ? `${(summary.usedRamMb / 1024).toFixed(2)} GB / ${(TOTAL_RAM_MB / 1024).toFixed(0)} GB`
+      : `${summary.cpuUsedPct.toFixed(1)}% / 100% (10 Cores)`;
 
   const handleToggleLoad = (sid: string, nextLoaded: boolean) => {
     setModelLoaded(sid, nextLoaded);
     const name = getCapabilityTheme(sid).name;
     onToast?.(
       nextLoaded ? 'success' : 'info',
-      nextLoaded ? `已加载模型 #${sid} ${name}，摄像头可立即调用` : `已卸载模型 #${sid} ${name}，已释放内存并停用调用`,
+      nextLoaded
+        ? `已恢复加载「${name}」模型，心跳与摄像头调用同步上线`
+        : `已卸载「${name}」模型，内存与进程心跳同步挂起释放`,
     );
   };
 
@@ -176,7 +237,9 @@ export function ResourceContextCard({
     <section className={`ctx-card ${compact ? 'is-compact' : ''}`} aria-label="机器内存与模型算力占用">
       <div className="ctx-head">
         <div className="ctx-title-row">
-          <span className="ctx-title">资源与模型管理 ({loadedCount}/{services.length || 9})</span>
+          <span className="ctx-title">
+            资源与模型管理 ({summary.loadedCount}/{summary.totalServices})
+          </span>
           <div className="ctx-tab-pills">
             <button
               type="button"
@@ -220,7 +283,7 @@ export function ResourceContextCard({
             <span
               className="ctx-seg-piece is-runtime"
               style={{
-                width: `${tab === 'memory' ? (liveBufferMb / TOTAL_RAM_MB) * 100 : cpuVmsPct}%`,
+                width: `${tab === 'memory' ? (RUNTIME_BASE_MB / TOTAL_RAM_MB) * 100 : VMS_CORE_CPU_PCT}%`,
               }}
             />
           </div>
@@ -264,7 +327,7 @@ export function ResourceContextCard({
                   e.stopPropagation();
                   handleToggleLoad(row.serviceId!, !row.loaded);
                 }}
-                title={row.loaded ? '点击卸载模型释放内存（摄像头将同步停用）' : '点击重新加载模型'}
+                title={row.loaded ? '点击卸载模型释放内存（心跳与摄像头将同步挂起）' : '点击重新加载模型'}
               >
                 {row.loaded ? '卸载' : '加载'}
               </button>
@@ -278,10 +341,14 @@ export function ResourceContextCard({
             {tab === 'memory' ? 'Rust 中枢 + 零拷贝帧缓存' : 'Rust 调度引擎 + 帧解码'}
           </span>
           <span className="ctx-row-val tnum">
-            {tab === 'memory' ? `${(liveBufferMb / 1024).toFixed(2)} GB` : `${topology?.budget.activeEstimatedQps ?? 0} QPS`}
+            {tab === 'memory'
+              ? `${(RUNTIME_BASE_MB / 1024).toFixed(2)} GB`
+              : `${summary.activeQps} QPS`}
           </span>
           <span className="ctx-row-pct tnum">
-            {tab === 'memory' ? `${((liveBufferMb / TOTAL_RAM_MB) * 100).toFixed(1)}%` : `${cpuVmsPct.toFixed(1)}%`}
+            {tab === 'memory'
+              ? `${((RUNTIME_BASE_MB / TOTAL_RAM_MB) * 100).toFixed(1)}%`
+              : `${VMS_CORE_CPU_PCT.toFixed(1)}%`}
           </span>
           <span className="ctx-core-tag">常驻</span>
         </div>
@@ -296,10 +363,12 @@ export function ResourceContextCard({
             {tab === 'memory' ? '推理峰值保护缓冲' : '算力安全冗余水位'}
           </span>
           <span className="ctx-row-val tnum">
-            {tab === 'memory' ? '512 MB' : `${topology?.budget.globalSafeQps ?? 28} QPS`}
+            {tab === 'memory' ? '512 MB' : `${summary.safeQps} QPS`}
           </span>
           <span className="ctx-row-pct tnum">
-            {tab === 'memory' ? '3.1%' : `${Math.max(0, 100 - (topology?.budget.utilizationPct ?? 0))}%`}
+            {tab === 'memory'
+              ? '3.1%'
+              : `${Math.max(0, +(100 - (summary.activeQps / summary.safeQps) * 100).toFixed(1))}%`}
           </span>
         </div>
         <div className="ctx-row is-muted-row">
@@ -308,10 +377,12 @@ export function ResourceContextCard({
             {tab === 'memory' ? '可用空闲内存 (Free space)' : '空闲算力余量 (Idle CPU)'}
           </span>
           <span className="ctx-row-val tnum">
-            {tab === 'memory' ? `${(freeRamMb / 1024).toFixed(2)} GB` : `${cpuIdlePct.toFixed(1)}%`}
+            {tab === 'memory'
+              ? `${(summary.freeRamMb / 1024).toFixed(2)} GB`
+              : `${summary.cpuIdlePct.toFixed(1)}%`}
           </span>
           <span className="ctx-row-pct tnum">
-            {tab === 'memory' ? `${freeRamPct.toFixed(1)}%` : `${cpuIdlePct.toFixed(1)}%`}
+            {tab === 'memory' ? `${summary.freeRamPct.toFixed(1)}%` : `${summary.cpuIdlePct.toFixed(1)}%`}
           </span>
         </div>
       </div>
@@ -322,12 +393,14 @@ export function ResourceContextCard({
           className="ctx-acc-row"
           onClick={() => setExpandedSection((s) => (s === 'models' ? null : 'models'))}
         >
-          <span>{expandedSection === 'models' ? '▾' : '▸'} 已加载模型权重合计 ({loadedCount}/{services.length || 9})</span>
-          <span className="tnum">{totalWeightMb.toFixed(1)} MB</span>
+          <span>
+            {expandedSection === 'models' ? '▾' : '▸'} 已加载模型权重合计 ({summary.loadedCount}/{summary.totalServices})
+          </span>
+          <span className="tnum">{summary.totalWeightMb.toFixed(1)} MB</span>
         </button>
         {expandedSection === 'models' && (
           <div className="ctx-acc-body tnum">
-            卸载模型后内存立即释放，且摄像头工作台将同步锁定该算法不可启用，随时点击「加载」即可秒级恢复。
+            卸载模型后内存与推理心跳同步挂起释放，摄像头工作台同步锁定该算法不可启用；随时点击「加载」即可秒级恢复。
           </div>
         )}
       </div>
@@ -337,7 +410,7 @@ export function ResourceContextCard({
 
 /**
  * Compact Bottom-Left Sidebar Compute & Model Loader Widget
- * Click to expand the full Claude-Context style ResourceContextCard popover right from the bottom-left corner.
+ * Shares 100% identical computeResourceSummary calculation with sidebar nav badge & ResourceContextCard.
  */
 export function SidebarComputeWidget({
   topology,
@@ -361,19 +434,25 @@ export function SidebarComputeWidget({
         setOpen(false);
       }
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+      }
+    };
     window.addEventListener('mousedown', onDown);
-    return () => window.removeEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
   const services = topology?.services ?? [];
-  const loadedCount = services.filter((s) => isModelLoaded(s.serviceId)).length;
-  const totalModelRamMb = services.reduce((acc, s) => {
-    if (!isModelLoaded(s.serviceId)) return acc;
-    return acc + (s.process.online ? s.model.sizeMb * 2.55 + 110 + (s.serviceId === '09' ? 420 : 0) : s.model.sizeMb);
-  }, 0);
-  const ramPct = Math.min(96, Math.round(((totalModelRamMb + 1480) / 16384) * 100));
-  const loadScale = services.length > 0 ? loadedCount / services.length : 1;
-  const cpuPct = Math.min(94, Math.max(8, Math.round((topology?.budget.activeEstimatedQps ?? 16) * 1.35 * loadScale + 4)));
+  const summary = React.useMemo(
+    () => computeResourceSummary(topology, isModelLoaded),
+    [topology, isModelLoaded],
+  );
 
   return (
     <div className="sb-compute-wrap" ref={wrapRef}>
@@ -384,12 +463,14 @@ export function SidebarComputeWidget({
         title="查看算力占用与随时加载/卸载 AI 模型"
       >
         {collapsed ? (
-          <span className="sb-compute-mini-dot tnum">{ramPct}%</span>
+          <span className="sb-compute-mini-dot tnum">{summary.ramPctInt}%</span>
         ) : (
           <>
             <div className="sb-compute-top tnum">
               <span className="sb-compute-title">算力与模型</span>
-              <span className="sb-compute-badge">{loadedCount}/{services.length || 9} 已载</span>
+              <span className="sb-compute-badge">
+                {summary.loadedCount}/{summary.totalServices} 已载
+              </span>
             </div>
             <div className="sb-compute-bar" aria-hidden="true">
               {services
@@ -399,7 +480,10 @@ export function SidebarComputeWidget({
                   <i
                     key={s.serviceId}
                     style={{
-                      width: `${Math.max(4, Math.round(((s.model.sizeMb * 2.5 + 100) / 16384) * 100))}%`,
+                      width: `${Math.max(
+                        4,
+                        Math.round((estimateServiceRamMb(s, true) / TOTAL_RAM_MB) * 100),
+                      )}%`,
                       background: getCapabilityTheme(s.serviceId).solid,
                     }}
                   />
@@ -407,9 +491,9 @@ export function SidebarComputeWidget({
               <i style={{ width: '9%', background: '#94A3B8' }} />
             </div>
             <div className="sb-compute-nums tnum">
-              <span>内存 {ramPct}%</span>
-              <span>CPU {cpuPct}%</span>
-              <span className="sb-compute-action">管理 ▴</span>
+              <span>内存 {summary.ramPctInt}%</span>
+              <span>CPU {summary.cpuPctInt}%</span>
+              <span className="sb-compute-action">{open ? '收起 ▾' : '管理 ▴'}</span>
             </div>
           </>
         )}

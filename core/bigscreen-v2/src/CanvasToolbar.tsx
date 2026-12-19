@@ -26,16 +26,17 @@ interface Props {
   onUndo: () => void;
   onRedo: () => void;
   onApplyTemplate: (templateId: string) => void;
+  onResetView: () => void;
   onToggleTheme: () => void;
   onEnterKiosk: () => void;
 }
 
 const FONT_PRESETS = [
-  { label: '紧凑', scale: 0.95 },
-  { label: '标准', scale: 1.05 },
-  { label: '清晰', scale: 1.15 },
-  { label: '大屏', scale: 1.28 },
-  { label: '超大', scale: 1.42 },
+  { label: '95%', scale: 0.95 },
+  { label: '100%', scale: 1.0 },
+  { label: '110%', scale: 1.1 },
+  { label: '125%', scale: 1.25 },
+  { label: '140%', scale: 1.4 },
 ];
 
 export const CanvasToolbar: React.FC<Props> = ({
@@ -57,6 +58,7 @@ export const CanvasToolbar: React.FC<Props> = ({
   onUndo,
   onRedo,
   onApplyTemplate,
+  onResetView,
   onToggleTheme,
   onEnterKiosk,
 }) => {
@@ -84,7 +86,7 @@ export const CanvasToolbar: React.FC<Props> = ({
         <div className="bs-brand-mark">
           <KubaiLayeredIcon name="layout-dashboard" size={20} />
           <span className="bs-brand-name">态势投屏编辑器</span>
-          <span className="bs-brand-port bs-num">:3147</span>
+          <span className="bs-brand-port">公共无图端</span>
         </div>
 
         <span className="bs-toolbar-sep" />
@@ -141,7 +143,7 @@ export const CanvasToolbar: React.FC<Props> = ({
             <button
               type="button"
               className="bs-font-step-btn"
-              onClick={() => onSetFontScale(fontScale - 0.08)}
+              onClick={() => onSetFontScale(Math.round((fontScale - 0.1) * 100) / 100)}
               title="缩小全屏字体"
             >
               A-
@@ -153,14 +155,14 @@ export const CanvasToolbar: React.FC<Props> = ({
                 setFontOpen((v) => !v);
                 setTplOpen(false);
               }}
-              title="点击选择预设字号"
+              title="点击选择预设字号 (100% / 110% / 125%)"
             >
               {Math.round(fontScale * 100)}%
             </button>
             <button
               type="button"
               className="bs-font-step-btn"
-              onClick={() => onSetFontScale(fontScale + 0.08)}
+              onClick={() => onSetFontScale(Math.round((fontScale + 0.1) * 100) / 100)}
               title="放大全屏字体"
             >
               A+
@@ -243,7 +245,7 @@ export const CanvasToolbar: React.FC<Props> = ({
 
         <span className="bs-toolbar-sep" />
 
-        {/* Undo / Redo */}
+        {/* Undo / Redo / Reset View (R) */}
         <button
           type="button"
           className="bs-icon-btn"
@@ -264,6 +266,15 @@ export const CanvasToolbar: React.FC<Props> = ({
         >
           <KubaiLineIcon name="redo-2" size={14} />
         </button>
+        <button
+          type="button"
+          className="bs-icon-btn"
+          onClick={onResetView}
+          title="复位画布视图与字号比例 (快捷键 R)"
+          aria-label="复位画布视图"
+        >
+          <KubaiLineIcon name="rotate-ccw" size={14} />
+        </button>
 
         <span className="bs-toolbar-sep" />
 
@@ -283,7 +294,7 @@ export const CanvasToolbar: React.FC<Props> = ({
           className="bs-sync-pill bs-num"
           title={
             sourceMode === 'live-rust'
-              ? '已连接 Rust :3147 无图接口'
+              ? '已连接公共无图端实时接口'
               : '脱敏演示模式，修改实时保存在本地'
           }
         >
@@ -310,10 +321,11 @@ export const CanvasToolbar: React.FC<Props> = ({
           type="button"
           className="bs-tool-btn bs-kiosk-trigger"
           onClick={onEnterKiosk}
-          title="进入零工具栏全屏纯净投屏态 (快捷键 P)"
+          title="一键切换零工具栏纯净 Kiosk 投屏态 (快捷键 F / Esc 返回编辑)"
         >
           <KubaiLineIcon name="maximize" size={13} />
           <span>纯净投屏</span>
+          <kbd className="bs-kbd-chip">F</kbd>
         </button>
       </div>
     </header>

@@ -21,7 +21,7 @@ import {
 } from './schema';
 import { fetchRemoteLayouts, saveRemoteLayout } from './api';
 
-const STORAGE_KEY = 'saig.bigscreen.activeLayout.v2';
+const STORAGE_KEY = 'saig.bigscreen.activeLayout.v3';
 const MAX_HISTORY = 50;
 
 export type SyncStatus = 'idle' | 'saving' | 'synced' | 'local-only';
@@ -266,6 +266,18 @@ export function useBigScreenStore() {
     },
     [commitLayout]
   );
+
+  const resetCanvasView = useCallback(() => {
+    commitLayout((prev) => {
+      const baseTpl =
+        PRESET_TEMPLATES.find((t) => t.layoutId === prev.layoutId) ?? PRESET_STANDARD_COMMAND;
+      const next = cloneLayout(baseTpl);
+      next.theme = prev.theme;
+      next.fontScale = 1.0;
+      return next;
+    });
+    setSelectedId(null);
+  }, [commitLayout]);
 
   const updateGridLayouts = useCallback(
     (updates: Array<{ i: string; x: number; y: number; w: number; h: number }>, pushHistory = true) => {
@@ -540,6 +552,7 @@ export function useBigScreenStore() {
     setGlobalFontScale,
     setStatusCorner,
     applyTemplate,
+    resetCanvasView,
     updateGridLayouts,
     updateFreeItem,
     updateWidgetProps,

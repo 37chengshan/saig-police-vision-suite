@@ -2,8 +2,8 @@ import * as React from 'react';
 import { api } from './api/client';
 import { CommandPalette } from './components/CommandPalette';
 import { KubaiIcon } from './components/KubaiIcon';
-import { ResourceContextCard, SidebarComputeWidget } from './components/ResourceContextCard';
-import { ToastStack, type ToastMessage } from './components/Toast';
+import { computeResourceSummary, SidebarComputeWidget } from './components/ResourceContextCard';
+import { ToastStack, type ToastMessage, type ToastOptions } from './components/Toast';
 import { CameraDetailPage } from './pages/CameraDetailPage';
 import { CamerasPage, type CameraViewMode } from './pages/CamerasPage';
 import { CapabilitiesPage } from './pages/CapabilitiesPage';
@@ -65,15 +65,26 @@ export function App() {
   );
 }
 
+const SB_COLLAPSED_STORAGE_KEY = 'vms-sb-collapsed';
+
+function readInitialSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SB_COLLAPSED_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 function AppInner() {
   const { isModelLoaded } = useModelControl();
   const [route, setRoute] = React.useState<RouteState>(() => parseLocation());
-  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState<boolean>(() =>
+    readInitialSidebarCollapsed(),
+  );
+  const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
   const [capMenuOpen, setCapMenuOpen] = React.useState(false);
   const [cmdOpen, setCmdOpen] = React.useState(false);
-  const [ctxPopoverOpen, setCtxPopoverOpen] = React.useState(false);
   const [camViewMode, setCamViewMode] = React.useState<CameraViewMode>('grouped');
-  const ctxAnchorRef = React.useRef<HTMLDivElement | null>(null);
 
   const [stats, setStats] = React.useState<OverviewStatsResponse | null>(null);
   const [topology, setTopology] = React.useState<TopologyResponse | null>(null);
@@ -83,43 +94,63 @@ function AppInner() {
   const [loading, setLoading] = React.useState(true);
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
 
-  const addToast = React.useCallback((tone: ToastMessage['tone'], text: string) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, tone, text }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3400);
-  }, []);
+  const addToast = React.useCallback(
+    (tone: ToastMessage['tone'], text: string, opts?: ToastOptions) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setToasts((prev) => [
+        ...prev.slice(-3),
+        { id, tone, text, stamp: opts?.stamp, sub: opts?.sub },
+      ]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3600);
+    },
+    [],
+  );
 
   const navigate = React.useCallback((target: string) => {
     const url = new URL(target, window.location.origin);
     window.history.pushState({}, '', `${url.pathname}${url.search}`);
     setRoute(parseLocation());
+    setMobileDrawerOpen(false);
   }, []);
 
   React.useEffect(() => {
-    const onPop = () => setRoute(parseLocation());
+    try {
+      window.localStorage.setItem(SB_COLLAPSED_STORAGE_KEY, sidebarCollapsed ? 'true' : 'false');
+    } catch {
+      // ignore quota or restricted storage
+    }
+  }, [sidebarCollapsed]);
+
+  React.useEffect(() => {
+    const onPop = () => {
+      setRoute(parseLocation());
+      setMobileDrawerOpen(false);
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  React.useEffect(() => {
-    if (!ctxPopoverOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (ctxAnchorRef.current && !ctxAnchorRef.current.contains(e.target as Node)) {
-        setCtxPopoverOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', onDown);
-    return () => window.removeEventListener('mousedown', onDown);
-  }, [ctxPopoverOpen]);
-
-  // Global keyboard shortcuts: `[` toggles sidebar collapse, Cmd/Ctrl+K opens quick search
+  // Global keyboard shortcuts: Cmd/Ctrl+B or `[` toggles sidebar collapse, Cmd/Ctrl+K opens quick search
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCmdOpen((v) => !v);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        if (window.innerWidth <= 960) {
+          setMobileDrawerOpen((v) => !v);
+        } else {
+          setSidebarCollapsed((v) => !v);
+        }
+        return;
+      }
+      if (e.key === 'Escape' && mobileDrawerOpen) {
+        setMobileDrawerOpen(false);
         return;
       }
       if (
@@ -134,7 +165,7 @@ function AppInner() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [mobileDrawerOpen]);
 
   const refreshAll = React.useCallback(async () => {
     try {
@@ -173,7 +204,7 @@ function AppInner() {
           if (msg.type === 'alert_created') {
             addToast('warn', `新预警：${msg.kindLabel} (${msg.cameraId})`);
             refreshAll();
-          } else if (msg.type === 'alert_reviewed') {
+          } else if (msg.type === 'alert_reviewed' || msg.type === 'model_state_changed') {
             refreshAll();
           }
         } catch {
@@ -198,6 +229,10 @@ function AppInner() {
   const totalCams = stats?.kpi.totalCameras ?? cameras.length;
   const healthyCams = stats?.kpi.healthyCameras ?? totalCams;
   const highlightedServiceId = route.query.get('service');
+  const resourceSummary = React.useMemo(
+    () => computeResourceSummary(topology, isModelLoaded),
+    [topology, isModelLoaded],
+  );
 
   const activeCameraName =
     route.page === 'camera-detail' && route.cameraId
@@ -257,7 +292,7 @@ function AppInner() {
       path: '/search',
       icon: 'search',
       accent: '#7293F1',
-      badge: 'CLIP',
+      badge: '图文',
       badgeTone: 'neutral',
     },
     {
@@ -266,7 +301,7 @@ function AppInner() {
       path: '/track',
       icon: 'route',
       accent: '#39B26F',
-      badge: 'ReID',
+      badge: '跨镜',
       badgeTone: 'neutral',
     },
     {
@@ -275,7 +310,7 @@ function AppInner() {
       path: '/resources',
       icon: 'activity',
       accent: '#00B0C2',
-      badge: `${topology?.budget.utilizationPct ?? 0}%`,
+      badge: `${resourceSummary.ramPctInt}%`,
       badgeTone: 'neutral',
     },
     {
@@ -288,37 +323,23 @@ function AppInner() {
     },
   ];
 
-  // Compact host RAM & CPU summary for topbar pill (synced with loaded/unloaded models!)
-  const totalRamEstMb = React.useMemo(() => {
-    const svcs = topology?.services ?? [];
-    const modelsMb = svcs.reduce(
-      (acc, s) =>
-        !isModelLoaded(s.serviceId)
-          ? acc
-          : acc +
-            (s.process.online
-              ? s.model.sizeMb * 2.55 + 110 + (s.serviceId === '09' ? 420 : 0)
-              : s.model.sizeMb),
-      0,
-    );
-    return Math.round(modelsMb + 1480);
-  }, [topology, isModelLoaded]);
-  const loadedCount = (topology?.services ?? []).filter((s) => isModelLoaded(s.serviceId)).length;
-  const loadScale = (topology?.services.length ?? 9) > 0 ? loadedCount / (topology?.services.length ?? 9) : 1;
-  const topbarRamPct = Math.min(95, Math.round((totalRamEstMb / 16384) * 100));
-  const topbarCpuPct = Math.min(
-    92,
-    Math.max(8, Math.round((topology?.budget.activeEstimatedQps ?? 16) * 1.35 * loadScale + 4)),
-  );
-
   const isLockedViewport = route.page === 'review' || route.page === 'camera-detail';
 
   return (
     <div className="app-shell">
+      {mobileDrawerOpen && (
+        <div
+          className="sidebar-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileDrawerOpen(false)}
+        />
+      )}
+
       {/* Left Sidebar (sidebar-polish 5-knob single-spine geometry: 236px <-> 52px) */}
       <aside
         className="sidebar-root"
         data-collapsed={sidebarCollapsed ? 'true' : 'false'}
+        data-mobile-open={mobileDrawerOpen ? 'true' : 'false'}
         aria-label="主导航栏"
       >
         <div className="sidebar-header">
@@ -333,7 +354,7 @@ function AppInner() {
             className="collapse-btn"
             aria-expanded={!sidebarCollapsed}
             aria-label={sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'}
-            title="折叠 / 展开侧边栏（快捷键 [）"
+            title="折叠 / 展开侧边栏（⌘B）"
             onClick={() => setSidebarCollapsed((v) => !v)}
           >
             <KubaiIcon
@@ -477,6 +498,19 @@ function AppInner() {
       <div className="main-column">
         <header className="topbar">
           <div className="topbar-left">
+            <button
+              type="button"
+              className="mobile-nav-trigger"
+              aria-label={mobileDrawerOpen ? '关闭导航菜单' : '打开导航菜单'}
+              aria-expanded={mobileDrawerOpen}
+              onClick={() => setMobileDrawerOpen((v) => !v)}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+              </svg>
+            </button>
             {route.page === 'camera-detail' ? (
               <>
                 <button type="button" className="crumb-parent" onClick={() => navigate('/cameras')}>
@@ -500,10 +534,10 @@ function AppInner() {
                 <span className="page-meta-chip tnum">
                   {route.page === 'overview' && `在线健康 ${healthyCams}/${totalCams} · 待复核 ${pendingCount}`}
                   {route.page === 'cameras' && `共 ${cameras.length} 路点位 · 多视图纳管`}
-                  {route.page === 'capabilities' && `9 项视觉算法 · ${topology?.budget.utilizationPct ?? 0}% 算力`}
+                  {route.page === 'capabilities' && `9 项视觉算法 · 已载 ${resourceSummary.loadedCount}/${resourceSummary.totalServices} · ${resourceSummary.ramPctInt}% 算力`}
                   {route.page === 'review' && `高德交互地图 · 四象限单屏复核`}
-                  {route.page === 'search' && `Chinese-CLIP 离线语义与以图快搜`}
-                  {route.page === 'track' && `无头脸衣着跨镜头 ReID 轨迹还原`}
+                  {route.page === 'search' && `语义图文离线检索与以图快搜`}
+                  {route.page === 'track' && `无头脸衣着跨镜重识别轨迹还原`}
                   {route.page === 'resources' && `CPU / 内存 / 9 大模型实时占用分布`}
                 </span>
               </>
@@ -511,37 +545,6 @@ function AppInner() {
           </div>
 
           <div className="topbar-right">
-            {/* Clickable Claude-Context style CPU & RAM live indicator */}
-            <div className="popover-anchor" ref={ctxAnchorRef}>
-              <button
-                type="button"
-                className="v-btn topbar-ctx-btn tnum"
-                onClick={() => setCtxPopoverOpen((v) => !v)}
-                title="查看机器 CPU、内存与 9 项视觉模型详细占用"
-              >
-                <span className="topbar-mini-bar" aria-hidden="true">
-                  <i style={{ width: `${Math.min(40, topbarRamPct * 0.45)}%`, background: '#499DEE' }} />
-                  <i style={{ width: `${Math.min(24, topbarCpuPct * 0.35)}%`, background: '#E57A50' }} />
-                  <i style={{ width: '16%', background: '#39B26F' }} />
-                </span>
-                <span>内存 {topbarRamPct}%</span>
-                <span style={{ color: 'var(--border-control)' }}>|</span>
-                <span>CPU {topbarCpuPct}%</span>
-              </button>
-              {ctxPopoverOpen && (
-                <div className="topbar-ctx-popover">
-                  <ResourceContextCard
-                    topology={topology}
-                    onNavigate={(p) => {
-                      setCtxPopoverOpen(false);
-                      navigate(p);
-                    }}
-                    onToast={addToast}
-                  />
-                </div>
-              )}
-            </div>
-
             <button
               type="button"
               className="v-btn"
@@ -618,6 +621,7 @@ function AppInner() {
               initialEventId={route.query.get('event')}
               initialCameraId={route.query.get('camera')}
               initialState={route.query.get('state')}
+              productionMode={Boolean(topology?.productionMode)}
               onNavigate={navigate}
               onGlobalRefresh={refreshAll}
               onToast={addToast}
@@ -625,11 +629,16 @@ function AppInner() {
           )}
 
           {route.page === 'search' && (
-            <VisualSearchPage onNavigate={navigate} onToast={addToast} />
+            <VisualSearchPage topology={topology} onNavigate={navigate} onToast={addToast} />
           )}
 
           {route.page === 'track' && (
-            <CrossCameraTrackPage cameras={cameras} onNavigate={navigate} onToast={addToast} />
+            <CrossCameraTrackPage
+              cameras={cameras}
+              topology={topology}
+              onNavigate={navigate}
+              onToast={addToast}
+            />
           )}
 
           {route.page === 'resources' && (

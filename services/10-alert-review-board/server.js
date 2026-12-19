@@ -246,7 +246,7 @@ if(import.meta.main){
     /^\d+\.\d+\.\d+\.\d+$/.test(DESK_IP) && DESK_PASS?.length>=16
   if(lan)start(DESK_IP,port,{pass:DESK_PASS})
   else start('127.0.0.1',port)
-  start('127.0.0.1',port+100,{screen:true})
+  if(process.env.DISABLE_LEGACY_SCREEN!=='1')start('127.0.0.1',port+100,{screen:true})
   if(process.env.BOARD_ONLY!=='1'){
     visionState.warming=true
     analyze({warmup:true},{timeoutMs:90000}).then(status=>{

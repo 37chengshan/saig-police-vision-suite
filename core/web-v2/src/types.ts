@@ -85,6 +85,7 @@ export interface TopologyServiceNode {
   category: string;
   colorHue: number;
   iconName: string;
+  loaded?: boolean;
   model: {
     name: string;
     files: string[];
@@ -95,6 +96,8 @@ export interface TopologyServiceNode {
     host: string;
     port: number;
     online: boolean;
+    daemonAlive?: boolean;
+    suspended?: boolean;
     pingMs: number;
     avgLatencyMs: number;
     adapterCodec: string;
@@ -193,6 +196,7 @@ export interface AlertRecord {
   severity: number;
   confidence: number;
   priorityScore: number;
+  priorityReasons?: string[];
   summary: string;
   boxes: AlertBox[];
   metrics: Record<string, unknown>;

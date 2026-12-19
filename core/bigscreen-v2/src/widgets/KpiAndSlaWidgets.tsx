@@ -326,7 +326,8 @@ export const ResponseSlaWidget: React.FC<SlaProps> = ({ snapshot, propsConfig })
 
       <div className="bs-sla-stats">
         <div className="bs-sla-primary">
-          <span className="bs-sla-sec bs-num">{avgSec.toFixed(1)}s</span>
+          <span className="bs-sla-sec bs-num">{avgSec.toFixed(1)}</span>
+          <span className="bs-sla-label">s</span>
           <span className="bs-sla-label">平均人工核查</span>
         </div>
         <div className="bs-sla-meta bs-num">

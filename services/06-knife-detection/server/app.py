@@ -46,7 +46,7 @@ _LAST_ELAPSED_MS = 0.0
 _INFER_BUSY = False
 
 # 小米手机 USB 有线双流共享态（25 FPS 二进制视频流 + 10+ FPS 后台异步稳框跟踪数据流）
-USB_TCP_PORT = 3048
+USB_TCP_PORT = int(os.getenv("USB_TCP_PORT", "3049"))
 _STREAM_LOCK = threading.Lock()
 _VIDEO_COND = threading.Condition(_STREAM_LOCK)
 _EVENT_COND = threading.Condition(_STREAM_LOCK)

@@ -139,10 +139,10 @@ export const FlowTrendAreaWidget: React.FC<TrendProps> = ({ snapshot, propsConfi
               {density !== 'compact' && (
                 <text
                   x={padL - 7}
-                  y={y + 3}
+                  y={y + 3.5}
                   textAnchor="end"
                   fill="var(--bs-text-muted)"
-                  fontSize={10}
+                  fontSize={11}
                   className="bs-num"
                 >
                   {val}
@@ -151,10 +151,10 @@ export const FlowTrendAreaWidget: React.FC<TrendProps> = ({ snapshot, propsConfi
               {density !== 'compact' && dualAxis && (
                 <text
                   x={padL + chartW + 7}
-                  y={y + 3}
+                  y={y + 3.5}
                   textAnchor="start"
                   fill="var(--bs-text-muted)"
-                  fontSize={10}
+                  fontSize={11}
                   className="bs-num"
                 >
                   {Math.round(maxVeh * (1 - t))}
@@ -251,7 +251,7 @@ export const FlowTrendAreaWidget: React.FC<TrendProps> = ({ snapshot, propsConfi
                 y={padT + chartH + 16}
                 textAnchor="middle"
                 fill="var(--bs-text-muted)"
-                fontSize={10}
+                fontSize={11}
                 className="bs-num"
               >
                 {formatHm(d.ts)}
