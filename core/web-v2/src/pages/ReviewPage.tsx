@@ -2,6 +2,7 @@ import * as React from 'react';
 import { api, formatClockTime, formatRelativeTime } from '../api/client';
 import { InteractiveMap } from '../components/InteractiveMap';
 import { KubaiIcon } from '../components/KubaiIcon';
+import { SortableTh, useTableSort } from '../components/TableSort';
 import { useModelControl, type LiveReviewAlert } from '../state/modelControl';
 import {
   ALERT_STATE_META,
@@ -373,6 +374,22 @@ export function ReviewPage({
     }
     return merged.sort((a, b) => b.reviewedAtMs - a.reviewedAtMs);
   }, [liveAudits, backendAudits]);
+
+  const {
+    sort: auditSort,
+    toggleSort: toggleAuditSort,
+    sortedRows: sortedAudits,
+  } = useTableSort(audits, {
+    time: (row) => row.reviewedAtMs,
+    eventId: (row) => row.eventId,
+    actor: (row) => row.actor,
+    state: (row) => {
+      const before = ALERT_STATE_META[row.beforeState]?.label ?? row.beforeState;
+      const after = (ALERT_STATE_META[row.afterState] ?? ALERT_STATE_META.pending).label;
+      return `${before} → ${after}`;
+    },
+    reason: (row) => row.reason || '已复核',
+  });
 
   React.useEffect(() => {
     setSelectedId((prev) => {
@@ -1315,7 +1332,7 @@ export function ReviewPage({
                       height: 22,
                       padding: '0 7px',
                       fontSize: 11,
-                      background: catFilter === cf.key ? 'var(--bg-active)' : '#FFFFFF',
+                      background: catFilter === cf.key ? 'var(--bg-active)' : 'var(--bg-panel)',
                       borderColor: catFilter === cf.key ? 'var(--border-seal)' : 'var(--border-hairline)',
                       color: catFilter === cf.key ? 'var(--ink-primary)' : 'var(--ink-muted)',
                       fontWeight: catFilter === cf.key ? 600 : 400,
@@ -1333,7 +1350,7 @@ export function ReviewPage({
                     padding: '0 7px',
                     fontSize: 11,
                     marginLeft: 'auto',
-                    background: stateFilter === 'pending' ? 'var(--sem-amber-tint)' : '#FFFFFF',
+                    background: stateFilter === 'pending' ? 'var(--sem-amber-tint)' : 'var(--bg-panel)',
                     color: stateFilter === 'pending' ? 'var(--sem-amber-ink)' : 'var(--ink-muted)',
                   }}
                   onClick={() => setStateFilter((s) => (s === 'pending' ? 'all' : 'pending'))}
@@ -1466,15 +1483,25 @@ export function ReviewPage({
             <table className="v-table">
               <thead>
                 <tr>
-                  <th style={{ width: 82 }}>复核时间</th>
-                  <th style={{ width: 124 }}>预警编号</th>
-                  <th style={{ width: 82 }}>值班席</th>
-                  <th style={{ width: 140 }}>状态流转</th>
-                  <th>人工复核留痕说明</th>
+                  <SortableTh sortKey="time" sort={auditSort} onToggle={toggleAuditSort} style={{ width: 88 }}>
+                    复核时间
+                  </SortableTh>
+                  <SortableTh sortKey="eventId" sort={auditSort} onToggle={toggleAuditSort} style={{ width: 124 }}>
+                    预警编号
+                  </SortableTh>
+                  <SortableTh sortKey="actor" sort={auditSort} onToggle={toggleAuditSort} style={{ width: 84 }}>
+                    值班席
+                  </SortableTh>
+                  <SortableTh sortKey="state" sort={auditSort} onToggle={toggleAuditSort} style={{ width: 140 }}>
+                    状态流转
+                  </SortableTh>
+                  <SortableTh sortKey="reason" sort={auditSort} onToggle={toggleAuditSort}>
+                    人工复核留痕说明
+                  </SortableTh>
                 </tr>
               </thead>
               <tbody>
-                {audits.map((row) => {
+                {sortedAudits.map((row) => {
                   const before = ALERT_STATE_META[row.beforeState]?.label ?? row.beforeState;
                   const after = ALERT_STATE_META[row.afterState] ?? ALERT_STATE_META.pending;
                   return (

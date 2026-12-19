@@ -297,7 +297,9 @@ export type KubaiIconKey =
   | 'arrow-right'
   | 'bell-ring'
   | 'activity'
-  | 'clipboard-check';
+  | 'clipboard-check'
+  | 'sun'
+  | 'moon';
 
 export interface CapabilityTheme {
   serviceId: string;
@@ -325,8 +327,8 @@ export const CAPABILITY_THEMES: Record<string, CapabilityTheme> = {
     icon: 'users-round',
     hue: 230,
     solid: '#00A7E0',
-    ink: '#006FA0',
-    tint: '#E4F7FF',
+    ink: 'var(--cap-01-ink)',
+    tint: 'var(--cap-01-tint)',
     description: '重点路段断面客流密度、净流入曲线与拥挤分级预警',
   },
   '02': {
@@ -337,8 +339,8 @@ export const CAPABILITY_THEMES: Record<string, CapabilityTheme> = {
     icon: 'gauge',
     hue: 175,
     solid: '#00B493',
-    ink: '#007B5F',
-    tint: '#E4F9F2',
+    ink: 'var(--cap-02-ink)',
+    tint: 'var(--cap-02-tint)',
     description: '机动车与非机动车流量分类、轨迹测速与禁行闯入预警',
   },
   '03': {
@@ -349,8 +351,8 @@ export const CAPABILITY_THEMES: Record<string, CapabilityTheme> = {
     icon: 'heart-pulse',
     hue: 28,
     solid: '#E47164',
-    ink: '#A23E35',
-    tint: '#FFEEEB',
+    ink: 'var(--cap-03-ink)',
+    tint: 'var(--cap-03-tint)',
     description: '12 关节姿态失衡监测与人员倒地未起辅助救助提醒',
   },
   '04': {
@@ -361,8 +363,8 @@ export const CAPABILITY_THEMES: Record<string, CapabilityTheme> = {
     icon: 'flame',
     hue: 55,
     solid: '#DB7D32',
-    ink: '#9B4900',
-    tint: '#FFF0E5',
+    ink: 'var(--cap-04-ink)',
+    tint: 'var(--cap-04-tint)',
     description: '3D 时空动作流肢体推搡与剧烈肢体冲突实时预警',
   },
   '05': {
@@ -373,8 +375,8 @@ export const CAPABILITY_THEMES: Record<string, CapabilityTheme> = {
     icon: 'radar',
     hue: 318,
     solid: '#BD79D2',
-    ink: '#824694',
-    tint: '#FBEFFE',
+    ink: 'var(--cap-05-ink)',
+    tint: 'var(--cap-05-tint)',
     description: '多人紧邻空间聚簇识别与超阈值时长滞留研判',
   },
   '06': {
@@ -385,8 +387,8 @@ export const CAPABILITY_THEMES: Record<string, CapabilityTheme> = {
     icon: 'siren',
     hue: 18,
     solid: '#E36F76',
-    ink: '#A23C45',
-    tint: '#FFEDED',
+    ink: 'var(--cap-06-ink)',
+    tint: 'var(--cap-06-tint)',
     description: '持刀与危险长条锐器双段核验检出与高优先级推送',
   },
   '07': {
@@ -397,8 +399,8 @@ export const CAPABILITY_THEMES: Record<string, CapabilityTheme> = {
     icon: 'route',
     hue: 155,
     solid: '#39B26F',
-    ink: '#00793F',
-    tint: '#E8F9ED',
+    ink: 'var(--cap-07-ink)',
+    tint: 'var(--cap-07-tint)',
     description: '零人脸衣着步态特征跨多路点位时空接力轨迹还原',
   },
   '08': {
@@ -409,8 +411,8 @@ export const CAPABILITY_THEMES: Record<string, CapabilityTheme> = {
     icon: 'package',
     hue: 40,
     solid: '#E2754F',
-    ink: '#A0421D',
-    tint: '#FFEFE8',
+    ink: 'var(--cap-08-ink)',
+    tint: 'var(--cap-08-tint)',
     description: '重点区域异常全遮面与超大箱包尺寸标尺辅助识别',
   },
   '09': {
@@ -421,8 +423,8 @@ export const CAPABILITY_THEMES: Record<string, CapabilityTheme> = {
     icon: 'search',
     hue: 350,
     solid: '#D96FA5',
-    ink: '#993D6E',
-    tint: '#FFEDF6',
+    ink: 'var(--cap-09-ink)',
+    tint: 'var(--cap-09-tint)',
     description: '自然语言中文描述秒级检索历史抓拍离线向量归档',
   },
 };
@@ -439,8 +441,8 @@ export function getCapabilityTheme(serviceId: string): CapabilityTheme {
       icon: 'activity',
       hue: 250,
       solid: '#499DEE',
-      ink: '#0F66AC',
-      tint: '#E8F5FF',
+      ink: 'var(--sem-blue-ink)',
+      tint: 'var(--sem-blue-tint)',
       description: '视觉分析服务',
     }
   );
@@ -457,10 +459,10 @@ export const ALERT_STATE_META: Record<
   string,
   { label: string; solid: string; ink: string; tint: string }
 > = {
-  pending: { label: '待复核', solid: '#C68C00', ink: '#8A5700', tint: '#FCF2E2' },
-  confirmed: { label: '已确认', solid: '#E36F76', ink: '#A23C45', tint: '#FFEDED' },
-  resolved: { label: '已闭环', solid: '#39B26F', ink: '#00793F', tint: '#E8F9ED' },
-  falseAlarm: { label: '已排误', solid: '#6B7280', ink: '#4B5563', tint: '#F3F4F6' },
+  pending: { label: '待复核', solid: '#C68C00', ink: 'var(--sem-amber-ink)', tint: 'var(--sem-amber-tint)' },
+  confirmed: { label: '已确认', solid: '#E36F76', ink: 'var(--sem-red-ink)', tint: 'var(--sem-red-tint)' },
+  resolved: { label: '已闭环', solid: '#39B26F', ink: 'var(--sem-green-ink)', tint: 'var(--sem-green-tint)' },
+  falseAlarm: { label: '已排误', solid: '#6B7280', ink: 'var(--ink-secondary)', tint: 'var(--bg-subtle)' },
 };
 
 export const PROTOCOL_LABELS: Record<string, string> = {
@@ -471,3 +473,24 @@ export const PROTOCOL_LABELS: Record<string, string> = {
   http_mjpeg: 'HTTP MJPEG',
   usb_uvc: 'USB 采集卡',
 };
+
+export const STANDALONE_WORKBENCH_PORTS: Record<string, number> = {
+  '01': 3171,
+  '02': 3048,
+  '03': 4303,
+  '04': 4304,
+  '05': 3175,
+  '06': 3046,
+  '07': 3177,
+  '08': 4308,
+  '09': 3146,
+};
+
+export function getStandaloneWorkbenchUrl(serviceId: string, port?: number): string {
+  const resolvedPort = port && port > 0 ? port : STANDALONE_WORKBENCH_PORTS[serviceId];
+  if (resolvedPort) {
+    const host = window.location.hostname || '127.0.0.1';
+    return `${window.location.protocol}//${host}:${resolvedPort}/`;
+  }
+  return `/m/${encodeURIComponent(serviceId)}`;
+}

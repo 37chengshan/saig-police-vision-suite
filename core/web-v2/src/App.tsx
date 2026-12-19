@@ -12,10 +12,13 @@ import { OverviewPage } from './pages/OverviewPage';
 import { ResourcesPage } from './pages/ResourcesPage';
 import { ReviewPage } from './pages/ReviewPage';
 import { VisualSearchPage } from './pages/VisualSearchPage';
+import { LocalWebcamProvider, useLocalWebcam } from './state/localWebcam';
 import { ModelControlProvider, useModelControl } from './state/modelControl';
+import { ThemeProvider, useTheme } from './state/theme';
 import {
   CAPABILITY_ORDER,
   getCapabilityTheme,
+  getStandaloneWorkbenchUrl,
   type AlertRecord,
   type CameraListItem,
   type KubaiIconKey,
@@ -59,9 +62,13 @@ function parseLocation(): RouteState {
 
 export function App() {
   return (
-    <ModelControlProvider>
-      <AppInner />
-    </ModelControlProvider>
+    <ThemeProvider>
+      <LocalWebcamProvider>
+        <ModelControlProvider>
+          <AppInner />
+        </ModelControlProvider>
+      </LocalWebcamProvider>
+    </ThemeProvider>
   );
 }
 
@@ -77,6 +84,8 @@ function readInitialSidebarCollapsed(): boolean {
 
 function AppInner() {
   const { isModelLoaded } = useModelControl();
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const { syncCameras } = useLocalWebcam();
   const [route, setRoute] = React.useState<RouteState>(() => parseLocation());
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState<boolean>(() =>
     readInitialSidebarCollapsed(),
@@ -178,6 +187,7 @@ function AppInner() {
       setStats(sRes);
       setTopology(tRes);
       setCameras(cRes.cameras);
+      syncCameras(cRes.cameras);
       setAlerts(qRes.alerts);
       setEngineOnline(true);
     } catch {
@@ -185,7 +195,7 @@ function AppInner() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [syncCameras]);
 
   React.useEffect(() => {
     refreshAll();
@@ -220,10 +230,10 @@ function AppInner() {
   const openPublicScreen = React.useCallback(() => {
     const publicPort = String(3000 + 147);
     const host = window.location.hostname || '127.0.0.1';
-    const url = `${window.location.protocol}//${host}:${publicPort}/?from=vms`;
+    const url = `${window.location.protocol}//${host}:${publicPort}/?from=vms&theme=${resolvedTheme}`;
     window.open(url, '_blank', 'noopener,noreferrer');
     addToast('info', '已在新标签页打开独立无图公共投屏大屏');
-  }, [addToast]);
+  }, [addToast, resolvedTheme]);
 
   const pendingCount = stats?.kpi.pendingAlerts ?? alerts.filter((a) => a.state === 'pending').length;
   const totalCams = stats?.kpi.totalCameras ?? cameras.length;
@@ -428,6 +438,7 @@ function AppInner() {
                     <div className="nav-sublist">
                       {CAPABILITY_ORDER.map((sid) => {
                         const theme = getCapabilityTheme(sid);
+                        const svcPort = topology?.services.find((s) => s.serviceId === sid)?.process.port;
                         const subActive =
                           route.page === 'capabilities' && highlightedServiceId === sid;
                         return (
@@ -443,6 +454,20 @@ function AppInner() {
                               <KubaiIcon name={theme.icon} size={14} color={theme.solid} trigger="parent" />
                             </span>
                             <span className="nav-label">{theme.name}</span>
+                            <span
+                              className="nav-sub-ext"
+                              title={`打开「${theme.name}」独立工作台`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                window.open(
+                                  getStandaloneWorkbenchUrl(sid, svcPort),
+                                  '_blank',
+                                  'noopener,noreferrer',
+                                );
+                              }}
+                            >
+                              ↗
+                            </span>
                           </button>
                         );
                       })}
@@ -532,13 +557,13 @@ function AppInner() {
                   {route.page === 'resources' && '算力与模型监控'}
                 </h1>
                 <span className="page-meta-chip tnum">
-                  {route.page === 'overview' && `在线健康 ${healthyCams}/${totalCams} · 待复核 ${pendingCount}`}
-                  {route.page === 'cameras' && `共 ${cameras.length} 路点位 · 多视图纳管`}
-                  {route.page === 'capabilities' && `9 项视觉算法 · 已载 ${resourceSummary.loadedCount}/${resourceSummary.totalServices} · ${resourceSummary.ramPctInt}% 算力`}
-                  {route.page === 'review' && `高德交互地图 · 四象限单屏复核`}
-                  {route.page === 'search' && `语义图文离线检索与以图快搜`}
-                  {route.page === 'track' && `无头脸衣着跨镜重识别轨迹还原`}
-                  {route.page === 'resources' && `CPU / 内存 / 9 大模型实时占用分布`}
+                  {route.page === 'overview' && `${healthyCams}/${totalCams} 在线 · 待审 ${pendingCount}`}
+                  {route.page === 'cameras' && `${cameras.length} 路点位`}
+                  {route.page === 'capabilities' && `${resourceSummary.loadedCount}/${resourceSummary.totalServices} 引擎 · ${resourceSummary.ramPctInt}%`}
+                  {route.page === 'review' && `待复核 ${pendingCount}`}
+                  {route.page === 'search' && `语义图文索引`}
+                  {route.page === 'track' && `跨镜重识别`}
+                  {route.page === 'resources' && `${resourceSummary.ramPctInt}% 内存`}
                 </span>
               </>
             )}
@@ -551,9 +576,26 @@ function AppInner() {
               onClick={() => setCmdOpen(true)}
               style={{ gap: 8 }}
             >
-              <KubaiIcon name="search" size={14} color="#6B7280" trigger="none" />
+              <KubaiIcon name="search" size={14} color="var(--ink-muted)" trigger="none" />
               <span style={{ color: 'var(--ink-muted)' }}>全局检索</span>
               <span className="kbd-hint">⌘K</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-theme-toggle"
+              className="v-btn v-theme-toggle"
+              data-kubai-trigger
+              title={resolvedTheme === 'dark' ? '当前深色主题 · 点击切换浅色' : '当前浅色主题 · 点击切换深色'}
+              aria-label={resolvedTheme === 'dark' ? '切换浅色主题' : '切换深色主题'}
+              onClick={toggleTheme}
+            >
+              <KubaiIcon
+                name={resolvedTheme === 'dark' ? 'sun' : 'moon'}
+                size={15}
+                color={resolvedTheme === 'dark' ? '#FBBF24' : '#499DEE'}
+                trigger="parent"
+              />
             </button>
 
             <button

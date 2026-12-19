@@ -2,9 +2,11 @@ import * as React from 'react';
 import { api } from '../api/client';
 import { BindingPopover } from '../components/BindingPopover';
 import { KubaiIcon } from '../components/KubaiIcon';
-import { getThresholdSummary, useModelControl } from '../state/modelControl';
+import { SortableTh, useTableSort } from '../components/TableSort';
+import { getThresholdSummary, useModelControl, type ModelThresholds } from '../state/modelControl';
 import {
   getCapabilityTheme,
+  getStandaloneWorkbenchUrl,
   type CameraListItem,
   type TopologyResponse,
   type TopologyServiceNode,
@@ -94,6 +96,47 @@ export function CapabilitiesPage({
   const onlineCount = topology?.services.filter((s) => s.process.online).length ?? 0;
   const totalBindings = topology?.bindings.filter((b) => b.enabled).length ?? 0;
 
+  const getThresholdNumeric = (serviceId: string, t: ModelThresholds): number => {
+    switch (serviceId) {
+      case '01':
+        return t.crowdWarnCount;
+      case '02':
+        return t.bikeSpeedLimit;
+      case '03':
+        return Math.round(t.fallConf * 100);
+      case '04':
+        return Math.round(t.conflictScore * 100);
+      case '05':
+        return t.gatherMinPeople;
+      case '06':
+        return Math.round(t.knifeConf * 100);
+      case '07':
+        return Math.round(t.reidMinScore * 100);
+      case '08':
+        return Math.round(t.maskParcelConf * 100);
+      case '09':
+        return t.clipMinPct;
+      default:
+        return 0;
+    }
+  };
+
+  const {
+    sort: capSort,
+    toggleSort: toggleCapSort,
+    sortedRows: sortedServices,
+  } = useTableSort(services, {
+    capability: (s) => s.name,
+    model: (s) => s.model.sizeMb,
+    loaded: (s) => {
+      if (!isModelLoaded(s.serviceId)) return 1_000_000;
+      if (!s.process.online) return 999_999;
+      return s.process.pingMs;
+    },
+    threshold: (s) => getThresholdNumeric(s.serviceId, thresholds),
+    cameras: (s) => s.boundCameras.length,
+  });
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* Top compact compute & service summary strip */}
@@ -178,16 +221,26 @@ export function CapabilitiesPage({
             <thead>
               <tr>
                 <th style={{ width: 28 }} />
-                <th style={{ width: 150 }}>视觉功能</th>
-                <th style={{ width: 220 }}>底层模型与计算设备</th>
-                <th style={{ width: 112 }}>模型加载</th>
-                <th style={{ width: 175 }}>告警阈值（实时生效）</th>
-                <th>已绑定摄像头</th>
+                <SortableTh sortKey="capability" sort={capSort} onToggle={toggleCapSort} style={{ width: 150 }}>
+                  视觉功能
+                </SortableTh>
+                <SortableTh sortKey="model" sort={capSort} onToggle={toggleCapSort} style={{ width: 220 }}>
+                  底层模型与计算设备
+                </SortableTh>
+                <SortableTh sortKey="loaded" sort={capSort} onToggle={toggleCapSort} style={{ width: 112 }}>
+                  模型加载
+                </SortableTh>
+                <SortableTh sortKey="threshold" sort={capSort} onToggle={toggleCapSort} style={{ width: 175 }}>
+                  告警阈值（实时生效）
+                </SortableTh>
+                <SortableTh sortKey="cameras" sort={capSort} onToggle={toggleCapSort}>
+                  已绑定摄像头
+                </SortableTh>
                 <th style={{ width: 102, textAlign: 'right' }}>绑定管理</th>
               </tr>
             </thead>
             <tbody>
-              {services.map((svc) => {
+              {sortedServices.map((svc) => {
                 const theme = getCapabilityTheme(svc.serviceId);
                 const isOpen = expandedId === svc.serviceId;
                 const loaded = isModelLoaded(svc.serviceId);
@@ -309,7 +362,7 @@ export function CapabilitiesPage({
                       className="is-clickable"
                       data-kubai-trigger
                       style={{
-                        background: isOpen ? 'rgba(11, 12, 14, 0.025)' : undefined,
+                        background: isOpen ? 'var(--bg-hover)' : undefined,
                       }}
                       onClick={() => setExpandedId(isOpen ? null : svc.serviceId)}
                     >
@@ -402,7 +455,7 @@ export function CapabilitiesPage({
                                   style={{
                                     background: theme.tint,
                                     color: theme.ink,
-                                    borderColor: 'rgba(15,17,21,0.06)',
+                                    borderColor: 'var(--border-subtle)',
                                   }}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -418,25 +471,42 @@ export function CapabilitiesPage({
                         </div>
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                        <button
-                          type="button"
-                          className="v-btn v-btn-xs"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPopoverState({
-                              service: svc,
-                              rect: e.currentTarget.getBoundingClientRect(),
-                            });
-                          }}
-                        >
-                          增删绑定 ▾
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <button
+                            type="button"
+                            className="v-btn v-btn-xs"
+                            title={`在新标签页独立打开「${theme.name}」专项工作台 (:${svc.process.port})`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              window.open(
+                                getStandaloneWorkbenchUrl(svc.serviceId, svc.process.port),
+                                '_blank',
+                                'noopener,noreferrer',
+                              );
+                            }}
+                          >
+                            独立工作台 ↗
+                          </button>
+                          <button
+                            type="button"
+                            className="v-btn v-btn-xs"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPopoverState({
+                                service: svc,
+                                rect: e.currentTarget.getBoundingClientRect(),
+                              });
+                            }}
+                          >
+                            增删绑定 ▾
+                          </button>
+                        </div>
                       </td>
                     </tr>
 
                     {isOpen && (
                       <tr>
-                        <td colSpan={7} style={{ background: '#FAFBFD', padding: '10px 16px 12px 38px', height: 'auto' }}>
+                        <td colSpan={7} style={{ background: 'var(--bg-surface-2)', padding: '10px 16px 12px 38px', height: 'auto' }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                               <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
@@ -463,7 +533,7 @@ export function CapabilitiesPage({
                                       style={{
                                         padding: '7px 10px',
                                         borderRadius: 7,
-                                        background: '#FFFFFF',
+                                        background: 'var(--bg-panel)',
                                         border: '1px solid var(--border-hairline)',
                                         display: 'flex',
                                         alignItems: 'center',

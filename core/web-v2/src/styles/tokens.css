@@ -10,16 +10,25 @@
 }
 
 :root {
-  /* 90% cold white & neutral slate surfaces */
+  /* Standard light-dark color-scheme mapped to <meta name="color-scheme"> override */
+  color-scheme: light dark;
+
+  /* 90% cold white (light) / deep carbon #0B0C0E + elevated slate (dark) */
   --bg-canvas: #F8F9FA;
   --bg-panel: #FFFFFF;
+  --bg-elevated: #FFFFFF;
   --bg-subtle: #F3F4F6;
-  --bg-hover: rgba(11, 12, 14, 0.032);
-  --bg-active: rgba(11, 12, 14, 0.055);
+  --bg-surface-2: #FAFBFD;
+  --bg-surface-3: #F1F3F5;
+  --bg-hover: rgba(11, 12, 14, 0.035);
+  --bg-active: rgba(11, 12, 14, 0.06);
   --bg-seal: rgba(15, 17, 20, 0.035);
   --bg-seal-hover: rgba(15, 17, 20, 0.075);
+  --bg-backdrop: rgba(15, 17, 21, 0.28);
+  --bg-backdrop-soft: rgba(15, 17, 21, 0.14);
+  --bg-overlay-glass: rgba(255, 255, 255, 0.92);
 
-  /* Optical darkroom stage for video & forensic evidence only */
+  /* Optical darkroom stage for video & forensic evidence only (always dark) */
   --stage-surface: rgb(9, 13, 22);
   --stage-elevated: #111827;
   --stage-border: rgba(255, 255, 255, 0.1);
@@ -28,6 +37,7 @@
   --border-hairline: #E6E8EC;
   --border-subtle: #EEF0F3;
   --border-control: #DCE0E6;
+  --border-control-hover: #B6BDC9;
   --border-seal: #181A1F;
 
   /* Neutral inks */
@@ -38,24 +48,35 @@
 
   /* Shadows */
   --shadow-xs: 0 1px 2px rgba(15, 17, 21, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 17, 21, 0.08);
+  --shadow-card-hover: 0 2px 8px rgba(15, 17, 21, 0.05);
   --shadow-popover: 0 10px 28px rgba(15, 17, 21, 0.12), 0 1px 3px rgba(15, 17, 21, 0.06);
+  --shadow-drawer: -8px 0 32px rgba(15, 17, 21, 0.12);
 
-  /* OKLCH Equal-Luminance Semantic Palette (L=0.68 C=0.145 solid / L=0.50 ink / L=0.965 tint) */
+  /* Semantic Palette (light calibrated / dark translucent low-glare tint + luminous ink) */
   --sem-green-solid: #39B26F;
   --sem-green-ink: #00793F;
   --sem-green-tint: #E8F9ED;
+  --sem-green-tint-hover: #D6F4E0;
+  --sem-green-border: rgba(0, 121, 63, 0.34);
+  --sem-green-row: #F0FAF4;
 
   --sem-red-solid: #E36F76;
   --sem-red-ink: #A23C45;
   --sem-red-tint: #FFEDED;
+  --sem-red-tint-hover: #FFE0E0;
+  --sem-red-border: rgba(162, 60, 69, 0.34);
+  --sem-red-row: #FFF8F8;
 
   --sem-amber-solid: #C68C00;
   --sem-amber-ink: #8A5700;
   --sem-amber-tint: #FCF2E2;
+  --sem-amber-border: rgba(180, 83, 9, 0.34);
 
   --sem-blue-solid: #499DEE;
   --sem-blue-ink: #0F66AC;
   --sem-blue-tint: #E8F5FF;
+  --sem-blue-row: #F4F7FC;
 
   --sem-cyan-solid: #00B0C2;
   --sem-cyan-ink: #007787;
@@ -65,18 +86,232 @@
   --sem-indigo-ink: #6651A9;
   --sem-indigo-tint: #F3F1FF;
 
+  /* 9 Capabilities Theme Tokens */
+  --cap-01-ink: #006FA0;
+  --cap-01-tint: #E4F7FF;
+  --cap-02-ink: #007B5F;
+  --cap-02-tint: #E4F9F2;
+  --cap-03-ink: #A23E35;
+  --cap-03-tint: #FFEEEB;
+  --cap-04-ink: #9B4900;
+  --cap-04-tint: #FFF0E5;
+  --cap-05-ink: #824694;
+  --cap-05-tint: #FBEFFE;
+  --cap-06-ink: #A23C45;
+  --cap-06-tint: #FFEDED;
+  --cap-07-ink: #00793F;
+  --cap-07-tint: #E8F9ED;
+  --cap-08-ink: #A0421D;
+  --cap-08-tint: #FFEFE8;
+  --cap-09-ink: #993D6E;
+  --cap-09-tint: #FFEDF6;
+
+  /* Interactive Vector GIS Map Tokens */
+  --map-bg: #F4F6F9;
+  --map-canvas: #F5F7FA;
+  --map-grid: #E5E9F0;
+  --map-river-0: #DCECFB;
+  --map-river-1: #CBE2F7;
+  --map-river-label: #5D84A8;
+  --map-block-fill: #ECEFF4;
+  --map-block-stroke: #DCE1EA;
+  --map-plaza-fill: #F3EFEA;
+  --map-plaza-stroke: #DDD6CC;
+  --map-road-stroke: #D7DCE5;
+  --map-road-fill: #FFFFFF;
+  --map-pin-core: #FFFFFF;
+  --map-pin-selected-ring: #0F1115;
+  --map-label-bg: rgba(255, 255, 255, 0.92);
+  --map-label-selected-bg: #0F1115;
+  --map-label-selected-ink: #FFFFFF;
+
+  /* Native browser UI theming */
+  --accent-ui: #00A7E0;
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(15, 17, 21, 0.18);
+  --selection-bg: rgba(0, 167, 224, 0.18);
+  --selection-ink: #0F1115;
+  --switch-track: #E5E7EB;
+  --switch-border: #D1D5DB;
+  --switch-thumb: #FFFFFF;
+
   /* Radii & Motion */
   --radius-sm: 6px;
   --radius-md: 7px;
   --radius-lg: 10px;
   --ease-out-fast: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-kubai: cubic-bezier(0.22, 1, 0.36, 1);
+
+  accent-color: var(--accent-ui);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Reflect explicit <meta name="color-scheme"> override back into CSS color-scheme */
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+/* Modern light-dark() dynamic tokens (Baseline Widely Available) */
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg-canvas: light-dark(#F8F9FA, #0B0C0E);
+    --bg-panel: light-dark(#FFFFFF, #121418);
+    --bg-elevated: light-dark(#FFFFFF, #181B22);
+    --bg-subtle: light-dark(#F3F4F6, #1A1E26);
+    --bg-surface-2: light-dark(#FAFBFD, #15181F);
+    --bg-surface-3: light-dark(#F1F3F5, #1D212B);
+    --bg-hover: light-dark(rgba(11, 12, 14, 0.035), rgba(255, 255, 255, 0.052));
+    --bg-active: light-dark(rgba(11, 12, 14, 0.06), rgba(255, 255, 255, 0.088));
+    --bg-seal: light-dark(rgba(15, 17, 20, 0.035), rgba(255, 255, 255, 0.06));
+    --bg-seal-hover: light-dark(rgba(15, 17, 20, 0.075), rgba(255, 255, 255, 0.11));
+    --bg-backdrop: light-dark(rgba(15, 17, 21, 0.28), rgba(0, 0, 0, 0.56));
+    --bg-backdrop-soft: light-dark(rgba(15, 17, 21, 0.14), rgba(0, 0, 0, 0.42));
+    --bg-overlay-glass: light-dark(rgba(255, 255, 255, 0.92), rgba(18, 20, 24, 0.9));
+
+    --border-hairline: light-dark(#E6E8EC, rgba(255, 255, 255, 0.085));
+    --border-subtle: light-dark(#EEF0F3, rgba(255, 255, 255, 0.055));
+    --border-control: light-dark(#DCE0E6, rgba(255, 255, 255, 0.13));
+    --border-control-hover: light-dark(#B6BDC9, rgba(255, 255, 255, 0.24));
+    --border-seal: light-dark(#181A1F, rgba(255, 255, 255, 0.28));
+
+    --ink-primary: light-dark(#0F1115, #F3F4F6);
+    --ink-secondary: light-dark(#3F434A, #CBD2DC);
+    --ink-muted: light-dark(#6B7280, #8E97A6);
+    --ink-subtle: light-dark(#9CA3AF, #646D7C);
+
+    --sem-green-ink: light-dark(#00793F, #6EE7B7);
+    --sem-green-tint: light-dark(#E8F9ED, rgba(57, 178, 111, 0.16));
+    --sem-green-tint-hover: light-dark(#D6F4E0, rgba(57, 178, 111, 0.24));
+    --sem-green-border: light-dark(rgba(0, 121, 63, 0.34), rgba(110, 231, 183, 0.34));
+    --sem-green-row: light-dark(#F0FAF4, rgba(57, 178, 111, 0.1));
+
+    --sem-red-ink: light-dark(#A23C45, #FCA5A5);
+    --sem-red-tint: light-dark(#FFEDED, rgba(227, 111, 118, 0.17));
+    --sem-red-tint-hover: light-dark(#FFE0E0, rgba(227, 111, 118, 0.26));
+    --sem-red-border: light-dark(rgba(162, 60, 69, 0.34), rgba(252, 165, 165, 0.34));
+    --sem-red-row: light-dark(#FFF8F8, rgba(227, 111, 118, 0.11));
+
+    --sem-amber-ink: light-dark(#8A5700, #FCD34D);
+    --sem-amber-tint: light-dark(#FCF2E2, rgba(217, 155, 20, 0.17));
+    --sem-amber-border: light-dark(rgba(180, 83, 9, 0.34), rgba(252, 211, 77, 0.32));
+
+    --sem-blue-ink: light-dark(#0F66AC, #93C5FD);
+    --sem-blue-tint: light-dark(#E8F5FF, rgba(73, 157, 238, 0.17));
+    --sem-blue-row: light-dark(#F4F7FC, rgba(73, 157, 238, 0.1));
+
+    --sem-cyan-ink: light-dark(#007787, #67E8F9);
+    --sem-cyan-tint: light-dark(#E2F9FB, rgba(0, 176, 194, 0.17));
+
+    --sem-indigo-ink: light-dark(#6651A9, #C4B5FD);
+    --sem-indigo-tint: light-dark(#F3F1FF, rgba(155, 133, 234, 0.17));
+
+    --cap-01-ink: light-dark(#006FA0, #7DD3FC);
+    --cap-01-tint: light-dark(#E4F7FF, rgba(0, 167, 224, 0.16));
+    --cap-02-ink: light-dark(#007B5F, #6EE7B7);
+    --cap-02-tint: light-dark(#E4F9F2, rgba(0, 180, 147, 0.16));
+    --cap-03-ink: light-dark(#A23E35, #FDA4AF);
+    --cap-03-tint: light-dark(#FFEEEB, rgba(228, 113, 100, 0.17));
+    --cap-04-ink: light-dark(#9B4900, #FDBA74);
+    --cap-04-tint: light-dark(#FFF0E5, rgba(219, 125, 50, 0.17));
+    --cap-05-ink: light-dark(#824694, #E9D5FF);
+    --cap-05-tint: light-dark(#FBEFFE, rgba(189, 121, 210, 0.17));
+    --cap-06-ink: light-dark(#A23C45, #FCA5A5);
+    --cap-06-tint: light-dark(#FFEDED, rgba(227, 111, 118, 0.17));
+    --cap-07-ink: light-dark(#00793F, #86EFAC);
+    --cap-07-tint: light-dark(#E8F9ED, rgba(57, 178, 111, 0.16));
+    --cap-08-ink: light-dark(#A0421D, #FDBA74);
+    --cap-08-tint: light-dark(#FFEFE8, rgba(226, 117, 79, 0.17));
+    --cap-09-ink: light-dark(#993D6E, #F9A8D4);
+    --cap-09-tint: light-dark(#FFEDF6, rgba(217, 111, 165, 0.17));
+
+    --map-bg: light-dark(#F4F6F9, #0F131A);
+    --map-canvas: light-dark(#F5F7FA, #10151E);
+    --map-grid: light-dark(#E5E9F0, rgba(148, 163, 184, 0.08));
+    --map-river-0: light-dark(#DCECFB, #10253B);
+    --map-river-1: light-dark(#CBE2F7, #0C1E30);
+    --map-river-label: light-dark(#5D84A8, #60A5FA);
+    --map-block-fill: light-dark(#ECEFF4, #171D28);
+    --map-block-stroke: light-dark(#DCE1EA, #242D3D);
+    --map-plaza-fill: light-dark(#F3EFEA, #1E1C1A);
+    --map-plaza-stroke: light-dark(#DDD6CC, #35302B);
+    --map-road-stroke: light-dark(#D7DCE5, #273041);
+    --map-road-fill: light-dark(#FFFFFF, #1C2331);
+    --map-pin-core: light-dark(#FFFFFF, #121418);
+    --map-pin-selected-ring: light-dark(#0F1115, #F3F4F6);
+    --map-label-bg: light-dark(rgba(255, 255, 255, 0.92), rgba(18, 22, 30, 0.92));
+    --map-label-selected-bg: light-dark(#0F1115, #F3F4F6);
+    --map-label-selected-ink: light-dark(#FFFFFF, #0B0C0E);
+
+    --accent-ui: light-dark(#00A7E0, #38BDF8);
+    --scrollbar-thumb: light-dark(rgba(15, 17, 21, 0.18), rgba(255, 255, 255, 0.2));
+    --selection-bg: light-dark(rgba(0, 167, 224, 0.18), rgba(56, 189, 248, 0.28));
+    --selection-ink: light-dark(#0F1115, #F8FAFC);
+    --switch-track: light-dark(#E5E7EB, #272D38);
+    --switch-border: light-dark(#D1D5DB, rgba(255, 255, 255, 0.15));
+    --switch-thumb: light-dark(#FFFFFF, #F3F4F6);
+  }
+}
+
+/* Non-color shadow overrides & explicit attribute color-scheme sync */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.42);
+  --shadow-card-hover: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-drawer: -12px 0 36px rgba(0, 0, 0, 0.56);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* Fallback for browsers without light-dark() */
+@supports not (color: light-dark(white, black)) {
+  :root[data-theme='dark'] {
+    --bg-canvas: #0B0C0E;
+    --bg-panel: #121418;
+    --bg-elevated: #181B22;
+    --bg-subtle: #1A1E26;
+    --bg-surface-2: #15181F;
+    --bg-surface-3: #1D212B;
+    --bg-hover: rgba(255, 255, 255, 0.052);
+    --bg-active: rgba(255, 255, 255, 0.088);
+    --bg-seal: rgba(255, 255, 255, 0.06);
+    --bg-seal-hover: rgba(255, 255, 255, 0.11);
+    --bg-backdrop: rgba(0, 0, 0, 0.56);
+    --bg-backdrop-soft: rgba(0, 0, 0, 0.42);
+    --bg-overlay-glass: rgba(18, 20, 24, 0.9);
+    --border-hairline: rgba(255, 255, 255, 0.085);
+    --border-subtle: rgba(255, 255, 255, 0.055);
+    --border-control: rgba(255, 255, 255, 0.13);
+    --border-control-hover: rgba(255, 255, 255, 0.24);
+    --border-seal: rgba(255, 255, 255, 0.28);
+    --ink-primary: #F3F4F6;
+    --ink-secondary: #CBD2DC;
+    --ink-muted: #8E97A6;
+    --ink-subtle: #646D7C;
+  }
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-ui);
+  outline-offset: 1px;
 }
 
 html,
@@ -107,6 +342,21 @@ textarea {
   font-family: inherit;
   font-size: 12.5px;
   color: inherit;
+}
+
+/* Legacy WebKit scrollbar fallback gated behind @supports not */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

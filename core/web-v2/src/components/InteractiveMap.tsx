@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { api } from '../api/client';
+import { useTheme } from '../state/theme';
 import { KubaiIcon } from './KubaiIcon';
 import { getCapabilityTheme, type AlertRecord, type CameraRecord } from '../types';
 
@@ -146,6 +147,7 @@ export function InteractiveMap({
   selectedAlertId,
   onSelectCamera,
 }: InteractiveMapProps) {
+  const { resolvedTheme } = useTheme();
   const [mode, setMode] = React.useState<'checking' | 'amap' | 'vector'>('checking');
   const [showFov, setShowFov] = React.useState(true);
   const [zoom, setZoom] = React.useState(1.08);
@@ -202,7 +204,10 @@ export function InteractiveMap({
           const map = new window.AMap.Map(amapContainerRef.current, {
             zoom: 16.5,
             center: [114.3042, 30.5895],
-            mapStyle: 'amap://styles/whitesmoke',
+            mapStyle:
+              document.documentElement.dataset.theme === 'dark'
+                ? 'amap://styles/dark'
+                : 'amap://styles/whitesmoke',
             dragEnable: true,
             zoomEnable: true,
           });
@@ -245,6 +250,18 @@ export function InteractiveMap({
       }
     };
   }, []);
+
+  // Sync AMap visual style when theme changes
+  React.useEffect(() => {
+    if (mode !== 'amap' || !amapInstanceRef.current) return;
+    try {
+      amapInstanceRef.current.setMapStyle(
+        resolvedTheme === 'dark' ? 'amap://styles/dark' : 'amap://styles/whitesmoke',
+      );
+    } catch {
+      // ignore
+    }
+  }, [mode, resolvedTheme]);
 
   // Sync markers to AMap when in AMap mode
   React.useEffect(() => {
@@ -338,7 +355,7 @@ export function InteractiveMap({
   };
 
   return (
-    <div style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', background: '#F4F6F9' }}>
+    <div style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', background: 'var(--map-bg)' }}>
       {/* AMap mount container (shown only when AMap JS API is active) */}
       <div
         ref={amapContainerRef}
@@ -374,15 +391,15 @@ export function InteractiveMap({
           >
             <defs>
               <pattern id="gis-grid" width="36" height="36" patternUnits="userSpaceOnUse">
-                <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#E5E9F0" strokeWidth="0.7" />
+                <path d="M 36 0 L 0 0 0 36" fill="none" stroke="var(--map-grid)" strokeWidth="0.7" />
               </pattern>
               <linearGradient id="river-grad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#DCECFB" />
-                <stop offset="100%" stopColor="#CBE2F7" />
+                <stop offset="0%" stopColor="var(--map-river-0)" />
+                <stop offset="100%" stopColor="var(--map-river-1)" />
               </linearGradient>
             </defs>
 
-            <rect width={VIEW_W} height={VIEW_H} fill="#F5F7FA" />
+            <rect width={VIEW_W} height={VIEW_H} fill="var(--map-canvas)" />
             <rect width={VIEW_W} height={VIEW_H} fill="url(#gis-grid)" />
 
             <g
@@ -397,7 +414,7 @@ export function InteractiveMap({
                 fill="url(#river-grad)"
                 opacity="0.85"
               />
-              <text x="695" y="382" fontSize="11" fill="#5D84A8" fontWeight="500" letterSpacing="2">
+              <text x="695" y="382" fontSize="11" fill="var(--map-river-label)" fontWeight="500" letterSpacing="2">
                 长江江滩段
               </text>
 
@@ -408,8 +425,8 @@ export function InteractiveMap({
                   <polygon
                     key={idx}
                     points={pts}
-                    fill="#ECEFF4"
-                    stroke="#DCE1EA"
+                    fill="var(--map-block-fill)"
+                    stroke="var(--map-block-stroke)"
                     strokeWidth="1"
                   />
                 );
@@ -420,8 +437,8 @@ export function InteractiveMap({
                 const [bx, by] = project(114.3051, 30.5891);
                 return (
                   <g>
-                    <circle cx={bx} cy={by} r="22" fill="#F3EFEA" stroke="#DDD6CC" strokeWidth="1" />
-                    <text x={bx} y={by + 34} textAnchor="middle" fontSize="11" fill="#6B7280" fontWeight="500">
+                    <circle cx={bx} cy={by} r="22" fill="var(--map-plaza-fill)" stroke="var(--map-plaza-stroke)" strokeWidth="1" />
+                    <text x={bx} y={by + 34} textAnchor="middle" fontSize="11" fill="var(--ink-muted)" fontWeight="500">
                       巴公房子广场
                     </text>
                   </g>
@@ -435,15 +452,15 @@ export function InteractiveMap({
                 const lp = pts[road.labelIdx] ?? pts[0];
                 return (
                   <g key={road.name}>
-                    <path d={d} fill="none" stroke="#D7DCE5" strokeWidth={road.width + 2.2} strokeLinecap="round" strokeLinejoin="round" />
-                    <path d={d} fill="none" stroke="#FFFFFF" strokeWidth={road.width} strokeLinecap="round" strokeLinejoin="round" />
+                    <path d={d} fill="none" stroke="var(--map-road-stroke)" strokeWidth={road.width + 2.2} strokeLinecap="round" strokeLinejoin="round" />
+                    <path d={d} fill="none" stroke="var(--map-road-fill)" strokeWidth={road.width} strokeLinecap="round" strokeLinejoin="round" />
                     <text
                       x={lp[0]}
                       y={lp[1] - 7}
                       textAnchor="middle"
                       fontSize="11"
                       fontWeight="500"
-                      fill="#6B7280"
+                      fill="var(--ink-muted)"
                     >
                       {road.name}
                     </text>
@@ -529,8 +546,8 @@ export function InteractiveMap({
                       cx={cx}
                       cy={cy}
                       r={isSelected ? 9 : 7}
-                      fill="#FFFFFF"
-                      stroke={isSelected ? '#0F1115' : accent}
+                      fill="var(--map-pin-core)"
+                      stroke={isSelected ? 'var(--map-pin-selected-ring)' : accent}
                       strokeWidth={isSelected ? 2.2 : 1.6}
                     />
                     <circle cx={cx} cy={cy} r="4" fill={accent} />
@@ -543,8 +560,8 @@ export function InteractiveMap({
                         width={Math.max(82, cam.name.length * 11 + (isAlerting ? 28 : 16))}
                         height="21"
                         rx="5"
-                        fill={isSelected ? '#0F1115' : 'rgba(255,255,255,0.92)'}
-                        stroke={isAlerting ? 'rgba(227,111,118,0.55)' : '#DCE0E6'}
+                        fill={isSelected ? 'var(--map-label-selected-bg)' : 'var(--map-label-bg)'}
+                        stroke={isAlerting ? 'rgba(227,111,118,0.55)' : 'var(--border-control)'}
                         strokeWidth="1"
                       />
                       <text
@@ -552,7 +569,7 @@ export function InteractiveMap({
                         y="14.5"
                         fontSize="11"
                         fontWeight="600"
-                        fill={isSelected ? '#FFFFFF' : '#0F1115'}
+                        fill={isSelected ? 'var(--map-label-selected-ink)' : 'var(--ink-primary)'}
                       >
                         {cam.name}
                       </text>
@@ -563,7 +580,7 @@ export function InteractiveMap({
                           textAnchor="end"
                           fontSize="11"
                           fontWeight="600"
-                          fill={isSelected ? '#FCA5A5' : '#A23C45'}
+                          fill={isSelected ? '#FCA5A5' : 'var(--sem-red-ink)'}
                         >
                           {camAlerts.length}
                         </text>
@@ -594,7 +611,7 @@ export function InteractiveMap({
             height: 24,
             padding: '0 8px',
             borderRadius: 6,
-            background: 'rgba(255,255,255,0.92)',
+            background: 'var(--bg-overlay-glass)',
             border: '1px solid var(--border-hairline)',
             fontSize: 11,
             fontWeight: 500,
@@ -670,7 +687,7 @@ export function InteractiveMap({
           height: 24,
           padding: '0 8px',
           borderRadius: 6,
-          background: 'rgba(255,255,255,0.9)',
+          background: 'var(--bg-overlay-glass)',
           border: '1px solid var(--border-hairline)',
           display: 'inline-flex',
           alignItems: 'center',

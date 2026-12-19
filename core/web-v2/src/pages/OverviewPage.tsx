@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { KubaiIcon } from '../components/KubaiIcon';
 import { computeResourceSummary, ResourceContextCard } from '../components/ResourceContextCard';
+import { SortableTh, useTableSort } from '../components/TableSort';
 import { useModelControl } from '../state/modelControl';
 import {
   getCapabilityTheme,
@@ -104,11 +105,11 @@ function DualTrendChart({
           const y = padT + plotH * (1 - t);
           return (
             <g key={t}>
-              <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#EEF0F3" strokeWidth="1" />
-              <text x={padL - 6} y={y + 3.5} textAnchor="end" fontSize="11" fill="#9CA3AF" className="tnum">
+              <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="var(--border-subtle)" strokeWidth="1" />
+              <text x={padL - 6} y={y + 3.5} textAnchor="end" fontSize="11" fill="var(--ink-muted)" className="tnum">
                 {Math.round(maxCrowd * t)}
               </text>
-              <text x={W - padR + 6} y={y + 3.5} textAnchor="start" fontSize="11" fill="#9CA3AF" className="tnum">
+              <text x={W - padR + 6} y={y + 3.5} textAnchor="start" fontSize="11" fill="var(--ink-muted)" className="tnum">
                 {Math.round(maxVeh * t)}
               </text>
             </g>
@@ -151,8 +152,8 @@ function DualTrendChart({
               strokeWidth="1"
               strokeDasharray="3 3"
             />
-            <circle cx={crowdPts[hoverIdx][0]} cy={crowdPts[hoverIdx][1]} r="4" fill="#FFFFFF" stroke="#00A7E0" strokeWidth="2" />
-            <circle cx={vehPts[hoverIdx][0]} cy={vehPts[hoverIdx][1]} r="3.5" fill="#FFFFFF" stroke="#00B493" strokeWidth="2" />
+            <circle cx={crowdPts[hoverIdx][0]} cy={crowdPts[hoverIdx][1]} r="4" fill="var(--bg-panel)" stroke="#00A7E0" strokeWidth="2" />
+            <circle cx={vehPts[hoverIdx][0]} cy={vehPts[hoverIdx][1]} r="3.5" fill="var(--bg-panel)" stroke="#00B493" strokeWidth="2" />
           </g>
         )}
 
@@ -182,7 +183,7 @@ function DualTrendChart({
             right: 42,
             padding: '5px 9px',
             borderRadius: 6,
-            background: 'rgba(255,255,255,0.96)',
+            background: 'var(--bg-panel)',
             border: '1px solid var(--border-hairline)',
             boxShadow: 'var(--shadow-xs)',
             display: 'flex',
@@ -195,8 +196,8 @@ function DualTrendChart({
           <span className="tnum" style={{ fontWeight: 600, color: 'var(--ink-primary)' }}>
             {activeTime(active.ts)}
           </span>
-          <span style={{ color: '#006FA0' }}>客流 {active.crowd} 人</span>
-          <span style={{ color: '#007B5F' }}>车流 {active.vehicles} 辆</span>
+          <span style={{ color: 'var(--sem-blue-ink)' }}>客流 {active.crowd} 人</span>
+          <span style={{ color: 'var(--sem-green-ink)' }}>车流 {active.vehicles} 辆</span>
           <span style={{ color: 'var(--ink-muted)' }}>均速 {active.avgSpeedKmh} km/h</span>
         </div>
       )}
@@ -253,6 +254,17 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
       (s) => isModelLoaded(s.serviceId) && (s.process.daemonAlive ?? s.process.online),
     ).length ?? 0;
 
+  const {
+    sort: healthSort,
+    toggleSort: toggleHealthSort,
+    sortedRows: sortedCameraHealth,
+  } = useTableSort(stats?.cameraHealth ?? [], {
+    camera: (cam) => cam.name,
+    zone: (cam) => cam.zone,
+    stream: (cam) => (cam.state === 'streaming' ? 1 : 0),
+    health: (cam) => Math.round(cam.health.score),
+  });
+
   return (
     <div className="ov-stack">
       {/* Row 1: 5 Compact KPI Cards with Kubai layered animated icons & drill-down */}
@@ -277,8 +289,8 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
             </div>
           </div>
           <div className="ov-kpi-foot">
-            <span>黎黄陂路核心片区</span>
-            <span style={{ color: '#006FA0', fontWeight: 500 }}>下钻分析 →</span>
+            <span>黎黄陂路</span>
+            <span style={{ color: 'var(--sem-blue-ink)', fontWeight: 500 }}>分析 →</span>
           </div>
         </button>
 
@@ -309,8 +321,8 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
             </div>
           </div>
           <div className="ov-kpi-foot">
-            <span>光学清晰度实时巡检</span>
-            <span style={{ color: '#007787', fontWeight: 500 }}>查看点位 →</span>
+            <span>光学正常</span>
+            <span style={{ color: 'var(--sem-cyan-ink)', fontWeight: 500 }}>点位 →</span>
           </div>
         </button>
 
@@ -341,8 +353,8 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
             </div>
           </div>
           <div className="ov-kpi-foot">
-            <span>智能优先级排序推送</span>
-            <span style={{ color: '#A23C45', fontWeight: 500 }}>去复核台 →</span>
+            <span>待复核 {kpi?.pendingAlerts ?? 0}</span>
+            <span style={{ color: 'var(--sem-red-ink)', fontWeight: 500 }}>复核 →</span>
           </div>
         </button>
 
@@ -366,8 +378,8 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
             </div>
           </div>
           <div className="ov-kpi-foot">
-            <span>已审 {reviewedCount} / {kpi?.totalAlerts ?? 0} 条</span>
-            <span style={{ color: '#00793F', fontWeight: 500 }}>查看台账 →</span>
+            <span>{reviewedCount}/{kpi?.totalAlerts ?? 0}</span>
+            <span style={{ color: 'var(--sem-green-ink)', fontWeight: 500 }}>台账 →</span>
           </div>
         </button>
 
@@ -393,8 +405,8 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
             </div>
           </div>
           <div className="ov-kpi-foot">
-            <span>算力占用 {resourceSummary.ramPctInt}%</span>
-            <span style={{ color: '#6651A9', fontWeight: 500 }}>功能总表 →</span>
+            <span>内存 {resourceSummary.ramPctInt}%</span>
+            <span style={{ color: 'var(--sem-indigo-ink)', fontWeight: 500 }}>功能 →</span>
           </div>
         </button>
       </div>
@@ -438,7 +450,7 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
                     cy={donutSize / 2}
                     r={r}
                     fill="none"
-                    stroke="#F1F3F5"
+                    stroke="var(--bg-subtle)"
                     strokeWidth="12"
                   />
                   {donutArcs.map((arc) => (
@@ -531,15 +543,23 @@ export function OverviewPage({ stats, topology, loading, onNavigate, onToast }: 
             <table className="v-table">
               <thead>
                 <tr>
-                  <th>摄像头点位</th>
-                  <th>所属区域</th>
-                  <th>拉流状态</th>
-                  <th>镜头光学健康</th>
+                  <SortableTh sortKey="camera" sort={healthSort} onToggle={toggleHealthSort}>
+                    摄像头点位
+                  </SortableTh>
+                  <SortableTh sortKey="zone" sort={healthSort} onToggle={toggleHealthSort}>
+                    所属区域
+                  </SortableTh>
+                  <SortableTh sortKey="stream" sort={healthSort} onToggle={toggleHealthSort}>
+                    拉流状态
+                  </SortableTh>
+                  <SortableTh sortKey="health" sort={healthSort} onToggle={toggleHealthSort}>
+                    镜头光学健康
+                  </SortableTh>
                   <th style={{ textAlign: 'right' }}>详情</th>
                 </tr>
               </thead>
               <tbody>
-                {(stats?.cameraHealth ?? []).map((cam) => {
+                {sortedCameraHealth.map((cam) => {
                   const healthy = cam.health.status === 'normal';
                   const isLive = cam.state === 'streaming';
                   return (

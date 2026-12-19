@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { KubaiIcon } from '../components/KubaiIcon';
 import { useModelControl } from '../state/modelControl';
-import type { TopologyResponse } from '../types';
+import { getStandaloneWorkbenchUrl, type TopologyResponse } from '../types';
 
 interface SearchHit {
   id?: string;
@@ -726,7 +726,12 @@ export function VisualSearchPage({ topology, onNavigate, onToast }: VisualSearch
               className="v-btn v-btn-xs"
               onClick={() => {
                 if (serviceInfo.online && !offlineFallback) {
-                  window.open('/m/09/', '_blank', 'noopener,noreferrer');
+                  const p09 = topology?.services.find((s) => s.serviceId === '09')?.process.port;
+                  window.open(
+                    getStandaloneWorkbenchUrl('09', p09),
+                    '_blank',
+                    'noopener,noreferrer',
+                  );
                 } else {
                   onToast('info', '当前使用本机静态脱敏快照库，已跳转语图快搜算法参数页');
                   onNavigate('/capabilities?service=09');
@@ -886,9 +891,9 @@ export function VisualSearchPage({ topology, onNavigate, onToast }: VisualSearch
                   flexWrap: 'wrap',
                   padding: '8px 12px',
                   borderRadius: 8,
-                  background: '#FFFBEB',
-                  border: '1px solid rgba(180, 83, 9, 0.36)',
-                  color: '#92400E',
+                  background: 'var(--sem-amber-tint)',
+                  border: '1px solid var(--sem-amber-border)',
+                  color: 'var(--sem-amber-ink)',
                   fontSize: 12,
                 }}
               >

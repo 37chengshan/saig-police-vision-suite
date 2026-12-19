@@ -47,6 +47,8 @@ import arrowRight from '@kubai/icons/arrow-right.js';
 import bellRing from '@kubai/icons/bell-ring.js';
 import activity from '@kubai/icons/activity.js';
 import clipboardCheck from '@kubai/icons/clipboard-check.js';
+import sun from '@kubai/icons/sun.js';
+import moon from '@kubai/icons/moon.js';
 
 import type { KubaiIconKey } from '../types';
 
@@ -94,6 +96,8 @@ const RAW_ICONS: Record<KubaiIconKey, any> = {
   'bell-ring': bellRing,
   activity,
   'clipboard-check': clipboardCheck,
+  sun,
+  moon,
 };
 
 const COMPILED_CACHE = new Map<string, { name: string; markup: string; target: any; draw: any; viewBox?: string; tone?: string; tap?: boolean }>();

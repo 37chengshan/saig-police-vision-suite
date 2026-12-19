@@ -1,11 +1,14 @@
 import * as React from 'react';
 import { api, formatClockTime } from '../api/client';
 import { KubaiIcon } from '../components/KubaiIcon';
+import { SortableTh, useTableSort } from '../components/TableSort';
+import { useLocalWebcam } from '../state/localWebcam';
 import { useModelControl } from '../state/modelControl';
 import {
   ALERT_STATE_META,
   PROTOCOL_LABELS,
   getCapabilityTheme,
+  getStandaloneWorkbenchUrl,
   type CameraDetailResponse,
 } from '../types';
 
@@ -476,6 +479,13 @@ export function CameraDetailPage({
   onToast,
 }: CameraDetailPageProps) {
   const { isModelLoaded, thresholds, updateThreshold, pushLiveReviewAlert } = useModelControl();
+  const {
+    stream: globalWebcamStream,
+    status: globalWebcamStatus,
+    manuallyStopped: webcamManuallyStopped,
+    ensureStarted: ensureGlobalWebcam,
+    stopWebcam: stopGlobalWebcam,
+  } = useLocalWebcam();
 
   const [detail, setDetail] = React.useState<CameraDetailResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -561,12 +571,46 @@ export function CameraDetailPage({
     return () => window.removeEventListener('keydown', onKey);
   }, [onBack]);
 
+  // Auto-attach or auto-start local webcam whenever entering a browser_webrtc / usb_uvc camera detail page
+  React.useEffect(() => {
+    const proto = detail?.camera.protocol;
+    if (proto !== 'browser_webrtc' && proto !== 'usb_uvc') return;
+
+    if (globalWebcamStream && globalWebcamStatus === 'active') {
+      streamRef.current = globalWebcamStream;
+      const el = videoRef.current;
+      if (el) {
+        if (el.srcObject !== globalWebcamStream) {
+          el.srcObject = globalWebcamStream;
+        }
+        el.play().catch(() => {});
+      }
+      setWebcamActive(true);
+      setVideoReady(true);
+      return;
+    }
+
+    if (!webcamManuallyStopped && globalWebcamStatus !== 'starting' && globalWebcamStatus !== 'error') {
+      void ensureGlobalWebcam(cameraId, { userInitiated: false });
+    } else if (globalWebcamStatus === 'idle') {
+      setWebcamActive(false);
+    }
+  }, [
+    detail?.camera.protocol,
+    cameraId,
+    globalWebcamStream,
+    globalWebcamStatus,
+    webcamManuallyStopped,
+    ensureGlobalWebcam,
+  ]);
+
+  // Do NOT stop the shared global webcam stream on unmount so multi-live tiles remain live
   React.useEffect(() => {
     return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
+      if (videoRef.current && videoRef.current.srcObject) {
+        videoRef.current.srcObject = null;
       }
+      streamRef.current = null;
     };
   }, []);
 
@@ -1431,24 +1475,20 @@ export function CameraDetailPage({
 
   const handleToggleWebcam = async () => {
     if (webcamActive) {
-      streamRef.current?.getTracks().forEach((t) => t.stop());
+      stopGlobalWebcam();
       streamRef.current = null;
       if (videoRef.current) videoRef.current.srcObject = null;
       setWebcamActive(false);
+      onToast('info', '已暂停本机摄像头采集');
       return;
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
+    const ok = await ensureGlobalWebcam(cameraId, { userInitiated: true });
+    if (ok) {
       setWebcamActive(true);
       setVideoReady(true);
       onToast('success', '本机摄像头已接入，实时真实模型推理中');
-    } catch {
-      onToast('warn', '无法开启本机摄像头');
+    } else {
+      onToast('warn', '无法开启本机摄像头，请检查浏览器权限');
     }
   };
 
@@ -1473,6 +1513,69 @@ export function CameraDetailPage({
   const runtime = detail?.runtime;
   const services = detail?.services ?? [];
   const enabledLoadedCount = services.filter((s) => s.enabled && isModelLoaded(s.service.serviceId)).length;
+
+  const unifiedFeedRows = React.useMemo(() => {
+    const liveItems = liveLogs.map((log, idx) => {
+      const isHealth = log.serviceId === 'health';
+      const th = isHealth
+        ? { tint: 'var(--sem-amber-tint)', ink: 'var(--sem-amber-ink)' }
+        : getCapabilityTheme(log.serviceId);
+      return {
+        rowKey: log.id,
+        isFreshTop: idx === 0,
+        ts: log.ts,
+        moduleLabel: log.algoName,
+        chipTint: th.tint,
+        chipInk: th.ink,
+        primaryText: log.summary,
+        subText: log.detail as string | null,
+        isAlertHighlight: log.isAlert,
+        metricText: `${log.ms}ms · ${log.boxCount}框`,
+        metricVal: log.ms * 100 + log.boxCount,
+        verdictLabel: log.isAlert ? '超阈值' : '正常',
+        verdictTint: log.isAlert ? 'var(--sem-red-tint)' : 'var(--sem-green-tint)',
+        verdictInk: log.isAlert ? 'var(--sem-red-ink)' : 'var(--sem-green-ink)',
+        clickEventId: null as string | null,
+      };
+    });
+    if (feedScope !== 'all' || !detail?.alerts.length) {
+      return liveItems;
+    }
+    const historyItems = detail.alerts.map((a) => {
+      const theme = getCapabilityTheme(a.serviceId);
+      const st = ALERT_STATE_META[a.state] ?? ALERT_STATE_META.pending;
+      return {
+        rowKey: a.eventId,
+        isFreshTop: false,
+        ts: a.capturedAtMs,
+        moduleLabel: theme.name,
+        chipTint: theme.tint,
+        chipInk: theme.ink,
+        primaryText: `${a.kindLabel} · ${a.summary}`,
+        subText: null as string | null,
+        isAlertHighlight: false,
+        metricText: `${a.boxes.length}框 · ${Math.round(a.confidence * 100)}%`,
+        metricVal: a.boxes.length * 100 + Math.round(a.confidence * 100),
+        verdictLabel: st.label,
+        verdictTint: st.tint,
+        verdictInk: st.ink,
+        clickEventId: a.eventId,
+      };
+    });
+    return [...liveItems, ...historyItems];
+  }, [liveLogs, feedScope, detail?.alerts]);
+
+  const {
+    sort: feedSort,
+    toggleSort: toggleFeedSort,
+    sortedRows: sortedFeedRows,
+  } = useTableSort(unifiedFeedRows, {
+    time: (r) => r.ts,
+    module: (r) => r.moduleLabel,
+    detail: (r) => (r.subText ? `${r.primaryText} ${r.subText}` : r.primaryText),
+    metric: (r) => r.metricVal,
+    verdict: (r) => r.verdictLabel,
+  });
 
   if (loading && !detail) {
     return (
@@ -2072,9 +2175,13 @@ export function CameraDetailPage({
             className="v-btn v-btn-xs"
             onClick={() => {
               const targetSvc = activeDemo.serviceId === 'health' ? '06' : activeDemo.serviceId;
-              const isOnline = services.some((s) => s.service.serviceId === targetSvc && s.online);
-              if (isOnline) {
-                window.open(`/m/${targetSvc}/`, '_blank', 'noopener,noreferrer');
+              const svcItem = services.find((s) => s.service.serviceId === targetSvc);
+              if (svcItem?.online) {
+                window.open(
+                  getStandaloneWorkbenchUrl(targetSvc, svcItem.service.port),
+                  '_blank',
+                  'noopener,noreferrer',
+                );
               } else {
                 onToast('info', '专项子进程离线待机中，已打开主控算法参数配置页');
                 onNavigate(`/capabilities?service=${targetSvc}`);
@@ -2085,9 +2192,49 @@ export function CameraDetailPage({
             专项完整台 ↗
           </button>
 
-          {cam.protocol === 'browser_webrtc' && (
+          {(cam.protocol === 'browser_webrtc' || cam.protocol === 'usb_uvc') ? (
             <button type="button" className="v-btn-seal v-btn-xs" onClick={handleToggleWebcam}>
               {webcamActive ? '关闭本机摄像头' : '开启本机摄像头'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="v-btn v-btn-xs"
+              onClick={async () => {
+                const nextEnabled = cam.enabled === false;
+                try {
+                  await api.patchCamera(cam.id, { enabled: nextEnabled });
+                  if (nextEnabled) await api.startCamera(cam.id).catch(() => {});
+                  else await api.stopCamera(cam.id).catch(() => {});
+                  await Promise.all([loadDetail(), onGlobalRefresh()]);
+                  onToast('info', nextEnabled ? `已开启点位：${cam.name}` : `已关闭点位：${cam.name}`);
+                } catch (err) {
+                  onToast('error', err instanceof Error ? err.message : '状态切换失败');
+                }
+              }}
+            >
+              {cam.enabled === false ? '开启摄像头' : '关闭摄像头'}
+            </button>
+          )}
+          {cam.id !== 'CAM-DEMO-01' && (
+            <button
+              type="button"
+              className="v-btn-ghost v-btn-xs"
+              style={{ color: 'var(--sem-red-ink)' }}
+              onClick={async () => {
+                if (!window.confirm(`确认删除摄像头「${cam.name} (${cam.id})」？`)) return;
+                try {
+                  await api.stopCamera(cam.id).catch(() => {});
+                  await api.deleteCamera(cam.id);
+                  await onGlobalRefresh();
+                  onToast('info', `已删除摄像头：${cam.name}`);
+                  onBack();
+                } catch (err) {
+                  onToast('error', err instanceof Error ? err.message : '删除失败');
+                }
+              }}
+            >
+              删除点位
             </button>
           )}
           <button
@@ -2167,12 +2314,18 @@ export function CameraDetailPage({
                   onError={() => setVideoError(true)}
                   style={{ width: '100%', height: '100%', objectFit: 'fill', display: 'block' }}
                 />
-              ) : cam.protocol === 'browser_webrtc' ? (
+              ) : cam.protocol === 'browser_webrtc' || cam.protocol === 'usb_uvc' ? (
                 <video
                   ref={videoRef}
                   autoPlay
                   muted
                   playsInline
+                  onLoadedMetadata={(e) => {
+                    const v = e.currentTarget;
+                    if (v.videoWidth > 0 && v.videoHeight > 0) {
+                      setVideoDims({ w: v.videoWidth, h: v.videoHeight });
+                    }
+                  }}
                   style={{
                     width: '100%',
                     height: '100%',
@@ -2377,84 +2530,77 @@ export function CameraDetailPage({
               <table className="v-table">
                 <thead>
                   <tr>
-                    <th style={{ width: 76 }}>时间</th>
-                    <th style={{ width: 92 }}>模块</th>
-                    <th>实时检出与超阈值警报详情</th>
-                    <th style={{ width: 92 }}>耗时 / 框数</th>
-                    <th style={{ width: 76 }}>判定</th>
+                    <SortableTh sortKey="time" sort={feedSort} onToggle={toggleFeedSort} style={{ width: 78 }}>
+                      时间
+                    </SortableTh>
+                    <SortableTh sortKey="module" sort={feedSort} onToggle={toggleFeedSort} style={{ width: 92 }}>
+                      模块
+                    </SortableTh>
+                    <SortableTh sortKey="detail" sort={feedSort} onToggle={toggleFeedSort}>
+                      实时检出与超阈值警报详情
+                    </SortableTh>
+                    <SortableTh sortKey="metric" sort={feedSort} onToggle={toggleFeedSort} style={{ width: 98 }}>
+                      耗时 / 框数
+                    </SortableTh>
+                    <SortableTh sortKey="verdict" sort={feedSort} onToggle={toggleFeedSort} style={{ width: 78 }}>
+                      判定
+                    </SortableTh>
                   </tr>
                 </thead>
                 <tbody>
-                  {liveLogs.map((log, idx) => {
-                    const isHealth = log.serviceId === 'health';
-                    const th = isHealth
-                      ? { tint: 'var(--sem-amber-tint)', ink: 'var(--sem-amber-ink)' }
-                      : getCapabilityTheme(log.serviceId);
-                    return (
-                      <tr key={log.id} className={idx === 0 ? 'is-fresh-row' : undefined}>
-                        <td className="tnum" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-                          {formatClockTime(log.ts)}
-                        </td>
-                        <td>
-                          <span className="cap-chip" style={{ background: th.tint, color: th.ink }}>
-                            {log.algoName}
-                          </span>
-                        </td>
-                        <td>
-                          <div style={{ fontWeight: log.isAlert ? 600 : 500, color: log.isAlert ? 'var(--sem-red-ink)' : 'var(--ink-primary)' }}>
-                            {log.summary}
-                          </div>
-                          <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{log.detail}</div>
-                        </td>
-                        <td className="tnum" style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
-                          {log.ms}ms · {log.boxCount}框
-                        </td>
-                        <td>
-                          <span
-                            className="status-pill"
-                            style={{
-                              background: log.isAlert ? 'var(--sem-red-tint)' : 'var(--sem-green-tint)',
-                              color: log.isAlert ? 'var(--sem-red-ink)' : 'var(--sem-green-ink)',
-                            }}
-                          >
-                            {log.isAlert ? '超阈值' : '正常'}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {feedScope === 'all' &&
-                    detail.alerts.map((a) => {
-                    const theme = getCapabilityTheme(a.serviceId);
-                    const st = ALERT_STATE_META[a.state] ?? ALERT_STATE_META.pending;
-                    return (
-                      <tr
-                        key={a.eventId}
-                        className="is-clickable"
-                        onClick={() => onNavigate(`/review?event=${encodeURIComponent(a.eventId)}`)}
-                      >
-                        <td className="tnum" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-                          {formatClockTime(a.capturedAtMs)}
-                        </td>
-                        <td>
-                          <span className="cap-chip" style={{ background: theme.tint, color: theme.ink }}>
-                            {theme.name}
-                          </span>
-                        </td>
-                        <td style={{ color: 'var(--ink-primary)', fontWeight: 500 }}>
-                          {a.kindLabel} · {a.summary}
-                        </td>
-                        <td className="tnum" style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
-                          {a.boxes.length}框 · {Math.round(a.confidence * 100)}%
-                        </td>
-                        <td>
-                          <span className="status-pill" style={{ background: st.tint, color: st.ink }}>
-                            {st.label}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {sortedFeedRows.map((row) => (
+                    <tr
+                      key={row.rowKey}
+                      className={
+                        row.clickEventId
+                          ? 'is-clickable'
+                          : feedSort.dir === 'none' && row.isFreshTop
+                            ? 'is-fresh-row'
+                            : undefined
+                      }
+                      onClick={
+                        row.clickEventId
+                          ? () => onNavigate(`/review?event=${encodeURIComponent(row.clickEventId!)}`)
+                          : undefined
+                      }
+                    >
+                      <td className="tnum" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                        {formatClockTime(row.ts)}
+                      </td>
+                      <td>
+                        <span className="cap-chip" style={{ background: row.chipTint, color: row.chipInk }}>
+                          {row.moduleLabel}
+                        </span>
+                      </td>
+                      <td>
+                        <div
+                          style={{
+                            fontWeight: row.isAlertHighlight ? 600 : 500,
+                            color: row.isAlertHighlight ? 'var(--sem-red-ink)' : 'var(--ink-primary)',
+                          }}
+                        >
+                          {row.primaryText}
+                        </div>
+                        {row.subText && (
+                          <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{row.subText}</div>
+                        )}
+                      </td>
+                      <td className="tnum" style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
+                        {row.metricText}
+                      </td>
+                      <td>
+                        <span
+                          className="status-pill"
+                          style={{
+                            background: row.verdictTint,
+                            color: row.verdictInk,
+                          }}
+                        >
+                          {row.verdictLabel}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -2504,7 +2650,7 @@ export function CameraDetailPage({
                             className="status-pill tnum"
                             style={{
                               background: !loaded
-                                ? '#F1F3F5'
+                                ? 'var(--bg-subtle)'
                                 : online
                                   ? 'var(--sem-green-tint)'
                                   : 'var(--bg-subtle)',
@@ -2567,7 +2713,7 @@ export function CameraDetailPage({
                   </div>
                   {sparkPath ? (
                     <svg viewBox="0 0 280 58" width="100%" height="58" style={{ display: 'block' }}>
-                      <line x1="0" y1="54" x2="280" y2="54" stroke="#EEF0F3" strokeWidth="1" />
+                      <line x1="0" y1="54" x2="280" y2="54" stroke="var(--border-subtle)" strokeWidth="1" />
                       <polyline
                         fill="none"
                         stroke={primaryTheme.solid}

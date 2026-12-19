@@ -157,7 +157,7 @@ export function ResourcesPage({ topology, onNavigate, onToast }: ResourcesPagePr
                           }}
                           style={{
                             border: '1px solid var(--border-hairline)',
-                            background: '#FFFFFF',
+                            background: 'var(--bg-panel)',
                             color: 'var(--ink-primary)',
                             borderRadius: 4,
                             padding: '1px 5px',

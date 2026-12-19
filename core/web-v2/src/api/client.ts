@@ -142,6 +142,22 @@ export const api = {
   cameraDetail: (id: string) =>
     fetchJson<CameraDetailResponse>(`/api/cameras/${encodeURIComponent(id)}/detail`),
 
+  startCamera: (id: string, activeClipKey?: string) =>
+    fetchJson<{ ok: boolean; cameraId: string; running?: boolean; mode?: string; message?: string }>(
+      `/api/cameras/${encodeURIComponent(id)}/start`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(activeClipKey ? { activeClipKey } : {}),
+      },
+    ),
+
+  stopCamera: (id: string) =>
+    fetchJson<{ ok: boolean; cameraId: string; stopped?: boolean }>(
+      `/api/cameras/${encodeURIComponent(id)}/stop`,
+      { method: 'POST' },
+    ),
+
   ingestFrame: async (id: string, blob: Blob) => {
     const res = await fetch(`/api/cameras/${encodeURIComponent(id)}/ingest`, {
       method: 'POST',

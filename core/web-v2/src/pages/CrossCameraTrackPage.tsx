@@ -692,8 +692,8 @@ export function CrossCameraTrackPage({ cameras, topology, onToast }: CrossCamera
                           width={lblW}
                           height="24"
                           rx="6"
-                          fill="rgba(255,255,255,0.95)"
-                          stroke={isLatest ? '#16A34A' : '#CBD5E1'}
+                          fill="var(--bg-overlay-glass)"
+                          stroke={isLatest ? '#16A34A' : 'var(--border-control)'}
                           strokeWidth={isLatest ? '1.6' : '1'}
                         />
                         <text x="9" y="6" fill="#0F172A" fontSize="12" fontWeight="600">

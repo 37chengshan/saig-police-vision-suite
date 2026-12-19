@@ -2,6 +2,8 @@ import * as React from 'react';
 import { api } from '../api/client';
 import { BindingPopover } from '../components/BindingPopover';
 import { KubaiIcon } from '../components/KubaiIcon';
+import { SortableTh, useTableSort } from '../components/TableSort';
+import { useLocalWebcam } from '../state/localWebcam';
 import {
   CAPABILITY_ORDER,
   PROTOCOL_LABELS,
@@ -25,19 +27,62 @@ export interface CamerasPageProps {
 function LiveTilePreview({
   item,
   onOpen,
+  webcamStream,
+  webcamStatus,
+  webcamFps,
+  onRetryWebcam,
+  onToggleEnabled,
+  onDelete,
 }: {
   item: CameraListItem;
   onOpen: () => void;
+  webcamStream: MediaStream | null;
+  webcamStatus: 'idle' | 'starting' | 'active' | 'error';
+  webcamFps: number;
+  onRetryWebcam: () => void;
+  onToggleEnabled: () => void;
+  onDelete?: () => void;
 }) {
   const { camera, runtime, boundServices } = item;
   const [videoFailed, setVideoFailed] = React.useState(false);
   const [mjpegFailed, setMjpegFailed] = React.useState(false);
-  const isLive = runtime.state === 'streaming';
-  const isHealthy = runtime.health.status === 'normal';
+  const localVideoRef = React.useRef<HTMLVideoElement | null>(null);
+  const isEnabled = camera.enabled !== false;
+  const isBrowserCam = camera.protocol === 'browser_webrtc' || camera.protocol === 'usb_uvc';
+  const hasLocalStream = isEnabled && isBrowserCam && Boolean(webcamStream) && webcamStatus === 'active';
+  const isLive = isEnabled && (runtime.state === 'streaming' || hasLocalStream);
+  const isHealthy = isEnabled && (runtime.health.status === 'normal' || hasLocalStream);
+
+  React.useEffect(() => {
+    const el = localVideoRef.current;
+    if (!el || !hasLocalStream || !webcamStream) return;
+    if (el.srcObject !== webcamStream) {
+      el.srcObject = webcamStream;
+    }
+    el.play().catch(() => {});
+  }, [hasLocalStream, webcamStream]);
 
   return (
-    <div className="live-tile" data-kubai-trigger onClick={onOpen}>
-      {camera.isVirtualDemo && !videoFailed ? (
+    <div className="live-tile" data-kubai-trigger onClick={onOpen} style={!isEnabled ? { opacity: 0.72 } : undefined}>
+      {!isEnabled ? (
+        <svg viewBox="0 0 640 360" width="100%" height="100%" style={{ display: 'block' }} aria-hidden="true">
+          <rect width="640" height="360" fill="#0B0F17" />
+          <text x="320" y="174" textAnchor="middle" fill="#94A3B8" fontSize="14" fontWeight="600">
+            通道已关闭
+          </text>
+          <text x="320" y="198" textAnchor="middle" fill="#64748B" fontSize="11">
+            {camera.zone} · 点击下方「开启」即可恢复实时监测
+          </text>
+        </svg>
+      ) : hasLocalStream ? (
+        <video
+          ref={localVideoRef}
+          className="live-tile-media"
+          autoPlay
+          muted
+          playsInline
+        />
+      ) : camera.isVirtualDemo && !videoFailed ? (
         <video
           className="live-tile-media"
           src={camera.mainUri}
@@ -79,7 +124,13 @@ function LiveTilePreview({
           {/* Corner framing brackets */}
           <path d="M 24 44 L 24 24 L 44 24 M 596 24 L 616 24 L 616 44 M 24 316 L 24 336 L 44 336 M 596 336 L 616 336 L 616 316" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
           <text x="320" y="176" textAnchor="middle" fill="#94A3B8" fontSize="13" fontWeight="500">
-            {camera.isVirtualDemo ? '全景演示流就绪 · 点击进入实况工作台' : `${PROTOCOL_LABELS[camera.protocol] ?? camera.protocol} · 通道待推流`}
+            {camera.isVirtualDemo
+              ? '全景演示流就绪 · 点击进入实况工作台'
+              : isBrowserCam
+                ? webcamStatus === 'starting'
+                  ? '正在自动拉起本机摄像头...'
+                  : '本机摄像头未授权或已暂停 · 点击重试'
+                : `${PROTOCOL_LABELS[camera.protocol] ?? camera.protocol} · 正在自动连接拉流`}
           </text>
           <text x="320" y="198" textAnchor="middle" fill="#64748B" fontSize="11" className="tnum">
             {camera.zone} · 经度 {camera.lng.toFixed(4)} · 纬度 {camera.lat.toFixed(4)}
@@ -91,14 +142,22 @@ function LiveTilePreview({
       <div className="live-hud-top">
         <span className="hud-badge">
           <span
-            className={`status-dot ${isLive ? '' : camera.isVirtualDemo ? '' : 'is-warn'}`}
-            style={{ background: camera.isVirtualDemo ? '#00B0C2' : isLive ? '#39B26F' : '#C68C00' }}
+            className={`status-dot ${!isEnabled ? 'is-offline' : isLive ? '' : camera.isVirtualDemo ? '' : 'is-warn'}`}
+            style={{ background: !isEnabled ? '#64748B' : camera.isVirtualDemo ? '#00B0C2' : isLive ? '#39B26F' : '#C68C00' }}
           />
           <span>{camera.name}</span>
           <span className="tnum" style={{ opacity: 0.72 }}>{camera.id}</span>
         </span>
         <span className="hud-badge tnum">
-          {isLive ? `${runtime.fps.toFixed(0)} fps` : isHealthy ? `光学 ${Math.round(runtime.health.score)}` : runtime.health.label}
+          {!isEnabled
+            ? '已关闭'
+            : hasLocalStream
+              ? `LIVE ${webcamFps} fps`
+              : isLive
+                ? `${runtime.fps.toFixed(0)} fps`
+                : isHealthy
+                  ? `光学 ${Math.round(runtime.health.score)}`
+                  : runtime.health.label}
         </span>
       </div>
 
@@ -122,7 +181,47 @@ function LiveTilePreview({
           })}
           <span className="tnum" style={{ marginLeft: 2 }}>已启 {boundServices.length} 项</span>
         </span>
-        <span className="hud-badge">工作台 ↗</span>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="hud-badge"
+            style={{ cursor: 'pointer', border: '1px solid rgba(255,255,255,0.2)' }}
+            onClick={onToggleEnabled}
+            title={isEnabled ? '关闭该摄像头通道' : '开启该摄像头通道'}
+          >
+            {isEnabled ? '关闭' : '开启'}
+          </button>
+          {onDelete && (
+            <button
+              type="button"
+              className="hud-badge"
+              style={{ cursor: 'pointer', border: '1px solid rgba(227,111,118,0.45)', color: '#FCA5A5' }}
+              onClick={onDelete}
+              title="删除该摄像头点位"
+            >
+              删除
+            </button>
+          )}
+          {isEnabled && isBrowserCam && !hasLocalStream ? (
+            <button
+              type="button"
+              className="hud-badge"
+              style={{ cursor: 'pointer', border: '1px solid rgba(255,255,255,0.22)' }}
+              onClick={onRetryWebcam}
+            >
+              重试
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="hud-badge"
+              style={{ cursor: 'pointer', border: '1px solid rgba(255,255,255,0.18)' }}
+              onClick={onOpen}
+            >
+              工作台 ↗
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -137,6 +236,13 @@ export function CamerasPage({
   onNavigate,
   onToast,
 }: CamerasPageProps) {
+  const {
+    stream: webcamStream,
+    status: webcamStatus,
+    fps: webcamFps,
+    ensureStarted,
+    autoStartNetworkCamera,
+  } = useLocalWebcam();
   const [search, setSearch] = React.useState('');
   const [zoneFilter, setZoneFilter] = React.useState('all');
   const [gridCols, setGridCols] = React.useState<2 | 3 | 4>(3);
@@ -193,6 +299,20 @@ export function CamerasPage({
     return Array.from(groups.entries());
   }, [filtered]);
 
+  const {
+    sort: camSort,
+    toggleSort: toggleCamSort,
+    sortedRows: sortedTableCameras,
+  } = useTableSort(filtered, {
+    camera: (item) => item.camera.name,
+    zone: (item) => item.camera.zone,
+    protocol: (item) =>
+      `${PROTOCOL_LABELS[item.camera.protocol] ?? item.camera.protocol} ${item.camera.mainUri}`,
+    health: (item) =>
+      Math.round(item.runtime.health.score) * 10 + (item.runtime.state === 'streaming' ? 1 : 0),
+    services: (item) => item.boundServices.length,
+  });
+
   const handleToggleServiceForCam = async (
     cameraId: string,
     serviceId: string,
@@ -211,14 +331,68 @@ export function CamerasPage({
     }
   };
 
-  const handleDeleteCamera = async (camId: string, camName: string) => {
+  const [togglingCamId, setTogglingCamId] = React.useState<string | null>(null);
+
+  const handleToggleCameraEnabled = async (item: CameraListItem) => {
+    const cam = item.camera;
+    const nextEnabled = cam.enabled === false;
+    setTogglingCamId(cam.id);
     try {
+      await api.patchCamera(cam.id, { enabled: nextEnabled });
+      const isLocalCam = cam.protocol === 'browser_webrtc' || cam.protocol === 'usb_uvc';
+      if (!nextEnabled) {
+        await api.stopCamera(cam.id).catch(() => {});
+        onToast('info', `已关闭摄像头：${cam.name}`);
+      } else if (isLocalCam) {
+        const ok = await ensureStarted(cam.id, { userInitiated: true });
+        onToast(ok ? 'success' : 'warn', ok ? `已开启本机摄像头：${cam.name}` : `已开启点位 ${cam.name}，请允许摄像头权限`);
+      } else {
+        await autoStartNetworkCamera(cam.id);
+        onToast('success', `已开启并拉流：${cam.name}`);
+      }
+      await onRefresh();
+    } catch (err) {
+      onToast('error', err instanceof Error ? err.message : '切换摄像头状态失败');
+    } finally {
+      setTogglingCamId(null);
+    }
+  };
+
+  const handleDeleteCamera = async (camId: string, camName: string) => {
+    if (!window.confirm(`确认删除摄像头「${camName} (${camId})」？删除后将立即停止该路采集与绑定。`)) {
+      return;
+    }
+    try {
+      await api.stopCamera(camId).catch(() => {});
       await api.deleteCamera(camId);
       await onRefresh();
-      onToast('info', `已移除摄像头：${camName}`);
+      onToast('info', `已删除摄像头：${camName}`);
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : '移除失败');
     }
+  };
+
+  const PROTOCOL_DEFAULT_URI: Record<string, string> = {
+    rtsp: 'rtsp://192.168.1.60:554/Streaming/Channels/101',
+    onvif_rtsp: 'rtsp://192.168.1.60:554/Streaming/Channels/101',
+    http_mjpeg: 'http://192.168.1.60/video.mjpg',
+    browser_webrtc: 'device:default',
+    usb_uvc: '/dev/video0',
+  };
+
+  const handleProtocolChange = (nextProtocol: string) => {
+    setForm((prev) => {
+      const prevDefault = PROTOCOL_DEFAULT_URI[prev.protocol] ?? '';
+      const shouldReplaceUri =
+        !prev.mainUri.trim() ||
+        prev.mainUri.trim() === prevDefault ||
+        Object.values(PROTOCOL_DEFAULT_URI).includes(prev.mainUri.trim());
+      return {
+        ...prev,
+        protocol: nextProtocol,
+        mainUri: shouldReplaceUri ? (PROTOCOL_DEFAULT_URI[nextProtocol] ?? 'device:default') : prev.mainUri,
+      };
+    });
   };
 
   const handleCreateCamera = async (e: React.FormEvent) => {
@@ -229,21 +403,45 @@ export function CamerasPage({
     }
     setCreating(true);
     try {
+      const normalizedUri =
+        form.protocol === 'browser_webrtc' &&
+        (!form.mainUri.trim() || form.mainUri.trim().startsWith('rtsp://'))
+          ? 'device:default'
+          : form.mainUri.trim() || PROTOCOL_DEFAULT_URI[form.protocol] || 'device:default';
+
       const res = await api.createCamera({
         id: form.id.trim() || undefined,
         name: form.name.trim(),
         zone: form.zone.trim() || '自定义防区',
         protocol: form.protocol,
-        mainUri: form.mainUri.trim() || 'device:default',
+        mainUri: normalizedUri,
         lng: Number(form.lng) || 114.304,
         lat: Number(form.lat) || 30.5895,
         azimuthDeg: Number(form.azimuthDeg) || 90,
         serviceIds: form.serviceIds,
       });
+
+      const isLocalCam = form.protocol === 'browser_webrtc' || form.protocol === 'usb_uvc';
+      let localStarted = false;
+      if (isLocalCam) {
+        localStarted = await ensureStarted(res.camera.id, { userInitiated: true });
+      } else {
+        await autoStartNetworkCamera(res.camera.id);
+      }
+
       await onRefresh();
       setDrawerOpen(false);
       setForm((prev) => ({ ...prev, id: '', name: '' }));
-      onToast('success', `已接入点位：${res.camera.name} (${res.camera.id})`);
+
+      if (isLocalCam) {
+        if (localStarted) {
+          onToast('success', `已接入并自动开启本机摄像头：${res.camera.name} (${res.camera.id})`);
+        } else {
+          onToast('warn', `点位已接入：${res.camera.name}，请在浏览器授予摄像头权限后自动出画面`);
+        }
+      } else {
+        onToast('success', `已接入并自动启动拉流：${res.camera.name} (${res.camera.id})`);
+      }
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : '接入摄像头失败');
     } finally {
@@ -384,8 +582,11 @@ export function CamerasPage({
                 {!isCollapsed &&
                   items.map((item) => {
                     const { camera, runtime, boundServices } = item;
-                    const healthy = runtime.health.status === 'normal';
-                    const isStreaming = runtime.state === 'streaming';
+                    const isEnabled = camera.enabled !== false;
+                    const isLocalCam = camera.protocol === 'browser_webrtc' || camera.protocol === 'usb_uvc';
+                    const localLive = isEnabled && isLocalCam && Boolean(webcamStream) && webcamStatus === 'active';
+                    const healthy = isEnabled && (runtime.health.status === 'normal' || localLive);
+                    const isStreaming = isEnabled && (runtime.state === 'streaming' || localLive);
                     return (
                       <div
                         key={camera.id}
@@ -426,12 +627,26 @@ export function CamerasPage({
                           <span
                             className="status-pill tnum"
                             style={{
-                              background: healthy ? 'var(--sem-green-tint)' : 'var(--sem-amber-tint)',
-                              color: healthy ? 'var(--sem-green-ink)' : 'var(--sem-amber-ink)',
+                              background: !isEnabled
+                                ? 'var(--bg-subtle)'
+                                : healthy
+                                  ? 'var(--sem-green-tint)'
+                                  : 'var(--sem-amber-tint)',
+                              color: !isEnabled
+                                ? 'var(--ink-muted)'
+                                : healthy
+                                  ? 'var(--sem-green-ink)'
+                                  : 'var(--sem-amber-ink)',
                             }}
                           >
                             <i className="dot" />
-                            {isStreaming ? `${runtime.fps.toFixed(0)}fps` : `${runtime.health.label} ${Math.round(runtime.health.score)}`}
+                            {!isEnabled
+                              ? '已关闭'
+                              : localLive
+                                ? `LIVE ${webcamFps}fps`
+                                : isStreaming
+                                  ? `${runtime.fps.toFixed(0)}fps`
+                                  : `${runtime.health.label} ${Math.round(runtime.health.score)}`}
                           </span>
                         </div>
 
@@ -455,9 +670,18 @@ export function CamerasPage({
                         </div>
 
                         <div
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}
                           onClick={(e) => e.stopPropagation()}
                         >
+                          <button
+                            type="button"
+                            className="v-btn v-btn-xs"
+                            disabled={togglingCamId === camera.id}
+                            onClick={() => handleToggleCameraEnabled(item)}
+                            title={isEnabled ? '关闭该摄像头采集' : '开启该摄像头采集'}
+                          >
+                            {isEnabled ? '关闭' : '开启'}
+                          </button>
                           <button
                             type="button"
                             className="v-btn v-btn-xs"
@@ -477,6 +701,17 @@ export function CamerasPage({
                           >
                             工作台 →
                           </button>
+                          {camera.id !== 'CAM-DEMO-01' && (
+                            <button
+                              type="button"
+                              className="v-btn-ghost v-btn-xs"
+                              style={{ color: 'var(--sem-red-ink)' }}
+                              title="删除该摄像头点位"
+                              onClick={() => handleDeleteCamera(camera.id, camera.name)}
+                            >
+                              删除
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -494,18 +729,31 @@ export function CamerasPage({
             <table className="v-table">
               <thead>
                 <tr>
-                  <th style={{ width: 190 }}>摄像头点位</th>
-                  <th style={{ width: 120 }}>所属区域</th>
-                  <th style={{ width: 220 }}>协议与流地址</th>
-                  <th style={{ width: 115 }}>状态与镜头健康</th>
-                  <th>已绑定功能与模型端口</th>
+                  <SortableTh sortKey="camera" sort={camSort} onToggle={toggleCamSort} style={{ width: 190 }}>
+                    摄像头点位
+                  </SortableTh>
+                  <SortableTh sortKey="zone" sort={camSort} onToggle={toggleCamSort} style={{ width: 120 }}>
+                    所属区域
+                  </SortableTh>
+                  <SortableTh sortKey="protocol" sort={camSort} onToggle={toggleCamSort} style={{ width: 220 }}>
+                    协议与流地址
+                  </SortableTh>
+                  <SortableTh sortKey="health" sort={camSort} onToggle={toggleCamSort} style={{ width: 124 }}>
+                    状态与镜头健康
+                  </SortableTh>
+                  <SortableTh sortKey="services" sort={camSort} onToggle={toggleCamSort}>
+                    已绑定功能与模型端口
+                  </SortableTh>
                   <th style={{ width: 170, textAlign: 'right' }}>操作</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((item) => {
+                {sortedTableCameras.map((item) => {
                   const { camera, runtime, boundServices } = item;
-                  const healthy = runtime.health.status === 'normal';
+                  const isEnabled = camera.enabled !== false;
+                  const isLocalCam = camera.protocol === 'browser_webrtc' || camera.protocol === 'usb_uvc';
+                  const localLive = isEnabled && isLocalCam && Boolean(webcamStream) && webcamStatus === 'active';
+                  const healthy = isEnabled && (runtime.health.status === 'normal' || localLive);
                   return (
                     <tr
                       key={camera.id}
@@ -553,12 +801,20 @@ export function CamerasPage({
                         <span
                           className="status-pill tnum"
                           style={{
-                            background: healthy ? 'var(--sem-green-tint)' : 'var(--sem-amber-tint)',
-                            color: healthy ? 'var(--sem-green-ink)' : 'var(--sem-amber-ink)',
+                            background: !isEnabled
+                              ? 'var(--bg-subtle)'
+                              : healthy
+                                ? 'var(--sem-green-tint)'
+                                : 'var(--sem-amber-tint)',
+                            color: !isEnabled
+                              ? 'var(--ink-muted)'
+                              : healthy
+                                ? 'var(--sem-green-ink)'
+                                : 'var(--sem-amber-ink)',
                           }}
                         >
                           <i className="dot" />
-                          {runtime.health.label} {Math.round(runtime.health.score)}
+                          {!isEnabled ? '已关闭' : localLive ? `LIVE ${webcamFps}fps` : `${runtime.health.label} ${Math.round(runtime.health.score)}`}
                         </span>
                       </td>
                       <td>
@@ -584,6 +840,14 @@ export function CamerasPage({
                           <button
                             type="button"
                             className="v-btn v-btn-xs"
+                            disabled={togglingCamId === camera.id}
+                            onClick={() => handleToggleCameraEnabled(item)}
+                          >
+                            {isEnabled ? '关闭' : '开启'}
+                          </button>
+                          <button
+                            type="button"
+                            className="v-btn v-btn-xs"
                             onClick={(e) =>
                               setPopoverState({
                                 cam: item,
@@ -600,14 +864,15 @@ export function CamerasPage({
                           >
                             详情 →
                           </button>
-                          {!camera.isVirtualDemo && (
+                          {camera.id !== 'CAM-DEMO-01' && (
                             <button
                               type="button"
                               className="v-btn-ghost v-btn-xs"
-                              title="移除该点位"
+                              style={{ color: 'var(--sem-red-ink)' }}
+                              title="删除该点位"
                               onClick={() => handleDeleteCamera(camera.id, camera.name)}
                             >
-                              删
+                              删除
                             </button>
                           )}
                         </div>
@@ -628,6 +893,21 @@ export function CamerasPage({
             <LiveTilePreview
               key={item.camera.id}
               item={item}
+              webcamStream={webcamStream}
+              webcamStatus={webcamStatus}
+              webcamFps={webcamFps}
+              onToggleEnabled={() => void handleToggleCameraEnabled(item)}
+              onDelete={
+                item.camera.id !== 'CAM-DEMO-01'
+                  ? () => void handleDeleteCamera(item.camera.id, item.camera.name)
+                  : undefined
+              }
+              onRetryWebcam={() => {
+                void ensureStarted(item.camera.id, { userInitiated: true }).then((ok) => {
+                  if (ok) onToast('success', `已开启本机摄像头：${item.camera.name}`);
+                  else onToast('warn', '未能打开本机摄像头，请检查浏览器权限');
+                });
+              }}
               onOpen={() => onNavigate(`/cameras/${encodeURIComponent(item.camera.id)}`)}
             />
           ))}
@@ -726,7 +1006,7 @@ export function CamerasPage({
                 <select
                   className="v-select"
                   value={form.protocol}
-                  onChange={(e) => setForm({ ...form, protocol: e.target.value })}
+                  onChange={(e) => handleProtocolChange(e.target.value)}
                 >
                   <option value="rtsp">RTSP 主码流</option>
                   <option value="onvif_rtsp">ONVIF / RTSP</option>
@@ -786,7 +1066,7 @@ export function CamerasPage({
                         className="v-btn v-btn-xs"
                         style={{
                           justifyContent: 'flex-start',
-                          background: checked ? theme.tint : '#FFFFFF',
+                          background: checked ? theme.tint : 'var(--bg-panel)',
                           borderColor: checked ? theme.solid : 'var(--border-control)',
                           color: checked ? theme.ink : 'var(--ink-secondary)',
                         }}

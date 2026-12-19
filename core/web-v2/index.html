@@ -3,6 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        var pref = null;
+        try {
+          var q = new URLSearchParams(window.location.search).get('theme');
+          if (q === 'light' || q === 'dark') {
+            pref = q;
+          } else {
+            var saved = window.localStorage.getItem('color-scheme') || window.localStorage.getItem('pv_theme');
+            if (saved === 'light' || saved === 'dark') pref = saved;
+          }
+        } catch (e) {}
+        if (meta) meta.setAttribute('content', pref || 'light dark');
+        var resolved =
+          pref ||
+          (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light');
+        document.documentElement.dataset.theme = resolved;
+      })();
+    </script>
     <title>江岸视觉安防中枢 · 公安视觉安防一体化平台</title>
   </head>
   <body>
