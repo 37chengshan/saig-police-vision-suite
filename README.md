@@ -5,6 +5,8 @@
 **一套 100% 本地离线、物理无图隔离、单模型 ≤ 400 MB 的全栈街区视觉安防底座**  
 Rust VMS 核心中枢 · 生产级主控台（`:3000`）· 双模自由画布无图大屏（`:3147`）· 9+1 实景视觉引擎全覆盖
 
+[![Live Charts](https://img.shields.io/badge/在线交互可视化-GitHub_Pages_动态数据与训练图谱-081F5C?style=flat-square)](https://37chengshan.github.io/saig-police-vision-suite/)
+[![Live Arch](https://img.shields.io/badge/在线交互架构图-GitHub_Pages_可缩放总架构-0F766E?style=flat-square)](https://37chengshan.github.io/saig-police-vision-suite/architecture.html)
 [![SAIG Orders](https://img.shields.io/badge/SAIG_覆盖-%2301%E2%80%93%2310_全部10单-1F4FA3?style=flat-square)](#评委导览总目录0110-实现与独立报告)
 [![Rust VMS](https://img.shields.io/badge/核心中枢-Rust_Axum_零拷贝_VMS-EA580C?style=flat-square)](#rust-高性能-vms-中枢与工程加分项)
 [![Offline](https://img.shields.io/badge/运行模式-100%25_本地离线_零云端-0F766E?style=flat-square)](docs/DEPLOYMENT.md)
@@ -12,7 +14,7 @@ Rust VMS 核心中枢 · 生产级主控台（`:3000`）· 双模自由画布无
 [![Edge](https://img.shields.io/badge/边缘适配-Jetson_%7C_RK3588_%7C_OpenVINO_%7C_MPS-0284C7?style=flat-square)](#多形态边缘设备一键部署)
 [![Privacy](https://img.shields.io/badge/合规红线-零人脸_·_零抓拍大屏_·_强制人工复核-B91C1C?style=flat-square)](#合规红线与安全隔离)
 
-[系统架构图](#系统总架构图) · [#01–#10 独立报告](#评委导览总目录0110-实现与独立报告) · [Rust 中枢与加分项](#rust-高性能-vms-中枢与工程加分项) · [训练集与训练流程](#训练集与模型训练蒸馏全流程) · [多形态边缘部署](#多形态边缘设备一键部署) · [实景效果图](#产品实景效果图画廊)
+[**在线交互数据可视化与训练全图谱 ↗**](https://37chengshan.github.io/saig-police-vision-suite/) · [**在线交互架构图 ↗**](https://37chengshan.github.io/saig-police-vision-suite/architecture.html) · [#01–#10 独立报告](#评委导览总目录0110-实现与独立报告) · [Rust 中枢与加分项](#rust-高性能-vms-中枢与工程加分项) · [训练集与训练流程](#训练集与模型训练蒸馏全流程) · [多形态边缘部署](#多形态边缘设备一键部署) · [实景效果图](#产品实景效果图画廊)
 
 </div>
 
@@ -27,9 +29,11 @@ Rust VMS 核心中枢 · 生产级主控台（`:3000`）· 双模自由画布无
 
 ---
 
-## 系统总架构图
+## 在线交互式数据可视化 & 系统总架构图（GitHub Pages 直开）
 
-> 下图由本机 [`archify`](docs/architecture.json) 按 `showcase` 标准生成并通过 9/9 项自动化版面验证（0 报错、0 警告）。点击下载或本地打开 [**交互式可缩放架构图 `docs/architecture.html`**](docs/architecture.html)（支持浅/深色切换、3 路引导视角与路径高亮）。
+> **评委免部署直览（已发布至 GitHub Pages，支持明暗双主题与动态交互）**：
+> - [**交互式实测数据可视化与 `#01–#10` 模型训练全图谱（`docs/index.html`）↗**](https://37chengshan.github.io/saig-police-vision-suite/) — 动态呈现全 10 项实测评分、模型体积 vs 耗时帕累托分布、蒸馏压缩与雨雾自愈对比、6 大边缘硬件延迟实测、公开数据集 → 模型血缘图，以及 `#01–#10` 逐项交互式训练/蒸馏/量化流水线与复现命令。
+> - [**交互式高清系统总架构图（`docs/architecture.html`）↗**](https://37chengshan.github.io/saig-police-vision-suite/architecture.html) — 由 [`archify`](docs/architecture.json) 按 `showcase` 标准生成并通过 9/9 项自动化版面验证（0 报错、0 警告），支持明暗切换、缩放拖拽、3 路引导视角与数据流路径动态追踪。
 
 ![江岸街区公安视觉安防总平台系统架构图](docs/assets/architecture.png)
 
@@ -106,7 +110,7 @@ Rust VMS 核心中枢 · 生产级主控台（`:3000`）· 双模自由画布无
 
 ## 训练集与模型训练/蒸馏全流程
 
-> 完整数据集许可清单、零泄漏防污染划分、损失函数与全部评测复现命令见 [**《训练集与模型训练/蒸馏/量化说明》**](docs/TRAINING.md)
+> 完整数据集许可清单、零泄漏防污染划分、损失函数与全部评测复现命令见 [**《训练集与模型训练/蒸馏/量化说明》**](docs/TRAINING.md) ｜ [**在线交互式 `#01–#10` 训练流程与数据可视化页 ↗**](https://37chengshan.github.io/saig-police-vision-suite/#training-explorer)
 
 | 模型 / 模块 | 训练数据集（100% 公开合法非监控） | 训练 / 蒸馏 / 量化方法（云端 NVIDIA L4） | 随仓开源训练/评测脚本 |
 | :--- | :--- | :--- | :--- |
@@ -185,7 +189,8 @@ saig-police-vision-suite/
 │   ├── stop-all.sh                     # 一键优雅停止本地全部端口服务
 │   └── edge/                           # 5 大边缘设备一键部署脚本（Jetson/RK3588/OpenVINO/ARM64/Windows）
 ├── docs/
-│   ├── architecture.html               # Archify 交互式高清系统架构图（9/9 showcase 验收）
+│   ├── index.html                      # GitHub Pages 首页：动态交互数据可视化与 #01–#10 训练全图谱（零外部依赖）
+│   ├── architecture.html               # GitHub Pages 交互式高清系统架构图（9/9 showcase 验收）
 │   ├── architecture.json               # Archify 架构图源码规范
 │   ├── assets/architecture.{png,svg}   # 高清静态与矢量架构图
 │   ├── DEPLOYMENT.md                   # 区域 Demo 与内网双端口隔离部署手册

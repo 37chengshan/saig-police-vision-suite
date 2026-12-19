@@ -3063,7 +3063,8 @@
       box-shadow: none;
       z-index: 100;
     }
-    .toolbar button {
+    .toolbar button,
+    .toolbar a.toolbar-link {
       background: var(--toolbar-bg);
       color: var(--toolbar-text);
       border: 1px solid var(--toolbar-border);
@@ -3072,6 +3073,7 @@
       font-family: inherit;
       font-size: 0.75rem;
       font-weight: 500;
+      text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
       backdrop-filter: blur(10px);
@@ -3082,7 +3084,8 @@
       gap: 0.375rem;
       min-height: 2.75rem;
     }
-    .toolbar button:hover {
+    .toolbar button:hover,
+    .toolbar a.toolbar-link:hover {
       background: var(--toolbar-hover);
       border-color: color-mix(in srgb, var(--arrow) 62%, var(--toolbar-border));
     }
@@ -4853,6 +4856,7 @@
        Motion appears only for trace-enabled artifacts and has no shortcut;
        Keyboard: T toggles theme, S cycles style, F toggles the stage, E opens export. -->
   <div class="toolbar" role="toolbar" aria-label="图表操作">
+    <a class="toolbar-link" href="./" title="返回动态数据可视化与 #01–#10 模型训练全图谱">← 数据与训练图谱</a>
     <button id="btn-theme" type="button"
             title="切换主题（T）"
             aria-label="切换颜色主题"

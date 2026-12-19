@@ -1,0 +1,1936 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<script>
+  (function () {
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    var pref = null;
+    try {
+      var q = new URLSearchParams(window.location.search).get('theme');
+      if (q === 'light' || q === 'dark') {
+        pref = q;
+      } else {
+        var saved = window.localStorage.getItem('saig-viz-theme');
+        if (saved === 'light' || saved === 'dark') pref = saved;
+      }
+    } catch (e) {}
+    if (meta) meta.setAttribute('content', pref || 'light dark');
+    var resolved = pref || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = resolved;
+  })();
+</script>
+<title>江岸街区公安视觉安防（#01–#10）· 实测验收与模型可视化</title>
+<style>
+  /* Porcelain single-hue light & dark tokens (strictly monochrome porcelain ramp) */
+  :root {
+    color-scheme: light dark;
+    --bg: #F7F2EB;
+    --card: #FFFFFF;
+    --panel: rgba(8, 31, 92, 0.042);
+    --panel-strong: rgba(8, 31, 92, 0.085);
+    --line: rgba(8, 31, 92, 0.13);
+    --line-strong: rgba(8, 31, 92, 0.26);
+    --txt: #081F5C;
+    --mut: rgba(8, 31, 92, 0.58);
+    --lab: rgba(8, 31, 92, 0.78);
+    --faint: rgba(8, 31, 92, 0.30);
+    --grid: rgba(8, 31, 92, 0.16);
+    --hero: #081F5C;
+    --data: #334EAC;
+    --data2: #7096D1;
+    --faintdata: #BAD6EB;
+    --halo: rgba(255, 255, 255, 0.94);
+    --bar-bg: rgba(247, 242, 235, 0.88);
+    accent-color: #334EAC;
+  }
+
+  :root:has(> head > meta[name='color-scheme'][content='dark']) { color-scheme: dark; }
+  :root:has(> head > meta[name='color-scheme'][content='light']) { color-scheme: light; }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0A1120;
+    --card: #101A30;
+    --panel: rgba(186, 214, 235, 0.055);
+    --panel-strong: rgba(186, 214, 235, 0.12);
+    --line: rgba(186, 214, 235, 0.13);
+    --line-strong: rgba(186, 214, 235, 0.28);
+    --txt: #EDEFF1;
+    --mut: #9EB3CD;
+    --lab: #CBD8E8;
+    --faint: rgba(158, 179, 205, 0.42);
+    --grid: rgba(158, 179, 205, 0.20);
+    --hero: #EDEFF1;
+    --data: #7096D1;
+    --data2: #BAD6EB;
+    --faintdata: #2B4770;
+    --halo: rgba(16, 26, 48, 0.94);
+    --bar-bg: rgba(10, 17, 32, 0.88);
+    accent-color: #7096D1;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
+  }
+
+  /* ── 极简固定顶栏 ── */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: var(--bar-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .topbar-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--txt);
+    white-space: nowrap;
+  }
+
+  .jump-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .jump-nav a {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--mut);
+    text-decoration: none;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .jump-nav a:hover {
+    background: var(--panel-strong);
+    color: var(--txt);
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 7px;
+    border: 1px solid var(--line-strong);
+    background: var(--card);
+    color: var(--txt);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .btn:hover {
+    border-color: var(--data);
+    background: var(--panel);
+  }
+
+  /* ── 页面主容器 ── */
+  .wrap {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 20px 24px 64px;
+  }
+
+  /* ── 首屏总览验收区 ── */
+  .overview {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px 22px 22px;
+  }
+
+  .ov-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ov-head h1 {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+
+  .ov-stats {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .ov-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+
+  .ov-stat strong {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--hero);
+  }
+
+  .ov-stat span {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mut);
+  }
+
+  .ov-charts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  /* ── 通用图表小卡（零冗余文字） ── */
+  .chart-box {
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 12px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .chart-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--txt);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .chart-title em {
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--mut);
+    white-space: nowrap;
+  }
+
+  .chart-box svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  svg text {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  /* ── 逐单独立横栏（#01–#10） ── */
+  .rows-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 20px;
+  }
+
+  .mod-row {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 20px 20px;
+    scroll-margin-top: 66px;
+  }
+
+  .mod-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mod-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .mod-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 7px;
+    background: var(--hero);
+    color: var(--bg);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  .mod-title {
+    font-size: 16.5px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
+
+  .mod-score {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--data);
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--panel);
+  }
+
+  /* 同行双模型切换器 */
+  .mod-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .model-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    gap: 3px;
+  }
+
+  .model-switch button {
+    height: 26px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--mut);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .model-switch button:hover {
+    color: var(--txt);
+  }
+
+  .model-switch button.is-active {
+    background: var(--hero);
+    color: var(--bg);
+  }
+
+  .mod-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mod-links a {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--data);
+    text-decoration: none;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    white-space: nowrap;
+    transition: border-color 130ms ease, background-color 130ms ease;
+  }
+
+  .mod-links a:hover {
+    border-color: var(--data);
+    background: var(--panel);
+  }
+
+  /* 栏体：左 3 图 + 右 3 项指标对照 */
+  .mod-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 268px;
+    gap: 16px;
+    margin-top: 14px;
+    align-items: stretch;
+  }
+
+  .mod-charts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  /* 右侧 3 项：赛题要求 vs 我们实测 */
+  .req-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: space-between;
+  }
+
+  .req-card {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .req-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .req-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--lab);
+  }
+
+  .req-target {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--mut);
+    white-space: nowrap;
+  }
+
+  .req-val-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .req-val {
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    color: var(--hero);
+    line-height: 1.1;
+  }
+
+  .req-note {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--mut);
+    text-align: right;
+  }
+
+  .req-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--faintdata);
+    overflow: hidden;
+  }
+
+  .req-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--data);
+    transition: width 380ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  /* ── SVG 动效（滚入与切模型平滑播放） ── */
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .44s cubic-bezier(.22, .8, .25, 1) forwards; }
+  .fade { opacity: 0; animation: fade .24s ease forwards; }
+  .pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop .24s cubic-bezier(.2, .9, .3, 1) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes fade { to { opacity: 1; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.45); } to { opacity: 1; transform: scale(1); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .draw, .fade, .pop { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important; }
+    .req-bar i { transition: none !important; }
+  }
+
+  /* ── 悬停浮窗 ── */
+  .tip {
+    position: fixed;
+    z-index: 999;
+    pointer-events: none;
+    background: var(--hero);
+    color: var(--bg);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    padding: 7px 11px;
+    border-radius: 8px;
+    max-width: 260px;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 110ms ease, transform 110ms ease;
+  }
+  .tip.show { opacity: 1; transform: translateY(0); }
+
+  /* ── 响应式 ── */
+  @media (max-width: 1120px) {
+    .ov-charts { grid-template-columns: 1fr; }
+    .mod-body { grid-template-columns: 1fr; }
+    .req-col { display: grid; grid-template-columns: repeat(3, 1fr); }
+  }
+
+  @media (max-width: 820px) {
+    .wrap { padding: 14px 12px 48px; }
+    .topbar-inner { padding: 10px 12px; }
+    .mod-charts { grid-template-columns: 1fr; }
+    .req-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">江岸街区公安视觉安防 · #01–#10 实测数据</div>
+    <nav class="jump-nav" aria-label="快速跳转">
+      <a href="#sec-overview">总览</a>
+      <a href="#mod-01">#01</a>
+      <a href="#mod-02">#02</a>
+      <a href="#mod-03">#03</a>
+      <a href="#mod-04">#04</a>
+      <a href="#mod-05">#05</a>
+      <a href="#mod-06">#06</a>
+      <a href="#mod-07">#07</a>
+      <a href="#mod-08">#08</a>
+      <a href="#mod-09">#09</a>
+      <a href="#mod-10">#10</a>
+    </nav>
+    <div class="actions">
+      <button type="button" id="btn-theme" class="btn">☾ 深色</button>
+      <a href="./architecture.html" class="btn">系统架构图 ↗</a>
+      <a href="https://github.com/37chengshan/saig-police-vision-suite" target="_blank" rel="noopener" class="btn">GitHub ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 首屏直接进入总览验收 -->
+  <section class="overview" id="sec-overview">
+    <div class="ov-head">
+      <h1>全 10 项总览验收</h1>
+      <div class="ov-stats">
+        <div class="ov-stat"><strong>10 / 10</strong><span>一档达标</span></div>
+        <div class="ov-stat"><strong>≤ 400 MB</strong><span>主战上限</span></div>
+        <div class="ov-stat"><strong>≤ 20 MB</strong><span>CPU 兜底</span></div>
+        <div class="ov-stat"><strong>0.00%</strong><span>冲突/聚集/衣着误报</span></div>
+        <div class="ov-stat"><strong>25 ms</strong><span>RK3588 最优</span></div>
+      </div>
+    </div>
+    <div class="ov-charts">
+      <div class="chart-box">
+        <div class="chart-title"><span>#01–#10 综合验收分</span><em>满分 100 · 点击直达</em></div>
+        <svg id="ov-scores" viewBox="0 0 380 264" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title"><span>模型体积 × 推理耗时</span><em>双档红线对照</em></div>
+        <svg id="ov-pareto" viewBox="0 0 380 264" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title"><span>六类边缘硬件单帧耗时</span><em>越低越快 (ms)</em></div>
+        <svg id="ov-hardware" viewBox="0 0 380 264" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 往下翻：#01–#10 每单独立一栏（3 图 + 3 项指标 + 同行模型切换） -->
+  <section class="rows-stack" id="rows-stack" aria-label="逐单实测可视化"></section>
+</main>
+
+<div id="tip" class="tip" role="tooltip"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const rnd = (i, k) => Math.abs(((i * 73856093) ^ (k * 19349663)) % 1000) / 1000;
+  const el = (p, t, a) => {
+    const n = document.createElementNS(NS, t);
+    for (const k in a) n.setAttribute(k, a[k]);
+    p.appendChild(n);
+    return n;
+  };
+  const txt = (p, a, s) => {
+    const n = el(p, 'text', a);
+    n.textContent = s;
+    return n;
+  };
+
+  function pal() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    return dark ? {
+      BG: '#101A30', TXT: '#EDEFF1', MUT: '#9EB3CD', FAINT: 'rgba(158,179,205,0.42)',
+      GRID: 'rgba(158,179,205,0.20)', HERO: '#EDEFF1', DATA: '#7096D1', DATA2: '#BAD6EB',
+      FAINTDATA: '#2B4770', HALO: '#101A30',
+    } : {
+      BG: '#FFFFFF', TXT: '#081F5C', MUT: 'rgba(8,31,92,0.58)', FAINT: 'rgba(8,31,92,0.32)',
+      GRID: 'rgba(8,31,92,0.16)', HERO: '#081F5C', DATA: '#334EAC', DATA2: '#7096D1',
+      FAINTDATA: '#BAD6EB', HALO: '#FFFFFF',
+    };
+  }
+
+  /* ── Tooltip ── */
+  const tipEl = document.getElementById('tip');
+  function showTip(e, html) {
+    tipEl.innerHTML = html;
+    tipEl.classList.add('show');
+    moveTip(e);
+  }
+  function moveTip(e) {
+    const pad = 12;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    const r = tipEl.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 10) x = e.clientX - r.width - pad;
+    if (y + r.height > window.innerHeight - 10) y = e.clientY - r.height - pad;
+    tipEl.style.left = Math.max(8, x) + 'px';
+    tipEl.style.top = Math.max(8, y) + 'px';
+  }
+  function hideTip() { tipEl.classList.remove('show'); }
+  function bindTip(node, html) {
+    node.style.cursor = 'pointer';
+    node.addEventListener('mouseenter', (e) => showTip(e, html));
+    node.addEventListener('mousemove', moveTip);
+    node.addEventListener('mouseleave', hideTip);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     四大 Lieflat 正本迷你图引擎（严格 Porcelain 阶梯、零混色、零断轴）
+     1. renderRungBars  (F1 Rung Bars)
+     2. renderLine      (F2 Hairline Line)
+     3. renderTickRows  (F5 Tick Rows)
+     4. renderDumbbell  (F12 Dumbbell Queue)
+     ═══════════════════════════════════════════════════════════════ */
+
+  function renderRungBars(svg, cfg, P) {
+    svg.innerHTML = '';
+    const W = 340, H = 196;
+    const items = cfg.items;
+    const maxV = cfg.max || Math.max(...items.map((d) => d.v)) * 1.15 || 1;
+    const base = 152, topY = 24, usableH = base - topY;
+    const n = items.length;
+    const padL = 22, padR = 16;
+    const step = (W - padL - padR) / n;
+    const bw = Math.min(34, step * 0.56);
+
+    el(svg, 'line', { x1: padL - 6, y1: base, x2: W - padR + 6, y2: base, stroke: P.FAINT, 'stroke-width': 1.1 });
+
+    // Reference threshold line if present
+    if (typeof cfg.ref === 'number') {
+      const ry = base - (cfg.ref / maxV) * usableH;
+      el(svg, 'line', { x1: padL - 4, y1: ry, x2: W - padR + 4, y2: ry, stroke: P.DATA, 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: 0.8 });
+      if (cfg.refLabel) {
+        txt(svg, {
+          x: W - padR + 2, y: ry - 4, 'font-size': 8.5, 'font-weight': 800,
+          fill: P.DATA, 'text-anchor': 'end',
+          'paint-order': 'stroke', stroke: P.HALO, 'stroke-width': 4, 'stroke-linejoin': 'round',
+        }, cfg.refLabel);
+      }
+    }
+
+    items.forEach((d, i) => {
+      const cx = padL + step * (i + 0.5);
+      const x = cx - bw / 2;
+      const barH = Math.max(4, (d.v / maxV) * usableH);
+      const rungs = Math.max(2, Math.round(barH / 4.2));
+      const color = d.hero ? P.HERO : P.DATA;
+
+      for (let r = 0; r < rungs; r++) {
+        const y = base - r * 4.2 - 2.2;
+        el(svg, 'line', {
+          x1: x, y1: y, x2: x + bw, y2: y,
+          stroke: color, 'stroke-width': r === rungs - 1 ? 2.4 : 1.75, 'stroke-linecap': 'round',
+          opacity: r === rungs - 1 ? 1 : 0.86,
+          class: 'fade', style: `animation-delay:${i * 0.05 + r * 0.008}s`,
+        });
+      }
+
+      txt(svg, {
+        x: cx, y: base - rungs * 4.2 - 6, 'font-size': 10, 'font-weight': 800,
+        fill: color, 'text-anchor': 'middle',
+        'paint-order': 'stroke', stroke: P.HALO, 'stroke-width': 4, 'stroke-linejoin': 'round',
+        class: 'fade', style: `animation-delay:${0.12 + i * 0.04}s`,
+      }, d.valText || String(d.v));
+
+      txt(svg, {
+        x: cx, y: base + 15, 'font-size': 9.5, 'font-weight': 700,
+        fill: d.hero ? P.TXT : P.MUT, 'text-anchor': 'middle',
+      }, d.label);
+
+      if (d.sub) {
+        txt(svg, { x: cx, y: base + 27, 'font-size': 8, 'font-weight': 600, fill: P.MUT, 'text-anchor': 'middle' }, d.sub);
+      }
+
+      const hit = el(svg, 'rect', { x: x - 6, y: topY, width: bw + 12, height: base - topY + 26, fill: 'transparent' });
+      bindTip(hit, `<strong>${d.label}</strong><br>${d.tip || (d.valText || d.v)}`);
+    });
+  }
+
+  function renderTickRows(svg, cfg, P) {
+    svg.innerHTML = '';
+    const W = 340, H = 196;
+    const rows = cfg.rows;
+    const maxV = cfg.max || 100;
+    const X0 = cfg.labelW || 92, X1 = 286;
+    const nTicks = cfg.ticks || 36;
+    const PX = (X1 - X0) / nTicks;
+    const stepY = Math.min(34, (H - 30) / Math.max(1, rows.length));
+    const startY = 22 + ((H - 30) - stepY * (rows.length - 1)) / 2;
+
+    if (typeof cfg.ref === 'number') {
+      const rx = X0 + (cfg.ref / maxV) * (X1 - X0);
+      el(svg, 'line', { x1: rx, y1: 10, x2: rx, y2: H - 14, stroke: P.DATA2, 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: 0.85 });
+      if (cfg.refLabel) {
+        txt(svg, { x: rx + 3, y: 14, 'font-size': 8, 'font-weight': 700, fill: P.DATA, 'text-anchor': 'start' }, cfg.refLabel);
+      }
+    }
+
+    rows.forEach((row, i) => {
+      const y = startY + i * stepY;
+      const fillTicks = Math.max(1, Math.min(nTicks, Math.round((row.v / maxV) * nTicks)));
+      const color = row.hero ? P.HERO : P.DATA;
+
+      txt(svg, {
+        x: X0 - 8, y: y + 3, 'font-size': 9.5, 'font-weight': 700,
+        fill: row.hero ? P.TXT : P.MUT, 'text-anchor': 'end',
+      }, row.label);
+
+      el(svg, 'line', { x1: X0, y1: y + 7, x2: X1, y2: y + 7, stroke: P.GRID, 'stroke-width': 0.9 });
+
+      for (let k = 0; k < fillTicks; k++) {
+        const x = X0 + k * PX + PX / 2;
+        const h = 7 + rnd(k + 2, i + 3) * 4.5;
+        el(svg, 'line', {
+          x1: x, y1: y + 7, x2: x, y2: y + 7 - h,
+          stroke: color, 'stroke-width': 1.65,
+          opacity: 0.85 + rnd(k + 5, i + 7) * 0.15,
+          class: 'fade', style: `animation-delay:${i * 0.05 + k * 0.008}s`,
+        });
+      }
+
+      txt(svg, {
+        x: X1 + 7, y: y + 4, 'font-size': 10, 'font-weight': 800,
+        fill: color, class: 'fade', style: `animation-delay:${0.2 + i * 0.05}s`,
+      }, row.valText || `${row.v}%`);
+
+      const hit = el(svg, 'rect', { x: 2, y: y - 10, width: W - 4, height: Math.min(26, stepY), fill: 'transparent' });
+      bindTip(hit, `<strong>${row.label} · ${row.valText || row.v}</strong>${row.tip ? '<br>' + row.tip : ''}`);
+    });
+  }
+
+  function renderDumbbell(svg, cfg, P) {
+    svg.innerHTML = '';
+    const W = 340, H = 196;
+    const rows = cfg.rows;
+    const X0 = 96, X1 = 312;
+    const stepY = Math.min(46, (H - 36) / Math.max(1, rows.length));
+    const startY = 30 + ((H - 44) - stepY * (rows.length - 1)) / 2;
+
+    rows.forEach((r, i) => {
+      const y = startY + i * stepY;
+      const xA = X0 + r.a * (X1 - X0);
+      const xB = X0 + r.b * (X1 - X0);
+      const color = r.hero ? P.HERO : P.DATA;
+
+      txt(svg, { x: X0 - 8, y: y + 3, 'font-size': 9.5, 'font-weight': 700, fill: P.TXT, 'text-anchor': 'end' }, r.label);
+
+      el(svg, 'line', { x1: X0, y1: y, x2: X1, y2: y, stroke: P.GRID, 'stroke-width': 0.9, 'stroke-dasharray': '2 3' });
+      el(svg, 'line', {
+        x1: xA, y1: y, x2: xB, y2: y, stroke: color, 'stroke-width': 2.2,
+        pathLength: 1, class: 'draw', style: `animation-delay:${0.08 + i * 0.08}s`,
+      });
+
+      const beads = Math.max(2, Math.round(Math.abs(xB - xA) / 24));
+      for (let k = 1; k < beads; k++) {
+        const bx = xA + (xB - xA) * (k / beads);
+        el(svg, 'circle', { cx: bx, cy: y, r: 1.5, fill: P.DATA2, class: 'pop', style: `animation-delay:${0.16 + i * 0.08 + k * 0.02}s` });
+      }
+
+      // Hollow = before, Solid = after
+      el(svg, 'circle', { cx: xA, cy: y, r: 4, fill: P.BG, stroke: P.MUT, 'stroke-width': 1.7, class: 'pop', style: `animation-delay:${0.1 + i * 0.08}s` });
+      el(svg, 'circle', { cx: xB, cy: y, r: 4.8, fill: color, stroke: P.BG, 'stroke-width': 1.2, class: 'pop', style: `animation-delay:${0.26 + i * 0.08}s` });
+
+      txt(svg, { x: xA, y: y - 9, 'font-size': 8.5, 'font-weight': 700, fill: P.MUT, 'text-anchor': 'middle' }, r.aText);
+      txt(svg, { x: xB, y: y - 9, 'font-size': 9.5, 'font-weight': 800, fill: color, 'text-anchor': 'middle' }, r.bText);
+
+      const hit = el(svg, 'rect', { x: 2, y: y - 16, width: W - 4, height: 32, fill: 'transparent' });
+      bindTip(hit, `<strong>${r.label}</strong><br>前：${r.aText} → 后：${r.bText}${r.tip ? '<br>' + r.tip : ''}`);
+    });
+
+    txt(svg, { x: (X0 + X1) / 2, y: H - 6, 'font-size': 8, 'font-weight': 600, fill: P.MUT, 'text-anchor': 'middle' }, '空心 = 基线/教师 · 实心 = 优化后实测');
+  }
+
+  function renderLine(svg, cfg, P) {
+    svg.innerHTML = '';
+    const W = 340, H = 196;
+    const pts = cfg.pts;
+    const X0 = 36, X1 = 318, base = 154, topY = 24;
+    const minV = typeof cfg.min === 'number' ? cfg.min : 0;
+    const maxV = typeof cfg.max === 'number' ? cfg.max : Math.max(...pts.map((p) => p.v)) * 1.15;
+    const mapX = (i) => X0 + (i / Math.max(1, pts.length - 1)) * (X1 - X0);
+    const mapY = (v) => base - ((v - minV) / Math.max(1e-6, maxV - minV)) * (base - topY);
+
+    el(svg, 'line', { x1: X0, y1: base, x2: X1, y2: base, stroke: P.FAINT, 'stroke-width': 1.1 });
+    el(svg, 'line', { x1: X0, y1: topY, x2: X0, y2: base, stroke: P.GRID, 'stroke-width': 0.9 });
+
+    if (typeof cfg.ref === 'number') {
+      const ry = mapY(cfg.ref);
+      el(svg, 'line', { x1: X0, y1: ry, x2: X1, y2: ry, stroke: P.DATA2, 'stroke-width': 1, 'stroke-dasharray': '3 3' });
+      if (cfg.refLabel) {
+        txt(svg, { x: X1, y: ry - 4, 'font-size': 8.5, 'font-weight': 700, fill: P.DATA, 'text-anchor': 'end' }, cfg.refLabel);
+      }
+    }
+
+    const dPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${mapX(i).toFixed(1)} ${mapY(p.v).toFixed(1)}`).join(' ');
+    el(svg, 'path', { d: dPath, fill: 'none', stroke: P.HERO, 'stroke-width': 2.1, pathLength: 1, class: 'draw' });
+
+    pts.forEach((p, i) => {
+      const cx = mapX(i), cy = mapY(p.v);
+      el(svg, 'line', { x1: cx, y1: cy + 3, x2: cx, y2: base, stroke: P.GRID, 'stroke-width': 0.8 });
+      const c = el(svg, 'circle', {
+        cx, cy, r: p.hero ? 4.2 : 3.2,
+        fill: p.hero ? P.HERO : P.DATA, stroke: P.BG, 'stroke-width': 1.1,
+        class: 'pop', style: `animation-delay:${0.18 + i * 0.04}s`,
+      });
+      if (p.showVal || i === 0 || i === pts.length - 1) {
+        txt(svg, {
+          x: cx, y: cy - 7, 'font-size': 8.5, 'font-weight': 800,
+          fill: p.hero ? P.HERO : P.DATA, 'text-anchor': 'middle',
+          'paint-order': 'stroke', stroke: P.HALO, 'stroke-width': 3.5,
+        }, p.valText || String(p.v));
+      }
+      txt(svg, { x: cx, y: base + 14, 'font-size': 8.5, 'font-weight': 700, fill: P.MUT, 'text-anchor': 'middle' }, p.label);
+      bindTip(c, `<strong>${p.label}</strong><br>${p.tip || (p.valText || p.v)}`);
+    });
+  }
+
+  function renderChart(svg, spec, P) {
+    if (spec.type === 'rung') return renderRungBars(svg, spec, P);
+    if (spec.type === 'tick') return renderTickRows(svg, spec, P);
+    if (spec.type === 'dumb') return renderDumbbell(svg, spec, P);
+    if (spec.type === 'line') return renderLine(svg, spec, P);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     首屏 3 张总览验收图（全量实测数据）
+     ═══════════════════════════════════════════════════════════════ */
+  const OV_SCORES = [
+    { id: '03', label: '#03 跌倒守护', v: 100, note: 'UR Fall 96.7% · 误报 5.0%' },
+    { id: '04', label: '#04 激烈冲突', v: 100, note: 'AIRTLab 86.1% · 0.00% 误报' },
+    { id: '05', label: '#05 异常聚集', v: 100, note: '1 小时压测 0 误报' },
+    { id: '06', label: '#06 管制刀具', v: 100, note: 'SOHAS 83.6% · 74.2 ms' },
+    { id: '07', label: '#07 跨镜轨迹', v: 100, note: 'YCB 90.6% · 0.068 s' },
+    { id: '08', label: '#08 遮面大件', v: 100, note: '正常穿着 0.00% 误报' },
+    { id: '09', label: '#09 语图快搜', v: 100, note: 'Top-5 95% · 兜底 2.02 ms' },
+    { id: '10', label: '#10 复核大屏', v: 98,  note: 'Rust 8/8 · 物理无图隔离' },
+    { id: '02', label: '#02 车流测速', v: 94,  note: '精确率 90.0% · 0 误报' },
+    { id: '01', label: '#01 大客流',   v: 92,  note: '高密中位误差 5.0%' },
+  ];
+
+  const OV_PARETO = [
+    { name: '#09 兜底', mb: 13.64, ms: 2.02,  pro: false, hero: true,  desc: 'Tiny-SigLIP 13.64 MB · 2.02 ms' },
+    { name: '#07 跨镜', mb: 11.74, ms: 68,    pro: false, hero: false, desc: 'ShuffleNetV2 + YOLOX · 68 ms' },
+    { name: '#04 冲突', mb: 15.91, ms: 62,    pro: false, hero: false, desc: 'S3D FP16 15.91 MB · 0% 误报' },
+    { name: '#06 刀具', mb: 10.33, ms: 74.2,  pro: false, hero: true,  desc: 'D-FINE-Nano + MV3 · 74.2 ms' },
+    { name: '#01 密度', mb: 6.80,  ms: 38,    pro: false, hero: false, desc: 'LiteCrowdFPN 6.80 MB · 12× 压缩' },
+    { name: '#03 姿态', mb: 16.44, ms: 120,   pro: false, hero: false, desc: 'YOLOX + RTMPose 12 点 · 16.4 MB' },
+    { name: '#08 兜底', mb: 20.38, ms: 102.5, pro: false, hero: false, desc: 'YOLOX + MV3 CPU · 102.5 ms' },
+    { name: '#08 主战', mb: 251.1, ms: 134,   pro: true,  hero: false, desc: 'D-FINE-XL + MV3 · 134 ms' },
+    { name: '#01 主战', mb: 246.8, ms: 142,   pro: true,  hero: true,  desc: 'D-FINE-XL + FPN · 142 ms' },
+    { name: '#05 主战', mb: 240.0, ms: 231,   pro: true,  hero: false, desc: 'D-FINE-XL 聚集 · 231 ms' },
+    { name: '#02 主战', mb: 240.0, ms: 265,   pro: true,  hero: false, desc: 'D-FINE-XL 交通 · 265 ms' },
+    { name: '#09 CLIP', mb: 359.6, ms: 83.5,  pro: true,  hero: true,  desc: 'Chinese-CLIP 359.6 MB · 83.5 ms' },
+  ];
+
+  const OV_HW = [
+    { label: 'RK3588', sub: 'NPU', v: 25,  valText: '25ms',  hero: true,  tip: '国产瑞芯微 RK3588 NPU W8A8：25–85 ms' },
+    { label: 'Win11',  sub: 'CUDA', v: 40, valText: '40ms',  hero: false, tip: 'Windows 11 独显值班机：40–260 ms' },
+    { label: 'Jetson', sub: 'Orin', v: 45, valText: '45ms',  hero: false, tip: 'NVIDIA Jetson Orin FP16：45–110 ms' },
+    { label: 'x86',    sub: 'VINO', v: 85, valText: '85ms',  hero: false, tip: 'Intel 无独显工控机 OpenVINO：85–220 ms' },
+    { label: 'Apple',  sub: 'MPS',  v: 133,valText: '133ms', hero: false, tip: 'Apple Silicon M1–M4 MPS FP16：133–310 ms' },
+    { label: 'ARM64',  sub: 'CPU',  v: 150,valText: '150ms', hero: false, tip: '树莓派 5 / 鲲鹏纯 CPU 档：150–450 ms' },
+  ];
+
+  function renderOverview() {
+    const P = pal();
+
+    // 1. #01-#10 综合验收分 (F5 Tick Rows)
+    const s1 = document.getElementById('ov-scores');
+    s1.innerHTML = '';
+    const X0 = 88, X1 = 338, PX = (X1 - X0) / 50;
+    OV_SCORES.forEach((row, i) => {
+      const y = 18 + i * 24.5;
+      const ticks = Math.round(row.v / 2);
+      const isTop = row.v === 100;
+      const g = el(s1, 'g', {});
+
+      txt(g, { x: X0 - 7, y: y + 3, 'font-size': 9, 'font-weight': 700, fill: isTop ? P.TXT : P.MUT, 'text-anchor': 'end' }, row.label);
+      el(g, 'line', { x1: X0, y1: y + 6, x2: X1, y2: y + 6, stroke: P.GRID, 'stroke-width': 0.8 });
+      for (let k = 0; k < ticks; k++) {
+        const x = X0 + k * PX + PX / 2;
+        const h = 6.5 + rnd(k + 1, i + 2) * 4;
+        el(g, 'line', {
+          x1: x, y1: y + 6, x2: x, y2: y + 6 - h,
+          stroke: isTop ? P.HERO : P.DATA, 'stroke-width': 1.45,
+          opacity: 0.86 + rnd(k + 3, i + 5) * 0.14,
+          class: 'fade', style: `animation-delay:${i * 0.03 + k * 0.005}s`,
+        });
+      }
+      txt(g, { x: X1 + 7, y: y + 4, 'font-size': 10, 'font-weight': 800, fill: isTop ? P.HERO : P.DATA }, String(row.v));
+      const hit = el(g, 'rect', { x: 2, y: y - 9, width: 374, height: 22, fill: 'transparent' });
+      bindTip(hit, `<strong>${row.label} · ${row.v}/100</strong><br>${row.note}<br>点击直达该单 ↓`);
+      hit.addEventListener('click', () => {
+        document.getElementById('mod-' + row.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // 2. 体积 × 耗时 (F8 Plumb Scatter)
+    const s2 = document.getElementById('ov-pareto');
+    s2.innerHTML = '';
+    const PX0 = 34, PX1 = 356, base = 228, topY = 26;
+    const minL = Math.log10(4), maxL = Math.log10(450);
+    const mapX = (mb) => PX0 + ((Math.log10(mb) - minL) / (maxL - minL)) * (PX1 - PX0);
+    const mapY = (ms) => base - (Math.min(300, ms) / 300) * (base - topY);
+
+    el(s2, 'line', { x1: PX0 - 4, y1: base, x2: PX1 + 4, y2: base, stroke: P.FAINT, 'stroke-width': 1.1 });
+    [[20, '20MB 兜底'], [400, '400MB 上限']].forEach(([val, lbl], gi) => {
+      const gx = mapX(val);
+      el(s2, 'line', { x1: gx, y1: topY - 4, x2: gx, y2: base, stroke: gi ? P.HERO : P.DATA2, 'stroke-width': 1.1, 'stroke-dasharray': '3 3' });
+      txt(s2, { x: gx + (gi ? -4 : 4), y: topY + 5, 'font-size': 8.5, 'font-weight': 800, fill: gi ? P.HERO : P.DATA, 'text-anchor': gi ? 'end' : 'start' }, lbl);
+    });
+
+    [5, 20, 100, 400].forEach((v) => {
+      txt(s2, { x: mapX(v), y: base + 15, 'font-size': 8.5, 'font-weight': 700, fill: P.MUT, 'text-anchor': 'middle' }, v + 'MB');
+    });
+
+    OV_PARETO.forEach((pt, i) => {
+      const cx = mapX(pt.mb), cy = mapY(pt.ms);
+      const col = pt.pro ? P.HERO : P.DATA;
+      el(s2, 'line', { x1: cx, y1: cy + 4, x2: cx, y2: base, stroke: col, 'stroke-width': pt.hero ? 1.3 : 0.85, opacity: 0.48, pathLength: 1, class: 'draw', style: `animation-delay:${i * 0.03}s` });
+      const c = el(s2, 'circle', { cx, cy, r: pt.hero ? 4.8 : 3.5, fill: col, stroke: P.BG, 'stroke-width': 1.2, class: 'pop', style: `animation-delay:${0.16 + i * 0.03}s` });
+      if (pt.hero) {
+        const right = pt.mb < 16 && pt.name !== '#06 刀具';
+        const dy = pt.name === '#09 兜底' ? -8 : -9;
+        txt(s2, {
+          x: cx + (right ? 7 : -7), y: cy + dy, 'font-size': 8.5, 'font-weight': 800,
+          fill: col, 'text-anchor': right ? 'start' : 'end',
+          'paint-order': 'stroke', stroke: P.HALO, 'stroke-width': 4, 'stroke-linejoin': 'round',
+        }, `${pt.name} ${pt.mb}MB`);
+      }
+      bindTip(c, `<strong>${pt.name}</strong><br>${pt.desc}`);
+    });
+
+    // 3. 六类边缘硬件耗时 (F1 Rung Bars)
+    const s3 = document.getElementById('ov-hardware');
+    s3.innerHTML = '';
+    const HW_BASE = 216, HW_TOP = 26, HW_H = HW_BASE - HW_TOP;
+    const step = (364 - 16) / OV_HW.length;
+    const bw = 32;
+    el(s3, 'line', { x1: 14, y1: HW_BASE, x2: 368, y2: HW_BASE, stroke: P.FAINT, 'stroke-width': 1.1 });
+    OV_HW.forEach((d, i) => {
+      const cx = 16 + step * (i + 0.5), x = cx - bw / 2;
+      const rungs = Math.max(4, Math.round((d.v / 160) * (HW_H / 4.5)));
+      const col = d.hero ? P.HERO : P.DATA;
+      for (let r = 0; r < rungs; r++) {
+        const y = HW_BASE - r * 4.5 - 2.2;
+        el(s3, 'line', {
+          x1: x, y1: y, x2: x + bw, y2: y, stroke: col,
+          'stroke-width': r === rungs - 1 ? 2.4 : 1.75, 'stroke-linecap': 'round',
+          opacity: r === rungs - 1 ? 1 : 0.85,
+          class: 'fade', style: `animation-delay:${i * 0.05 + r * 0.008}s`,
+        });
+      }
+      txt(s3, { x: cx, y: HW_BASE - rungs * 4.5 - 6, 'font-size': 9.5, 'font-weight': 800, fill: col, 'text-anchor': 'middle' }, d.valText);
+      txt(s3, { x: cx, y: HW_BASE + 15, 'font-size': 9.5, 'font-weight': 700, fill: d.hero ? P.TXT : P.MUT, 'text-anchor': 'middle' }, d.label);
+      txt(s3, { x: cx, y: HW_BASE + 28, 'font-size': 8, 'font-weight': 600, fill: P.MUT, 'text-anchor': 'middle' }, d.sub);
+      const hit = el(s3, 'rect', { x: x - 6, y: HW_TOP, width: bw + 12, height: HW_H + 34, fill: 'transparent' });
+      bindTip(hit, `<strong>${d.label} (${d.sub})</strong><br>${d.tip}`);
+    });
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     #01–#10 逐单实测数据（全部取自仓内真实评测 JSON 与报告）
+     每单支持同栏双模型切换：左 3 张实测图 + 右 3 项「要求 vs 我们」
+     ═══════════════════════════════════════════════════════════════ */
+  const REPO = 'https://github.com/37chengshan/saig-police-vision-suite/blob/main/';
+
+  const MODULES = [
+    {
+      id: '01', name: '大客流风险识别', score: '92/100',
+      report: 'docs/reports/01-crowd-flow.md', script: 'services/01-crowd-flow/train.py',
+      models: [
+        {
+          key: 'fpn', label: 'LiteCrowdFPN (6.8 MB)',
+          charts: [
+            {
+              title: 'JHU-CROWD++ 留出盲测误差', unit: '越低越准 (%)', type: 'rung', max: 50, ref: 10, refLabel: '10% 线',
+              items: [
+                { label: '高密中位', sub: '≥200人', v: 5.0,  valText: '5.0%',  hero: true,  tip: '10 张 ≥200 人盲测图中位误差 5.0%' },
+                { label: '全量中位', sub: '30张',   v: 14.7, valText: '14.7%', hero: false, tip: '30 张跨稀疏/中密/高密留出盲测中位误差' },
+                { label: '全量MAPE', sub: 'FPN',    v: 28.2, valText: '28.2%', hero: false, tip: '相对 82MB 原基线 42.9% 大幅下降' },
+                { label: '原基线',   sub: '82MB',   v: 42.9, valText: '42.9%', hero: false, tip: '原 dmcount.onnx 82 MB 基准 MAPE' },
+              ],
+            },
+            {
+              title: '高密单图实测精度', unit: '真值 vs 预测', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: '图3618 (460人)', v: 99.6, valText: '误0.4%', hero: true,  tip: '真值 460 人，实测 458 人' },
+                { label: '图1622 (846人)', v: 99.3, valText: '误0.7%', hero: true,  tip: '真值 846 人，实测 840 人' },
+                { label: '图0794 (727人)', v: 98.6, valText: '误1.4%', hero: true,  tip: '真值 727 人，实测 717 人' },
+                { label: '高密≥200中位',   v: 95.0, valText: '误5.0%', hero: false, tip: '6/10 张盲测误差 ≤ 10%' },
+              ],
+            },
+            {
+              title: '蒸馏瘦身与提速对比', unit: '35 Epochs L4', type: 'dumb',
+              rows: [
+                { label: '模型体积', a: 0.95, b: 0.08, aText: '82.0MB', bText: '6.8MB',  hero: true,  tip: 'FP16 压缩 12 倍' },
+                { label: '全量MAPE', a: 0.86, b: 0.56, aText: '42.9%',  bText: '28.2%',  hero: false, tip: '复合相对计数 L1 损失直降误差' },
+                { label: '暗光提亮', a: 0.16, b: 0.88, aText: '19.4 L', bText: '104.7 L',hero: false, tip: '1.52 ms 自适应夜视 Gamma 提亮' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '人数统计误差', target: '要求 ≤ 10%', val: '5.0%', note: '高密中位 · 单图 0.4%', pct: 95 },
+            { name: '单张图片耗时', target: '要求 ≤ 1,000 ms', val: '85 ms', note: 'CPU 视频 / 单图 442 ms', pct: 91 },
+            { name: '单模型体积',   target: '要求 ≤ 400 MB', val: '6.80 MB', note: '较基线压缩 12×', pct: 98 },
+          ],
+        },
+        {
+          key: 'xl', label: 'D-FINE-XL 主战 (240 MB)',
+          charts: [
+            {
+              title: '密集街景实测框检数', unit: 'crowd_gathering', type: 'rung', max: 45,
+              items: [
+                { label: 'D-FINE-XL', sub: 'MPS',  v: 40, valText: '36–40框', hero: true,  tip: '边缘半身与紧贴人群无 NMS 漏框' },
+                { label: 'YOLOX兜底', sub: 'INT8', v: 29, valText: '29框',    hero: false, tip: '轻量 INT8 兜底档' },
+                { label: '传统NMS',   sub: '对比', v: 24, valText: '24框',    hero: false, tip: '密集遮挡易被 NMS 误删' },
+              ],
+            },
+            {
+              title: '双档推理延迟对照', unit: 'ms / 帧', type: 'tick', max: 500, labelW: 84, ticks: 32,
+              rows: [
+                { label: 'MPS 单图',  v: 133, valText: '133 ms', hero: true,  tip: 'Apple Silicon MPS FP16' },
+                { label: 'MPS 实景流',v: 142, valText: '142 ms', hero: true,  tip: '密集街景 40 框实测' },
+                { label: 'CPU 视频档',v: 85,  valText: '85 ms',  hero: false, tip: '无 GPU 自动降级兜底' },
+                { label: 'CPU 高密图',v: 442, valText: '442 ms', hero: false, tip: '纯 CPU 4 核高密单图' },
+              ],
+            },
+            {
+              title: '单帧算力与红线余量', unit: '双档协同', type: 'dumb',
+              rows: [
+                { label: '体积余量', a: 1.00, b: 0.60, aText: '400MB限', bText: '240MB', hero: true,  tip: '严格在 400 MB 赛规红线内' },
+                { label: '耗时余量', a: 1.00, b: 0.14, aText: '1000ms限',bText: '142ms', hero: true,  tip: '快于 1 秒上限 7 倍' },
+                { label: '浓雾去雾', a: 0.22, b: 0.84, aText: '14.3 σ',  bText: '51.6 σ',hero: false, tip: '暗通道先验去雾对比度 +3.6×' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '密集边缘检出', target: '要求 误差 ≤ 10%', val: '36–40 框', note: '无 NMS 边缘零漏框', pct: 96 },
+            { name: '单帧推理耗时', target: '要求 ≤ 1,000 ms', val: '142 ms',   note: 'MPS FP16 实测', pct: 86 },
+            { name: '主战模型体积', target: '要求 ≤ 400 MB',   val: '239.96 MB',note: 'Apache-2.0 可降级', pct: 82 },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: '02', name: '车流统计与禁行测速', score: '94/100',
+      report: 'docs/reports/02-traffic-speed.md', script: 'services/02-traffic-speed/training/train_dfine_m.py',
+      models: [
+        {
+          key: 'xl', label: 'D-FINE-XL 主战 (240 MB)',
+          charts: [
+            {
+              title: 'COCO 47 图冻结集精确率', unit: '371 真值框', type: 'tick', max: 100, labelW: 78, ticks: 32, ref: 80, refLabel: '80%线',
+              rows: [
+                { label: '类别准确率', v: 100.0, valText: '100%',   hero: true,  tip: '287/287 分类零混淆' },
+                { label: '非极小精度', v: 94.98, valText: '95.0%',  hero: true,  tip: '正常尺度 271 框 Precision 94.98%' },
+                { label: '行人精确率', v: 94.48, valText: '94.5%',  hero: true,  tip: '行人 TP=171, FP=10' },
+                { label: '全尺度精度', v: 89.97, valText: '90.0%',  hero: false, tip: '含极远景微小框 TP=287, FP=32' },
+              ],
+            },
+            {
+              title: '分目标检出数 (TP)', unit: '6 类交通全中文', type: 'rung', max: 200,
+              items: [
+                { label: '行人',   sub: 'P 94.5%', v: 171, valText: '171', hero: true,  tip: 'GT 220 · TP 171 · F1 85.3%' },
+                { label: '机动车', sub: 'P 84.5%', v: 109, valText: '109', hero: false, tip: 'GT 142 · TP 109 · F1 80.4%' },
+                { label: '非机动', sub: 'R 77.8%', v: 7,   valText: '7/9', hero: false, tip: 'GT 9 · TP 7 · 较兜底 +40%' },
+              ],
+            },
+            {
+              title: '较轻量兜底档实测提升', unit: 'dual_tier_eval', type: 'dumb',
+              rows: [
+                { label: '误报框 FP', a: 0.90, b: 0.64, aText: '45 框', bText: '32 框',  hero: true,  tip: '全尺度误报下降 28.9%' },
+                { label: '实景检出',  a: 0.42, b: 0.82, aText: '7 个',  bText: '12 个',  hero: true,  tip: 'ped_street 远景小行人召回翻倍' },
+                { label: '常规 F1',   a: 0.72, b: 0.90, aText: '86.3%', bText: '89.0%',  hero: false, tip: 'no_tiny_coco_ignore F1' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '禁行区误报率', target: '要求 ≤ 3 次/时', val: '0 次/时', note: '边界防抖回归全过', pct: 100 },
+            { name: '全尺度精确率', target: '要求 ≥ 80%',     val: '89.97%',  note: '非极小 95.0% · 分类 100%', pct: 90 },
+            { name: '单帧处理耗时', target: '要求 ≤ 1,000 ms',val: '223 ms',  note: 'P95 142.1 ms', pct: 86 },
+          ],
+        },
+        {
+          key: 'tiny', label: 'Dual-ONNX 兜底 (19.2 MB)',
+          charts: [
+            {
+              title: 'COCO 47 图冻结集指标', unit: '纯 CPU 兜底', type: 'tick', max: 100, labelW: 78, ticks: 32, ref: 80, refLabel: '80%线',
+              rows: [
+                { label: '类别准确率', v: 100.0, valText: '100%',  hero: true,  tip: '273/273 分类零混淆' },
+                { label: '非极小精度', v: 90.65, valText: '90.7%', hero: true,  tip: '正常尺度 Precision 90.65%' },
+                { label: '全尺度精度', v: 85.85, valText: '85.9%', hero: false, tip: 'TP=273, FP=45' },
+                { label: '常规 F1',    v: 86.27, valText: '86.3%', hero: false, tip: '271 正常框综合 F1' },
+              ],
+            },
+            {
+              title: '纯 CPU 检出命中 (TP)', unit: '19.21 MB', type: 'rung', max: 200,
+              items: [
+                { label: '行人',   sub: 'F1 81.3%', v: 170, valText: '170', hero: true,  tip: 'GT 220 · TP 170' },
+                { label: '机动车', sub: 'F1 76.6%', v: 98,  valText: '98',  hero: false, tip: 'GT 142 · TP 98' },
+                { label: '非机动', sub: 'F1 66.7%', v: 5,   valText: '5/9', hero: false, tip: 'GT 9 · TP 5' },
+              ],
+            },
+            {
+              title: '轻量档体积与速度', unit: '无 GPU 自动启', type: 'dumb',
+              rows: [
+                { label: '模型体积', a: 0.96, b: 0.08, aText: '240MB', bText: '19.2MB', hero: true,  tip: '缩减至主战 8%' },
+                { label: '视频耗时', a: 0.88, b: 0.20, aText: '1000ms',bText: '202ms',  hero: true,  tip: '纯 CPU 实时流畅' },
+                { label: '精测峰值', a: 0.95, b: 0.69, aText: '1000ms',bText: '688ms',  hero: false, tip: 'Flip-WBF 均耗 688 ms' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '禁行区误报率', target: '要求 ≤ 3 次/时', val: '0 次/时', note: '纯 CPU 同样 0 误报', pct: 100 },
+            { name: '全尺度精确率', target: '要求 ≥ 80%',     val: '85.85%',  note: '非极小 90.7%', pct: 86 },
+            { name: 'CPU 视频耗时', target: '要求 ≤ 1,000 ms',val: '202 ms',  note: '体积仅 19.21 MB', pct: 80 },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: '03', name: '有人晕倒与跌倒守护', score: '100/100',
+      report: 'docs/reports/03-fall-detection.md', script: 'services/03-fall-detection/eval_fall_03.py',
+      models: [
+        {
+          key: 'rtmp', label: 'RTMPose 12关节 (16.4 MB)',
+          charts: [
+            {
+              title: 'UR Fall 前 8 组倒地置信分', unit: '阈值 0.85', type: 'line', min: 0.75, max: 1.0, ref: 0.85, refLabel: '阈值 0.85',
+              pts: [
+                { label: 'F01', v: 0.928, valText: '.93', hero: false, tip: 'fall-01：0.928（持续 7 帧）' },
+                { label: 'F02', v: 0.968, valText: '.97', hero: true,  tip: 'fall-02：0.968（持续 8 帧）' },
+                { label: 'F03', v: 0.874, valText: '.87', hero: false, tip: 'fall-03：0.874（持续 5 帧）' },
+                { label: 'F04', v: 0.978, valText: '.98', hero: true,  tip: 'fall-04：0.978（持续 18 帧）' },
+                { label: 'F05', v: 0.977, valText: '.98', hero: false, tip: 'fall-05：0.977（持续 5 帧）' },
+                { label: 'F06', v: 0.951, valText: '.95', hero: false, tip: 'fall-06：0.951（持续 3 帧）' },
+                { label: 'F07', v: 0.927, valText: '.93', hero: false, tip: 'fall-07：0.927（持续 6 帧）' },
+                { label: 'F08', v: 0.982, valText: '.98', hero: true,  tip: 'fall-08：0.982（持续 14 帧）' },
+              ],
+            },
+            {
+              title: '双公开盲测集指标', unit: '去 0..4 面部点', type: 'tick', max: 100, labelW: 84, ticks: 32, ref: 85, refLabel: '85%线',
+              rows: [
+                { label: 'UR Fall 召回',   v: 96.67, valText: '96.7%', hero: true,  tip: '29 / 30 倒地视频检出' },
+                { label: 'UR 日常守正',    v: 95.0,  valText: '误5.0%',hero: true,  tip: '40 组蹲坐日常仅误报 2 组' },
+                { label: 'CAUCA 日常守正', v: 96.0,  valText: '误4.0%',hero: true,  tip: '25 组日常仅误报 1 组' },
+                { label: 'CAUCA 留出召回', v: 76.0,  valText: '76.0%', hero: false, tip: '19 / 25 极端遮挡受试者' },
+              ],
+            },
+            {
+              title: '相对 55 MB 教师全面反超', unit: 'fall03_report', type: 'dumb',
+              rows: [
+                { label: '模型体积',   a: 0.92, b: 0.27, aText: '55.0MB', bText: '16.4MB', hero: true,  tip: '缩减至 30%，纯 CPU 流畅' },
+                { label: 'UR 召回',    a: 0.60, b: 0.92, aText: '86.7%',  bText: '96.7%',  hero: true,  tip: '召回反超教师 +10 个百分点' },
+                { label: 'UR 误报率',  a: 0.78, b: 0.30, aText: '12.5%',  bText: '5.0%',   hero: false, tip: '误报率压低 60%' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '倒地事件召回', target: '要求 ≥ 85%', val: '96.67%', note: '29/30 组 · 反超教师', pct: 97 },
+            { name: '蹲坐正常误报', target: '要求 ≤ 10%', val: '5.00%',  note: 'CAUCAFall 仅 4.0%', pct: 95 },
+            { name: '倒地到提示',   target: '要求 ≤ 15 s', val: '3.5 s',  note: '单帧 120–258 ms', pct: 92 },
+          ],
+        },
+        {
+          key: 'xl', label: 'D-FINE-XL + RTMPose (246.7 MB)',
+          charts: [
+            {
+              title: '12 关节特征权重分布', unit: 'fall03_head', type: 'rung', max: 0.6,
+              items: [
+                { label: '滞留帧', sub: 'w12', v: 0.518, valText: '.52', hero: true,  tip: '地面静止持续时间权重最高' },
+                { label: '躯干角', sub: 'w07', v: 0.422, valText: '.42', hero: true,  tip: '肩-髋倾角变化' },
+                { label: '高宽比', sub: 'w02', v: 0.419, valText: '.42', hero: false, tip: '横躺包围盒比例' },
+                { label: '重心降', sub: 'w01', v: 0.357, valText: '.36', hero: false, tip: '质心骤降速度' },
+                { label: '腿部角', sub: 'w04', v: 0.351, valText: '.35', hero: false, tip: '下肢水平度' },
+              ],
+            },
+            {
+              title: '关键点隐私合规结构', unit: '零面部采集', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: '躯干四肢12点', v: 100, valText: '12/12用', hero: true,  tip: '仅留 COCO 5..16 关节点' },
+                { label: '面部0..4点',   v: 0,   valText: '0/5 弃',  hero: false, tip: '推理层物理剔除五官点' },
+                { label: '半遮挡巡检',   v: 100, valText: '已内置',  hero: true,  tip: '防树枝遮挡下半身误判倒地' },
+              ],
+            },
+            {
+              title: '候选骨干精度与体积权衡', unit: 'all_candidates', type: 'dumb',
+              rows: [
+                { label: 'S版 vs T版误报', a: 0.85, b: 0.25, aText: '17.5%', bText: '5.0%',   hero: true,  tip: '优选 RTMPose-T + 时序防抖' },
+                { label: 'UR 盲测召回',    a: 0.60, b: 0.92, aText: '86.7%', bText: '96.7%',  hero: true,  tip: '240MB 主战检测强化横躺框' },
+                { label: '响应时间余量',   a: 0.95, b: 0.23, aText: '15.0s', bText: '3.5s',   hero: false, tip: '演示 3s 档 3.5s 触发' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '倒地事件召回', target: '要求 ≥ 85%', val: '96.67%', note: '240MB 强横躺检测', pct: 97 },
+            { name: '蹲坐正常误报', target: '要求 ≤ 10%', val: '5.00%',  note: '物理去 5 个面部点', pct: 95 },
+            { name: '提示完整度',   target: '截图+时间+位置', val: '11 帧', note: '前后各 5 帧人工复核', pct: 100 },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: '04', name: '打架斗殴（激烈肢体冲突）', score: '100/100',
+      report: 'docs/reports/04-fight-detection.md', script: 'services/04-fight-detection/eval_conflict_04.py',
+      models: [
+        {
+          key: 's3d', label: 'S3D 学生网 (15.9 MB)',
+          charts: [
+            {
+              title: '正负样本置信分断崖分离', unit: '阈值 0.904', type: 'rung', max: 1.05, ref: 0.9038, refLabel: '阈值 0.904',
+              items: [
+                { label: '测试正例', sub: '中位', v: 0.976, valText: '0.976', hero: true,  tip: '27 未见场景正例中位分 0.9762' },
+                { label: '验证正例', sub: '中位', v: 0.967, valText: '0.967', hero: true,  tip: '验证集正例中位分 0.9670' },
+                { label: '未见负例', sub: '最高', v: 0.787, valText: '0.787', hero: false, tip: '18 组未见拥抱/非暴力最高仅 0.7866' },
+                { label: '户外硬负', sub: '最高', v: 0.490, valText: '0.490', hero: false, tip: '18 组嘈杂市场/人群最高 0.4901' },
+              ],
+            },
+            {
+              title: '场景隔离盲测成绩', unit: 'conflict04_report', type: 'tick', max: 100, labelW: 84, ticks: 32, ref: 80, refLabel: '80%线',
+              rows: [
+                { label: '27未见召回', v: 86.11, valText: '86.1%',  hero: true,  tip: 'TP=31, FN=5（27 个完全未见场景）' },
+                { label: '未见负例守正',v: 100.0, valText: '误0.0%', hero: true,  tip: 'FP=0 / 18（拥抱/打闹零误报）' },
+                { label: '户外硬负守正',v: 100.0, valText: '误0.0%', hero: true,  tip: 'FP=0 / 18（菜市场/人群零误报）' },
+                { label: '验证集召回', v: 82.35, valText: '82.4%',  hero: false, tip: 'TP=28, FN=6, FP=1' },
+              ],
+            },
+            {
+              title: '相对 126 MB 教师瘦身 8×', unit: 'NVIDIA L4 微调', type: 'dumb',
+              rows: [
+                { label: '模型体积',   a: 0.95, b: 0.12, aText: '126MB',    bText: '15.9MB', hero: true,  tip: 'R(2+1)D-18 → S3D FP16 缩 8 倍' },
+                { label: '验证集召回', a: 0.54, b: 0.84, aText: '79.4%',    bText: '82.4%',  hero: true,  tip: '混入 420 张户外硬负反超教师' },
+                { label: '片段耗时',   a: 0.94, b: 0.52, aText: '1000ms限', bText: '571ms',  hero: false, tip: '实测峰值 570.6 ms，稳定 ≤ 1 秒' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '冲突事件召回', target: '要求 ≥ 80%',     val: '86.11%',   note: '31/36 严格场景隔离', pct: 86 },
+            { name: '拥抱打闹误报', target: '要求 ≤ 10%',     val: '0.00%',    note: '未见+户外 0/32 误报', pct: 100 },
+            { name: '片段推理耗时', target: '要求 ≤ 1,000 ms',val: '570.6 ms', note: '自动打包前后 11 帧', pct: 88 },
+          ],
+        },
+        {
+          key: 'teacher', label: 'R(2+1)D 教师对照 (126 MB)',
+          charts: [
+            {
+              title: '教师模型基线成绩', unit: 'AUC 0.933', type: 'rung', max: 100, ref: 80, refLabel: '80%线',
+              items: [
+                { label: '验证AUC',  sub: '教师', v: 93.3, valText: '93.3%', hero: true,  tip: 'R(2+1)D-18 验证 AUC 0.933' },
+                { label: '未见召回', sub: '31/36',v: 86.1, valText: '86.1%', hero: true,  tip: '与 15.9MB 学生持平' },
+                { label: '验证召回', sub: '27/34',v: 79.4, valText: '79.4%', hero: false, tip: '学生微调后升至 82.4%' },
+                { label: '验证误报', sub: '1/18', v: 5.56, valText: '5.6%',  hero: false, tip: 'FPR 5.56%' },
+              ],
+            },
+            {
+              title: '学生 vs 教师核心对照', unit: '同测试集', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: '体积压缩率', v: 87.4,  valText: '-87.4%', hero: true,  tip: '126 MB → 15.91 MB' },
+                { label: '未见测试召回',v: 86.11, valText: '86.1%',  hero: true,  tip: '无损保持教师最高召回' },
+                { label: '未见测试守正',v: 100.0, valText: '0% 误报',hero: true,  tip: '0 / 18 误报' },
+              ],
+            },
+            {
+              title: '部署成本下降对比', unit: '内置免下权重', type: 'dumb',
+              rows: [
+                { label: '磁盘体积', a: 0.96, b: 0.13, aText: '126MB', bText: '15.9MB', hero: true, tip: '随仓直接打包无需下载' },
+                { label: '验证召回', a: 0.56, b: 0.80, aText: '79.4%', bText: '82.4%',  hero: true, tip: '学生反而高 +3.0%' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '教师未见召回', target: '对比基准',     val: '86.11%', note: 'S3D 学生 1:1 追平', pct: 86 },
+            { name: '教师验证 AUC', target: '对比基准',     val: '0.933',  note: '学生体积缩至 1/8', pct: 93 },
+            { name: '前后取证帧',   target: '要求 前后各5张', val: '11 帧',  note: '前5+触发+后5连播', pct: 100 },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: '05', name: '异常聚集与驻留聚簇', score: '100/100',
+      report: 'docs/reports/05-crowd-gathering.md', script: 'services/05-crowd-gathering/eval.py',
+      models: [
+        {
+          key: 'xl', label: 'D-FINE-XL 主战 (240 MB)',
+          charts: [
+            {
+              title: '1 小时连续压测 1,800 帧', unit: '3,600 秒零误报', type: 'rung', max: 1950,
+              items: [
+                { label: '总推理帧', sub: '2秒/帧', v: 1800, valText: '1800帧', hero: true,  tip: '513 张公开非监控实景连续推理' },
+                { label: '静默屏蔽', sub: '跨午夜', v: 300,  valText: '300帧',  hero: false, tip: '静默时段 100% 精准屏蔽' },
+                { label: '白名单区', sub: '多边形', v: 240,  valText: '240帧',  hero: false, tip: '排队区/表演区 100% 屏蔽' },
+                { label: '误报次数', sub: '目标≤3', v: 0,    valText: '0 次',   hero: true,  tip: '1 小时连续压测 0 误报' },
+              ],
+            },
+            {
+              title: '核心验收项命中率', unit: '双机制并跑', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: '短时人数突增', v: 100, valText: '100%', hero: true, tip: '基线偏离突增正例全检出' },
+                { label: '透视滞留围聚', v: 100, valText: '100%', hero: true, tip: '自动过滤过路快行行人' },
+                { label: '白名单屏蔽',   v: 100, valText: '100%', hero: true, tip: '240 帧排队区零误报' },
+                { label: '静默时段锁',   v: 100, valText: '100%', hero: true, tip: '300 帧跨午夜零误报' },
+              ],
+            },
+            {
+              title: '密集人群框检与防遮挡', unit: 'MPS 实测', type: 'dumb',
+              rows: [
+                { label: '单帧检出', a: 0.72, b: 0.90, aText: '35 框', bText: '40 框',  hero: true,  tip: '边缘半身行人零漏检' },
+                { label: '融合NMS',  a: 0.96, b: 0.24, aText: '99 框', bText: '22 框',  hero: true,  tip: '多模型并发 IoU>0.48 去重影' },
+                { label: '每时误报', a: 0.85, b: 0.05, aText: '≤3 次', bText: '0 次',   hero: false, tip: '1 小时连续实测零误报' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '每小时误报率', target: '要求 ≤ 3 次/时', val: '0 次/时', note: '1,800 帧连续实测', pct: 100 },
+            { name: '突增与围聚',   target: '要求 双类全识',  val: '100%',    note: '白名单+静默全生效', pct: 100 },
+            { name: '单帧推理耗时', target: '要求 ≤ 1,000 ms',val: '231 ms',  note: '37–40 框零漏检', pct: 85 },
+          ],
+        },
+        {
+          key: 'int8', label: 'YOLOX-S INT8 兜底 (9.29 MB)',
+          charts: [
+            {
+              title: 'INT8 量化无损保真对比', unit: 'COCO 30 图', type: 'rung', max: 420,
+              items: [
+                { label: 'FP32 计数', sub: '34 MB', v: 391, valText: '391人', hero: false, tip: '原 34 MB FP32 总计人数' },
+                { label: 'INT8 计数', sub: '9.3 MB',v: 389, valText: '389人', hero: true,  tip: '相关系数 r=0.9990，MAE 仅 0.20 人' },
+              ],
+            },
+            {
+              title: '纯 CPU 量化一致性', unit: 'r = 0.9990', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: '计数相关 r',  v: 99.9, valText: '0.999', hero: true, tip: '逐图人数相关系数 0.9990' },
+                { label: '体积压缩比',  v: 73.0, valText: '-73%',  hero: true, tip: '34.0 MB → 9.29 MB' },
+                { label: '1h压测守正',  v: 100,  valText: '0 误报',hero: true, tip: '纯 CPU 同等 0 误报' },
+              ],
+            },
+            {
+              title: '纯 CPU 体积与速度优势', unit: '无 GPU 自动启', type: 'dumb',
+              rows: [
+                { label: '模型体积', a: 0.90, b: 0.24, aText: '34.0MB', bText: '9.29MB', hero: true, tip: 'INT8 块量化瘦身 73%' },
+                { label: '单帧耗时', a: 0.80, b: 0.42, aText: '231ms',  bText: '128ms',  hero: true, tip: '纯 CPU 128–166 ms' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '每小时误报率', target: '要求 ≤ 3 次/时', val: '0 次/时', note: '纯 CPU 兜底同样零误报', pct: 100 },
+            { name: '量化保真度',   target: '无损降级',       val: 'r=0.999', note: 'MAE 仅 0.20 人', pct: 99 },
+            { name: 'CPU 推理耗时', target: '要求 ≤ 1,000 ms',val: '128 ms',  note: '体积仅 9.29 MB', pct: 90 },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: '06', name: '管制刀具类物品识别', score: '100/100',
+      report: 'docs/reports/06-knife-detection.md', script: 'services/06-knife-detection/training/train_06_nano_v2_bundle.py',
+      models: [
+        {
+          key: 'cascade', label: '两阶段级联 (10.33 MB)',
+          charts: [
+            {
+              title: '1,250 张三源留出盲测召回', unit: 'calibration_v2', type: 'tick', max: 100, labelW: 84, ticks: 32, ref: 80, refLabel: '80%线',
+              rows: [
+                { label: 'SOHAS 验证集', v: 94.44, valText: '94.4%', hero: true,  tip: '6 Epochs 微调验证召回 94.44% / 0% 误报' },
+                { label: 'SOHAS 452留出',v: 83.63, valText: '83.6%', hero: true,  tip: '全量留出盲测 83.63%（达标 ≥80%）' },
+                { label: 'SOHAS 静物段', v: 80.77, valText: '80.8%', hero: false, tip: '200–330 静物留出子集' },
+                { label: 'OpenImages 60',v: 78.33, valText: '78.3%', hero: false, tip: '跨库零样本泛化' },
+                { label: 'COCO 181留出', v: 61.33, valText: '61.3%', hero: false, tip: '反超原 332MB 基线 57.46%' },
+              ],
+            },
+            {
+              title: '557 负样本与长条难负误报', unit: '目标 ≤ 5%', type: 'rung', max: 10, ref: 5, refLabel: '5% 上限',
+              items: [
+                { label: '全量557负', sub: '23/557', v: 4.13, valText: '4.13%', hero: true,  tip: 'SOHAS+COCO+OI 合并负样本误报 4.13%' },
+                { label: '长条261负', sub: '12/261', v: 4.60, valText: '4.60%', hero: true,  tip: '雨伞/球棒/球拍/手机/水瓶等 15 类长条物' },
+                { label: 'SOHAS验证', sub: '0误报',  v: 0.0,  valText: '0.00%', hero: false, tip: '验证集 0% 误报' },
+              ],
+            },
+            {
+              title: '相对 332 MB 基线瘦身 32×', unit: '7.34 + 2.99 MB', type: 'dumb',
+              rows: [
+                { label: '总权重体积', a: 0.96, b: 0.04, aText: '332MB', bText: '10.3MB', hero: true,  tip: '压缩 32 倍，全部随仓内置' },
+                { label: 'COCO 召回',  a: 0.56, b: 0.72, aText: '57.5%', bText: '61.3%',  hero: true,  tip: '小 32 倍反而反超 +3.9%' },
+                { label: '单帧耗时',   a: 0.85, b: 0.22, aText: 'P95 98ms',bText: '均74ms',hero: false, tip: 'Stage-2 仅模糊带触发 39.2 ms' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '管制刀具召回', target: '要求 ≥ 80%',     val: '83.63%', note: 'SOHAS 452 全留出', pct: 84 },
+            { name: '长条物误报率', target: '要求 ≤ 5%',      val: '4.60%',  note: '全量 557 负 4.13%', pct: 95 },
+            { name: '单帧推理耗时', target: '要求 ≤ 1,000 ms',val: '74.2 ms',note: 'P95 97.8 ms · 10.3 MB', pct: 93 },
+          ],
+        },
+        {
+          key: 's1', label: 'Stage-1 D-FINE-Nano (7.34 MB)',
+          charts: [
+            {
+              title: 'Stage-1 + Stage-2 耗时拆分', unit: 'Apple MPS', type: 'rung', max: 110,
+              items: [
+                { label: 'S1 均耗',  sub: '7.34MB', v: 74.2, valText: '74.2ms', hero: true,  tip: '3.77M 参数 D-FINE-Nano' },
+                { label: 'S1 P95',   sub: '峰值',   v: 97.8, valText: '97.8ms', hero: false, tip: '95 分位单帧耗时' },
+                { label: 'S2 复核',  sub: '2.99MB', v: 39.2, valText: '39.2ms', hero: false, tip: '仅 [0.35, 0.68) 模糊带条件触发' },
+              ],
+            },
+            {
+              title: '两阶段阈值门控区间', unit: '1.65× 上下文裁片', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: '高置信直通', v: 68, valText: '≥0.68', hero: true,  tip: '高于 0.68 直接放行告警' },
+                { label: '模糊带复核', v: 35, valText: '0.35+', hero: false, tip: '0.35–0.68 进 MV3 二分类甄别' },
+                { label: 'S2 复核门槛',v: 15, valText: '≥0.15', hero: false, tip: '压制雨伞/球棒/手机误报' },
+              ],
+            },
+            {
+              title: '训练样本构成', unit: '6 Epochs L4', type: 'dumb',
+              rows: [
+                { label: 'SOHAS 正例', a: 0.05, b: 0.85, aText: '0', bText: '1,058张', hero: true,  tip: '严禁触碰 SOHAS test 留出集' },
+                { label: 'COCO 刀具',  a: 0.05, b: 0.56, aText: '0', bText: '650张',   hero: false, tip: '过滤面积 ≥0.15% 正例' },
+                { label: '长条硬负',   a: 0.05, b: 0.78, aText: '0', bText: '950张',   hero: false, tip: '专训 15 类日常长条物' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: 'S1 验证集召回', target: '6 Epochs 微调',  val: '94.44%', note: '验证误报 0.00%', pct: 94 },
+            { name: '检测器参数量',  target: '超轻量端侧',     val: '3.77 M', note: 'FP16 仅 7.34 MB', pct: 98 },
+            { name: '复核联动放大',  target: '细节可核验',     val: '2.2×',   note: '局部放大镜直推复核台', pct: 100 },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: '07', name: '跨摄像头外观轨迹溯源', score: '100/100',
+      report: 'docs/reports/07-cross-camera-track.md', script: 'services/07-cross-camera-track/eval.py',
+      models: [
+        {
+          key: 'lite', label: 'ShuffleNetV2 + YOLOX (11.7 MB)',
+          charts: [
+            {
+              title: 'YCB 实物跨 4 机位单次耗时', unit: 'ycb-holdout (ms)', type: 'line', min: 70, max: 92,
+              pts: [
+                { label: '010', v: 79.8, valText: '80ms', hero: true,  tip: '010 罐头：4/4 找回 · 79.8 ms' },
+                { label: '011', v: 83.4, valText: '83ms', hero: false, tip: '011 香蕉：4/4 找回 · 83.4 ms' },
+                { label: '012', v: 84.5, valText: '85ms', hero: false, tip: '012 草莓：4/4 找回 · 84.5 ms' },
+                { label: '013', v: 81.4, valText: '81ms', hero: false, tip: '013 苹果：4/4 找回 · 81.4 ms' },
+                { label: '014', v: 85.2, valText: '85ms', hero: false, tip: '014 柠檬：4/4 找回 · 85.2 ms' },
+                { label: '015', v: 85.5, valText: '86ms', hero: false, tip: '015 桃子：4/4 找回 · 85.5 ms' },
+                { label: '016', v: 84.2, valText: '84ms', hero: true,  tip: '016 梨子：4/4 找回 · 84.2 ms' },
+              ],
+            },
+            {
+              title: '双公开集 4 机位找回率', unit: '跨亮度曝光', type: 'tick', max: 100, labelW: 84, ticks: 32, ref: 80, refLabel: '80%线',
+              rows: [
+                { label: 'OpenMoji 4镜', v: 100.0, valText: '100%',  hero: true,  tip: '40 / 40 全命中，最慢 51 ms' },
+                { label: 'YCB 跨曝光',   v: 90.6,  valText: '90.6%', hero: true,  tip: '29 / 32 命中，最慢 68 ms' },
+                { label: '时间序正确率', v: 100.0, valText: '100%',  hero: true,  tip: '离线黎黄陂路地图按时串轨' },
+              ],
+            },
+            {
+              title: '相对 1.49 GB 教师瘦身 125×', unit: '双端去头脸', type: 'dumb',
+              rows: [
+                { label: '模型体积', a: 0.96, b: 0.04, aText: '1.49GB', bText: '11.7MB', hero: true,  tip: 'YOLOX 9.29 + ShuffleNet 2.45 MB' },
+                { label: 'YCB 最慢', a: 0.82, b: 0.64, aText: '87 ms',  bText: '68 ms',  hero: true,  tip: '体积小 125 倍速度更快' },
+                { label: '背景去均', a: 0.20, b: 0.80, aText: '原始',   bText: '扣80%',  hero: false, tip: '扣除机位背景均值防色偏' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '4 机位找回率', target: '要求 ≥ 80%',  val: '90.6%',   note: 'OpenMoji 100% (40/40)', pct: 91 },
+            { name: '单次检索耗时', target: '要求 ≤ 60 s', val: '0.068 s', note: '快于门槛 880 倍', pct: 99 },
+            { name: '零人脸合规',   target: '要求 仅外观', val: '32% 置黑',note: '物理涂黑人体头颈像素', pct: 100 },
+          ],
+        },
+        {
+          key: 'big', label: '1.49 GB 教师对照',
+          charts: [
+            {
+              title: '教师 vs 11.7 MB 轻量对比', unit: '召回与延迟', type: 'rung', max: 110,
+              items: [
+                { label: '教师YCB',  sub: '1.49GB', v: 100,  valText: '100%',  hero: false, tip: '32 / 32（87 ms）' },
+                { label: '轻量YCB',  sub: '11.7MB', v: 90.6, valText: '90.6%', hero: true,  tip: '29 / 32（68 ms），超 80% 线' },
+                { label: '教师Emoji',sub: '1.49GB', v: 100,  valText: '100%',  hero: false, tip: '40 / 40' },
+                { label: '轻量Emoji',sub: '11.7MB', v: 100,  valText: '100%',  hero: true,  tip: '40 / 40（51 ms）' },
+              ],
+            },
+            {
+              title: '组件体积拆分', unit: '全随仓内置', type: 'tick', max: 12, labelW: 84, ticks: 30,
+              rows: [
+                { label: 'YOLOX-S 检测',  v: 9.29, valText: '9.29 MB', hero: true,  tip: '定位人体与箱包' },
+                { label: 'ShuffleNetV2',  v: 2.45, valText: '2.45 MB', hero: true,  tip: '纯外观无头脸嵌入' },
+              ],
+            },
+            {
+              title: '极限瘦身收益', unit: '纯 CPU 开箱跑', type: 'dumb',
+              rows: [
+                { label: '磁盘占用', a: 0.96, b: 0.04, aText: '1490MB', bText: '11.7MB', hero: true, tip: '压缩 125 倍' },
+                { label: '检索峰值', a: 0.85, b: 0.66, aText: '87 ms',  bText: '68 ms',  hero: true, tip: '延迟降 22%' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '教师 YCB 召回', target: '对比基准',    val: '100%',   note: '轻量仅 11.7 MB 达 90.6%', pct: 100 },
+            { name: '模型体积缩减',  target: '要求 ≤ 400 MB',val: '125×',  note: '1.49 GB → 11.74 MB', pct: 99 },
+            { name: '地图轨迹重绘',  target: '要求 平面图',  val: '<0.1 s', note: '剔除干扰项即时重算', pct: 100 },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: '08', name: '遮面与超大件限时提示', score: '100/100',
+      report: 'docs/reports/08-mask-parcel.md', script: 'services/08-mask-parcel/eval_mask_08.py',
+      models: [
+        {
+          key: 'xl', label: 'D-FINE-XL + MV3 (251.1 MB)',
+          charts: [
+            {
+              title: '双类正例召回 & 负例守正', unit: 'mask08_report', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: '超大件召回',   v: 100.0, valText: '100%',  hero: true,  tip: '11 / 11 超大件行李/纸箱全检出' },
+                { label: '全脸遮挡召回', v: 78.57, valText: '78.6%', hero: true,  tip: '11 / 14 未见全脸头套/面具检出' },
+                { label: '汉服/帽子/口罩',v: 100.0, valText: '误0.0%',hero: true,  tip: '36 帧日常正常穿着 0 误报' },
+                { label: '普通双肩包',   v: 100.0, valText: '误0.0%',hero: true,  tip: '6 组普通背包 0 误报' },
+              ],
+            },
+            {
+              title: '大件 vs 街景 90 倍分离度', unit: '1.70m 人体标尺', type: 'rung', max: 0.24,
+              items: [
+                { label: '超大件均值', sub: '≥65cm', v: 0.2067, valText: '0.207', hero: true,  tip: '物理标尺换算大件响应均值 0.2067' },
+                { label: '常规街景',   sub: '负样本',v: 0.0023, valText: '0.002', hero: false, tip: '常规背景均值仅 0.0023（分离度 90×）' },
+              ],
+            },
+            {
+              title: '相对 750 MB 大教师瘦身', unit: '合规纯物件', type: 'dumb',
+              rows: [
+                { label: '主战 vs 教师', a: 0.96, b: 0.34, aText: '750MB', bText: '251MB', hero: true,  tip: 'D-FINE-XL 240 + MV3 11.05 MB' },
+                { label: '兜底 vs 教师', a: 0.96, b: 0.06, aText: '750MB', bText: '20.4MB',hero: true,  tip: '纯 CPU 瘦身 37 倍召回持平' },
+                { label: '正常衣着误报', a: 0.50, b: 0.02, aText: '≤5%限', bText: '0.00%', hero: false, tip: '0 / 36 零误报' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '双类风险识别', target: '要求 全脸+大件', val: '100% / 79%', note: '大件 11/11 · 遮面 11/14', pct: 92 },
+            { name: '常规穿着误报', target: '要求 ≤ 5%',      val: '0.00%',      note: '汉服/帽子/口罩 0/36', pct: 100 },
+            { name: '默认关闭合规', target: '要求 限时开关',  val: '100% 锁止',  note: '重启静默 · 134 ms', pct: 100 },
+          ],
+        },
+        {
+          key: 'tiny', label: 'YOLOX + MV3 兜底 (20.4 MB)',
+          charts: [
+            {
+              title: '纯 CPU 兜底延迟实测', unit: 'mask08_report', type: 'rung', max: 220,
+              items: [
+                { label: 'CPU 均值', sub: '20.4MB', v: 102.5, valText: '102.5ms', hero: true,  tip: '纯 CPU 单帧均耗 102.51 ms' },
+                { label: 'CPU 峰值', sub: '最大',   v: 188.6, valText: '188.6ms', hero: false, tip: '最慢仅 188.62 ms' },
+                { label: 'MPS 主战', sub: '251MB',  v: 134.0, valText: '134.0ms', hero: false, tip: 'Apple Silicon MPS 主战档' },
+              ],
+            },
+            {
+              title: '正负例验证明细', unit: '零人群属性', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: '大件 11/11',   v: 100.0, valText: '100%',  hero: true, tip: '全部检出' },
+                { label: '全脸 11/14',   v: 78.57, valText: '78.6%', hero: true, tip: '追平 750MB SigLIP-384' },
+                { label: '负例 0/36',    v: 100.0, valText: '0%误报',hero: true, tip: '街景 19 + 背包 6 + 日常全零误报' },
+              ],
+            },
+            {
+              title: '体积与分离度表现', unit: '37× 瘦身', type: 'dumb',
+              rows: [
+                { label: '模型体积', a: 0.96, b: 0.05, aText: '750MB', bText: '20.4MB', hero: true, tip: '无 GPU 宿主机开箱运行' },
+                { label: '检测阈值', a: 0.24, b: 0.28, aText: '遮面.24',bText: '纸箱.28',hero: false,tip: '双门控独立可调' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '大件 / 遮面召回', target: '追平 750MB 教师', val: '100% / 79%', note: '体积仅 20.38 MB', pct: 92 },
+            { name: '常规穿着误报',    target: '要求 ≤ 5%',       val: '0.00%',      note: '0 / 36 零误报', pct: 100 },
+            { name: '纯 CPU 均耗',     target: '要求 ≤ 1,000 ms', val: '102.5 ms',   note: '峰值 188.6 ms', pct: 90 },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: '09', name: '语图快搜（一句话查图）', score: '100/100',
+      report: 'docs/reports/09-visual-search.md', script: 'services/09-visual-search/train_tiny_siglip_student.py',
+      models: [
+        {
+          key: 'clip', label: 'Chinese-CLIP 主战 (359.6 MB)',
+          charts: [
+            {
+              title: '中文描述检索单次耗时', unit: 'eval_20 (ms)', type: 'line', min: 0, max: 400,
+              pts: [
+                { label: '红衣', v: 363.8, valText: '364ms', hero: false, tip: '穿红衣服的行人（冷启首查）· 命中 Top-5' },
+                { label: '摩托', v: 132.3, valText: '132ms', hero: false, tip: '骑摩托车/电动车 · Top-1 命中' },
+                { label: '单车', v: 103.3, valText: '103ms', hero: false, tip: '骑自行车的人 · Top-1 命中' },
+                { label: '书包', v: 43.0,  valText: '43ms',  hero: true,  tip: '背双肩包的行人 · Top-1 命中' },
+                { label: '蓝衣', v: 40.6,  valText: '41ms',  hero: true,  tip: '穿蓝色上衣外套 · Top-1 命中' },
+                { label: '雨伞', v: 32.4,  valText: '32ms',  hero: true,  tip: '撑雨伞的行人 · Top-5 命中 3 张' },
+                { label: '拉杆', v: 34.7,  valText: '35ms',  hero: true,  tip: '拖行李箱的人 · Top-1 命中' },
+                { label: '白衣', v: 25.7,  valText: '26ms',  hero: true,  tip: '穿白色上衣的人 · 25.7 ms' },
+              ],
+            },
+            {
+              title: '240 张实拍库检索命中率', unit: '20 条中文描述', type: 'tick', max: 100, labelW: 84, ticks: 32, ref: 70, refLabel: '70%线',
+              rows: [
+                { label: 'Top-5 命中率', v: 95.0,  valText: '95.0%',  hero: true,  tip: '19 / 20 条中文描述命中前 5' },
+                { label: 'Top-1 首位准', v: 55.0,  valText: '55.0%',  hero: false, tip: '11 / 20 条直接排第 1 名' },
+                { label: '敏感词拦截',   v: 100.0, valText: 'HTTP400',hero: true,  tip: '人脸/身份证/车牌双层硬拦截' },
+              ],
+            },
+            {
+              title: '体积与检索延迟优化', unit: '≤400 MB 红线内', type: 'dumb',
+              rows: [
+                { label: '模型体积', a: 0.96, b: 0.25, aText: '1.44GB', bText: '359.6MB', hero: true,  tip: 'FP16 量化压缩 4×' },
+                { label: '均次查询', a: 0.85, b: 0.42, aText: '170ms',  bText: '83.5ms',  hero: true,  tip: '240 图库亚秒级返回' },
+                { label: '入库建索', a: 0.90, b: 0.22, aText: '5.54s',  bText: '1.26s',   hero: false, tip: '240 张图全量建库 1.26 s' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: 'Top-5 检索命中', target: '要求 ≥ 70%',  val: '95.0%',   note: '19 / 20 条中文实测', pct: 95 },
+            { name: '单次查询耗时',   target: '要求 ≤ 30 s', val: '0.084 s', note: '快于门槛 350 倍', pct: 99 },
+            { name: '筛选与脱敏导出', target: '时段+点位+ZIP',val: '8 点位全通',note: '去 GPS EXIF 导出', pct: 100 },
+          ],
+        },
+        {
+          key: 'tiny', label: 'Tiny-SigLIP 蒸馏兜底 (13.6 MB)',
+          charts: [
+            {
+              title: '10 条盲测毫秒级耗时', unit: 'dual_model (ms)', type: 'line', min: 0, max: 16,
+              pts: [
+                { label: 'Q1', v: 14.94, valText: '14.9', hero: false, tip: '首查冷启 14.94 ms · 命中' },
+                { label: 'Q2', v: 2.53,  valText: '2.5',  hero: false, tip: '蓝白格子衬衫+领带 · Top-1' },
+                { label: 'Q3', v: 0.44,  valText: '0.44', hero: true,  tip: '白色球衣短裤 · 命中' },
+                { label: 'Q5', v: 0.35,  valText: '0.35', hero: true,  tip: '绿衣深灰短裤 · Top-1' },
+                { label: 'Q6', v: 0.29,  valText: '0.29', hero: true,  tip: '蓝衣黑短裤 · 命中' },
+                { label: 'Q8', v: 0.30,  valText: '0.30', hero: true,  tip: '深色上装配浅裤 · 命中' },
+                { label: 'Q9', v: 0.35,  valText: '0.35', hero: true,  tip: '黑西服红领带 · Top-1' },
+                { label: 'Q10',v: 0.31,  valText: '0.31', hero: true,  tip: '粉色条纹裤 · Top-1' },
+              ],
+            },
+            {
+              title: '56 图无头脸盲测命中', unit: '18,000 句蒸馏', type: 'tick', max: 100, labelW: 84, ticks: 32, ref: 70, refLabel: '70%线',
+              rows: [
+                { label: 'Top-5 命中率', v: 80.0, valText: '8/10',   hero: true,  tip: '13.64 MB 纯 CPU 超 70% 线' },
+                { label: 'Top-1 首位准', v: 50.0, valText: '5/10',   hero: false, tip: '5 条直接排第 1 名' },
+                { label: '压缩倍数',     v: 99.0, valText: '105×瘦', hero: true,  tip: '1.44 GB 教师 → 13.64 MB 双塔' },
+              ],
+            },
+            {
+              title: '双塔知识蒸馏极致压缩', unit: '8.5 + 5.7 MB', type: 'dumb',
+              rows: [
+                { label: '模型体积', a: 0.96, b: 0.04, aText: '1.44GB',  bText: '13.6MB', hero: true,  tip: '压缩 105 倍，随仓内置' },
+                { label: '均次耗时', a: 0.92, b: 0.04, aText: '170.4ms', bText: '2.02ms', hero: true,  tip: '检索提速 84 倍' },
+                { label: '冷启加载', a: 0.78, b: 0.50, aText: '6.02 s',  bText: '3.82 s', hero: false, tip: '无 GPU 断网即用' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: 'Top-5 盲测命中', target: '要求 ≥ 70%',  val: '80.0%',   note: '8 / 10 纯 CPU 兜底', pct: 80 },
+            { name: '单次查询耗时',   target: '要求 ≤ 30 s', val: '2.02 ms', note: '比教师快 84 倍', pct: 100 },
+            { name: '双塔体积',       target: '要求 ≤ 20 MB',val: '13.64 MB',note: '较教师压缩 105×', pct: 99 },
+          ],
+        },
+      ],
+    },
+
+    {
+      id: '10', name: '统一预警看板、复核与无图大屏', score: '98/100',
+      report: 'docs/reports/10-alert-review-board.md', script: 'core/vms-rust/tests/integration_tests.rs',
+      models: [
+        {
+          key: 'vms', label: 'Rust VMS 中枢 (:3000)',
+          charts: [
+            {
+              title: '摄像头异常自愈与去叠框', unit: 'test-weather-health', type: 'dumb',
+              rows: [
+                { label: '浓雾去雾', a: 0.22, b: 0.84, aText: '14.3 σ', bText: '51.6 σ', hero: true,  tip: 'DCP 去雾对比度提升 3.6×' },
+                { label: '暗光提亮', a: 0.16, b: 0.88, aText: '19.4 L', bText: '104.7 L',hero: true,  tip: '1.52 ms 自适应 γ 提亮 5.4×' },
+                { label: '融合NMS',  a: 0.96, b: 0.24, aText: '99 框',  bText: '22 框',  hero: false, tip: '多模型并发跨模型 NMS 零重影' },
+              ],
+            },
+            {
+              title: '中枢核心管线延迟', unit: 'ms (越低越快)', type: 'rung', max: 60,
+              items: [
+                { label: 'EXIF剥离', sub: 'APP1',  v: 0.05, valText: '<0.05ms',hero: true,  tip: '字节级跳过 APP1，零重编码损失' },
+                { label: '光学自检', sub: '8类',   v: 4.5,  valText: '3–6ms',  hero: true,  tip: '0 MB 额外权重纯 CPU 体检' },
+                { label: '64路无锁', sub: '压测',  v: 5.0,  valText: '<5ms',   hero: false, tip: '64 路 × 50 帧（3,200 帧）零积压' },
+                { label: '微批窗口', sub: '聚合',  v: 50.0, valText: '50ms',   hero: false, tip: 'DynamicFrameBatcher 动态微批' },
+              ],
+            },
+            {
+              title: '全栈工程门禁通过率', unit: '自动化实测', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: 'Rust 集成测试', v: 100, valText: '8 / 8', hero: true, tip: 'cargo test --release 全绿' },
+                { label: '轻看板单测',    v: 100, valText: '7 / 7', hero: true, tip: 'npm test 158 ms 全过' },
+                { label: '9路由版面检',   v: 100, valText: '9 / 9', hero: true, tip: '0 违规 0 报错' },
+                { label: '8类镜头自检',   v: 100, valText: '8 / 8', hero: true, tip: '雾/雨/眩光/水滴/遮挡/模糊/暗光/冻结' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '64 路并发压测', target: '高可用零积压',   val: '8 / 8 绿',  note: '3,200 帧 <5 ms 延迟', pct: 100 },
+            { name: '复核与日报闭环', target: '地图+列表+11帧', val: 'SQLite 留痕',note: '乐观锁 + 自动日报', pct: 100 },
+            { name: '综合验收评分',   target: '多端可用',       val: '98 / 100',  note: '桌面/大屏/手机 0 溢出', pct: 98 },
+          ],
+        },
+        {
+          key: 'big', label: '物理无图大屏 (:3147)',
+          charts: [
+            {
+              title: '物理无图隔离审计', unit: '?kiosk=1 实测', type: 'tick', max: 100, labelW: 84, ticks: 32,
+              rows: [
+                { label: '<img> 抓拍图', v: 0,   valText: '0 个',   hero: true, tip: '端口+路由物理断开图片流' },
+                { label: '<video> 流',   v: 0,   valText: '0 个',   hero: true, tip: 'CSP media-src none 强制禁播' },
+                { label: '外网请求域名', v: 0,   valText: '0 个',   hero: true, tip: '123 张本地离线街区瓦片' },
+                { label: '离线瓦片覆盖', v: 100, valText: '123 张', hero: true, tip: '武汉江岸区黎黄陂路离线地图' },
+              ],
+            },
+            {
+              title: '双模自由画布实测', unit: 'react-moveable', type: 'rung', max: 140,
+              items: [
+                { label: '离线瓦片', sub: 'Canvas', v: 123, valText: '123张', hero: true,  tip: '全离线零外网依赖' },
+                { label: '拖拽响应', sub: '首次',   v: 93,  valText: '93px',  hero: false, tip: '未选中卡片直接按住即拖' },
+                { label: '栅格列数', sub: '磁吸',   v: 24,  valText: '24列',  hero: false, tip: 'G 键磁吸 ↔ 1px 自由画布' },
+              ],
+            },
+            {
+              title: '安全与投屏隔离对比', unit: '双端口硬隔离', type: 'dumb',
+              rows: [
+                { label: '投屏图片流', a: 0.90, b: 0.04, aText: ':3000 席位', bText: ':3147 0图', hero: true, tip: '公共大厅物理无图' },
+                { label: '外网地图',   a: 0.85, b: 0.04, aText: '在线瓦片',   bText: '0 外网',    hero: true, tip: '纯内网离线 CSP' },
+              ],
+            },
+          ],
+          reqs: [
+            { name: '物理无图隔离', target: '要求 零图零视频', val: '0 img / 0 vid', note: '独立端口 + 纯离线 CSP', pct: 100 },
+            { name: '离线街区地图', target: '要求 断网可用',   val: '123 瓦片',      note: '武汉黎黄陂路本地渲染', pct: 100 },
+            { name: '双模自由投屏', target: '大屏 + 手机适配', val: 'G / P 一键切',  note: '390px 移动端 0 溢出', pct: 100 },
+          ],
+        },
+      ],
+    },
+  ];
+
+  /* ═══════════════════════════════════════════════════════════════
+     构建 #01–#10 逐单横栏 + 滚入播放 + 同行双模型切换
+     ═══════════════════════════════════════════════════════════════ */
+  const stack = document.getElementById('rows-stack');
+  const activeModelIdx = {};
+  const rowRenderers = {};
+
+  MODULES.forEach((m) => {
+    activeModelIdx[m.id] = 0;
+
+    const art = document.createElement('article');
+    art.className = 'mod-row';
+    art.id = 'mod-' + m.id;
+
+    const switchHtml = m.models.length > 1 ? `
+      <div class="model-switch" role="tablist" aria-label="#${m.id} 模型切换">
+        ${m.models.map((mo, idx) => `<button type="button" role="tab" data-idx="${idx}" class="${idx === 0 ? 'is-active' : ''}" aria-selected="${idx === 0}">${mo.label}</button>`).join('')}
+      </div>
+    ` : `<span class="mod-score">${m.models[0].label}</span>`;
+
+    art.innerHTML = `
+      <div class="mod-head">
+        <div class="mod-left">
+          <span class="mod-num">#${m.id}</span>
+          <h2 class="mod-title">${m.name}</h2>
+          <span class="mod-score">${m.score}</span>
+        </div>
+        <div class="mod-controls">
+          ${switchHtml}
+          <div class="mod-links">
+            <a href="${REPO}${m.report}" target="_blank" rel="noopener">报告 ↗</a>
+            <a href="${REPO}${m.script}" target="_blank" rel="noopener">源码 ↗</a>
+          </div>
+        </div>
+      </div>
+      <div class="mod-body">
+        <div class="mod-charts" id="charts-${m.id}">
+          ${[0, 1, 2].map((ci) => `
+            <div class="chart-box">
+              <div class="chart-title"><span id="ct-${m.id}-${ci}"></span><em id="cu-${m.id}-${ci}"></em></div>
+              <svg id="svg-${m.id}-${ci}" viewBox="0 0 340 196" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          `).join('')}
+        </div>
+        <div class="req-col" id="reqs-${m.id}"></div>
+      </div>
+    `;
+
+    stack.appendChild(art);
+
+    function drawRow(idx) {
+      const mo = m.models[idx] || m.models[0];
+      const P = pal();
+      mo.charts.forEach((c, ci) => {
+        document.getElementById(`ct-${m.id}-${ci}`).textContent = c.title;
+        document.getElementById(`cu-${m.id}-${ci}`).textContent = c.unit || '';
+        renderChart(document.getElementById(`svg-${m.id}-${ci}`), c, P);
+      });
+
+      const reqEl = document.getElementById(`reqs-${m.id}`);
+      reqEl.innerHTML = mo.reqs.map((r) => `
+        <div class="req-card">
+          <div class="req-top">
+            <span class="req-name">${r.name}</span>
+            <span class="req-target">${r.target}</span>
+          </div>
+          <div class="req-val-row">
+            <span class="req-val">${r.val}</span>
+            <span class="req-note">${r.note}</span>
+          </div>
+          <div class="req-bar"><i style="width:${Math.max(8, Math.min(100, r.pct))}%"></i></div>
+        </div>
+      `).join('');
+    }
+
+    rowRenderers[m.id] = () => drawRow(activeModelIdx[m.id]);
+
+    const sw = art.querySelector('.model-switch');
+    if (sw) {
+      sw.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-idx]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        if (idx === activeModelIdx[m.id]) return;
+        activeModelIdx[m.id] = idx;
+        sw.querySelectorAll('button').forEach((b) => {
+          const act = Number(b.dataset.idx) === idx;
+          b.classList.toggle('is-active', act);
+          b.setAttribute('aria-selected', act ? 'true' : 'false');
+        });
+        drawRow(idx);
+      });
+    }
+  });
+
+  /* ── 滚入视野触发平滑动画（带首屏立即渲染） ── */
+  renderOverview();
+  const drawn = new Set();
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const id = en.target.id.replace('mod-', '');
+        if (!drawn.has(id)) {
+          drawn.add(id);
+          rowRenderers[id]();
+        }
+      });
+    }, { rootMargin: '120px 0px' });
+    MODULES.forEach((m) => io.observe(document.getElementById('mod-' + m.id)));
+  } else {
+    MODULES.forEach((m) => { drawn.add(m.id); rowRenderers[m.id](); });
+  }
+
+  /* ── 明暗主题切换（同步重绘全部已渲染图表） ── */
+  const themeBtn = document.getElementById('btn-theme');
+  function syncThemeBtn() {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    themeBtn.textContent = isDark ? '☀ 浅色' : '☾ 深色';
+  }
+  themeBtn.addEventListener('click', () => {
+    const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const stored = (next === (sysDark ? 'dark' : 'light')) ? null : next;
+    if (meta) meta.setAttribute('content', stored || 'light dark');
+    try {
+      if (stored === null) window.localStorage.removeItem('saig-viz-theme');
+      else window.localStorage.setItem('saig-viz-theme', stored);
+    } catch (e) {}
+    syncThemeBtn();
+    renderOverview();
+    drawn.forEach((id) => rowRenderers[id]());
+  });
+  syncThemeBtn();
+})();
+</script>
+</body>
+</html>
