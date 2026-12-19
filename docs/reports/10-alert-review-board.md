@@ -1,5 +1,11 @@
 # #10 统一预警看板、人工复核闭环与物理无图公共大屏 · 技术实现、评测与部署说明
 
+**本地交付**：[程序源码](../../services/10-alert-review-board/) · [安装与运行](../DEPLOYMENT.md) · [项目总览与截图](../../one-pager.md) · [数据来源](../DATASETS.md)
+
+- 建议硬件：双核 CPU、4 GB 内存、2 GB 可用磁盘；Node.js 24。轻量演示无需独显。
+- 从总仓根目录按部署手册准备依赖后运行：`(cd services/10-alert-review-board && BOARD_ONLY=1 BOARD_PORT=3047 node server.js)`。打开 http://127.0.0.1:3047/ 。
+- 现场 5 分钟：使用模拟提示，核对地图、列表、截图，复核后查看日报。
+
 > 所属总平台：[江岸街区公安视觉安防总平台（SAIG #01–#10）](../../README.md)（难度 **A · 80 分**）  
 > 核心代码：[`core/vms-rust/`](../../core/vms-rust/) · [`core/web-v2/`](../../core/web-v2/) · [`core/bigscreen-v2/`](../../core/bigscreen-v2/) · [`services/10-alert-review-board/`](../../services/10-alert-review-board/)  
 > 访问入口：生产级总控台 `http://127.0.0.1:3000/` · 人工复核台 `http://127.0.0.1:3000/review` · 物理无图公共大屏 `http://127.0.0.1:3147/`（纯净投屏 `/?kiosk=1`）· 独立看板兼容包 `http://127.0.0.1:3047/`

@@ -1,5 +1,15 @@
 # 安护守望 · 晕倒与跌倒独立监测台
 
+**[项目说明](DELIVERY.md)** · [五张关键截图](docs/screenshots/) · [训练与评测图表](https://37chengshan.github.io/saig-police-vision-suite/#mod-03)
+
+游客摔倒后一直没有起身，值班人员能看到倒地位置、持续时间和现场图片。
+
+回放重心轨迹与前后帧，方便区分蹲坐和倒地；同步记录镜头遮挡。
+
+<details>
+<summary>查看安装步骤、模型说明与详细测试</summary>
+
+
 一句话说明：完全独立的本地离线跌倒监测产品，内置 2 段公开演示视频（UR Fall 跌倒 + CAUCAFall 坐蹲正常），支持 `<video>` 边播放边实时推理 12 个躯干四肢关节点（剔除人脸点）、实时倒地计时报警与时间轴标点，保留视频上传与摄像头接入，「推送联合看板」仅为可选按钮，不依赖其他系统即可完整闭环。
 
 ### 内置公开演示视频与许可证（零真实监控画面）
@@ -148,3 +158,5 @@ python3 -m unittest -v
 | **华为昇腾 Atlas 200 / 300 NPU** | CANN ATC `.om` | `bash export/ascend_atc.sh export/out/onnx export/out/ascend Ascend310P3` | 预计 10–22 ms | 脚本已备、待硬件验证 |
 
 - Linux 常驻服务见 `deploy/saig-fall03.service`，Windows 计划任务自启见 `deploy/windows-autostart.md`，健康检查接口：`GET /api/health`、`POST /api/camera-health`。
+
+</details>

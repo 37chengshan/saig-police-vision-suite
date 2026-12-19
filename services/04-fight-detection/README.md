@@ -1,5 +1,15 @@
 # 街区安盾 · 激烈肢体冲突独立识别台
 
+**[项目说明](DELIVERY.md)** · [五张关键截图](docs/screenshots/) · [训练与评测图表](https://37chengshan.github.io/saig-police-vision-suite/#mod-04)
+
+把疑似冲突发生前后的图片放在一起，帮助值班人员分辨冲突与拥抱、打闹。
+
+展示运动热力图与强度波形，可在证据序列逐帧核对峰值。
+
+<details>
+<summary>查看安装步骤、模型说明与详细测试</summary>
+
+
 一句话说明：完全独立的本地离线肢体冲突识别产品，内置 2 段公开演示视频（AIRTLab 冲突实景 + 日常非冲突互动），支持 `<video>` 边播放边实时滑动窗 S3D 推理、叠加检测框与运动热力图、时间轴标点与自动留存 11 帧（-5..+5）证据链，保留视频上传与摄像头接入，「推送联合看板」仅为可选按钮。
 
 ### 内置公开演示视频与许可证（零真实监控画面）
@@ -170,3 +180,5 @@ python3 -m unittest -v
 | **华为昇腾 Atlas 200 / 300 NPU** | CANN ATC `.om` | `bash export/ascend_atc.sh export/out/onnx export/out/ascend Ascend310P3` | 预计 12–25 ms | 脚本已备、待硬件验证 |
 
 - Linux 常驻服务见 `deploy/saig-conflict04.service`，Windows 计划任务自启见 `deploy/windows-autostart.md`，健康检查接口：`GET /api/health`、`POST /api/camera-health`。
+
+</details>

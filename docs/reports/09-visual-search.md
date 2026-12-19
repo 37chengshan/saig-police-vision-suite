@@ -1,5 +1,11 @@
 # #09 语图快搜（用一句话查抓拍图片） · 技术实现、评测与部署说明
 
+**本地交付**：[程序源码](../../services/09-visual-search/) · [安装与运行](../DEPLOYMENT.md) · [项目总览与截图](../../one-pager.md) · [数据来源](../DATASETS.md)
+
+- 建议硬件：4 核 CPU、8 GB 内存、10 GB 可用磁盘；Python 3.12。轻量演示无需独显。
+- 从总仓根目录按部署手册准备依赖后运行：`(cd services/09-visual-search && PORT=3146 RETRIEVAL_MODE=tiny python app.py)`。打开 http://127.0.0.1:3146/ 。
+- 现场 5 分钟：更换中文描述，查看前五候选并导出图片。
+
 > 所属总平台：[江岸街区公安视觉安防总平台（SAIG #01–#10）](../../README.md)（难度 **A · 80 分**）  
 > 核心代码：[`services/09-visual-search/`](../../services/09-visual-search/) · 总控台联动：[`core/vms-rust/`](../../core/vms-rust/) & [`core/web-v2/`](../../core/web-v2/)  
 > 访问入口：生产级总控台 `http://127.0.0.1:3000/search` · 独立检索台 `http://127.0.0.1:3146/`

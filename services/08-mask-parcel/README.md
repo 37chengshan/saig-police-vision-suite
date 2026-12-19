@@ -1,5 +1,15 @@
 # 慧眼巡检 · 遮挡物与大件包裹独立限时台
 
+**[项目说明](DELIVERY.md)** · [五张关键截图](docs/screenshots/) · [训练与评测图表](https://37chengshan.github.io/saig-police-vision-suite/#mod-08)
+
+只在指定时段提示持续的全脸遮挡或超大件包裹。默认关闭，不判断穿着风格。
+
+显示包裹占人体高度的比例；镜头模糊时单独提示设备异常。
+
+<details>
+<summary>查看安装步骤、模型说明与详细测试</summary>
+
+
 一句话说明：完全独立的本地离线限时巡检产品，默认严格关闭、手动开启并在设定时段内对 `<video>` / USB / RTSP / ONVIF 实时流执行纯物体推理（全脸遮挡物 + 同帧人体标尺超大件包裹），内置独立「实时画面」宽屏视口、#06 同款镜头健康检测引擎与 3 段真实工况视频，「推送联合看板」仅为可选按钮，严禁按服饰风格/民族/宗教打标。
 
 ### 内置公开演示视频与许可证（零真实监控画面）
@@ -148,3 +158,5 @@ python3 -m unittest -v
 | **华为昇腾 Atlas 200 / 300 NPU** | CANN ATC `.om` | `bash export/ascend_atc.sh export/out/onnx export/out/ascend Ascend310P3` | 预计 8–16 ms | 脚本已备、待硬件验证 |
 
 - Linux 常驻服务见 `deploy/saig-mask08.service`，Windows 计划任务自启见 `deploy/windows-autostart.md`，健康检查接口：`GET /api/health`、`GET /api/config`、`POST /api/camera-health`。
+
+</details>

@@ -1,5 +1,15 @@
 # #02 车流统计与机动车、非机动车穿行识别（双档离线版：GPU 高精度 ≤400 MB / CPU 轻量 19.21 MiB）
 
+**[项目说明](DELIVERY.md)** · [五张关键截图](docs/screenshots/) · [训练与评测图表](https://37chengshan.github.io/saig-police-vision-suite/#mod-02)
+
+在步行街划出禁行区，查看哪些车辆进入了区域，哪些非机动车快速穿过人群。
+
+保存区域配置，用跨帧防抖过滤边界徘徊；可导出执勤台账。
+
+<details>
+<summary>查看安装步骤、模型说明与详细测试</summary>
+
+
 面向步行街区安全管理的纯本地离线车流分析与穿行预警工具：提供 **GPU 高精度档（119.4 MiB `D-FINE-XL` 4 视角 WBF + SAHI 3×2，亦可选 291.9 MiB 三模型融合，NVIDIA GPU ≥6GB 单图 ≤1 秒）** 与 **CPU 轻量档（19.21 MiB 双 ONNX WBF，无需独显、单图/单帧实测 ≤0.88 秒）** 双档可切换引擎；支持两段公开授权步行街/斑马线人车混行视频及本地视频/摄像头逐帧真推理、机动车/非机动车/行人三类统计、界面手绘保存步行禁行区、防重叠目标框与悬停明细、车辆驶入禁行区与非机动车快速穿行分类型预警、CSV 台账导出及人工复核闭环。
 
 | 步行街混行监测（禁行区与实时预警流） | 斑马线非机动穿行（悬停明细与双提示） | 穿行预警人工复核台（地图与证据链） |
@@ -221,3 +231,5 @@ saig-02-traffic-vision/
 
 - **技术栈**：Node.js 18+、SQLite、Python 3.10+、ONNXRuntime、PyTorch/Transformers（GPU 档可选）、OpenCV、NumPy、Pillow、原生 HTML/CSS/JS。
 - **开源许可与致谢**：前端骨架参考 [shadcn-admin](https://github.com/satnaing/shadcn-admin)（MIT，见 `shadcn-admin-LICENSE`）；感谢 D-FINE（Apache-2.0）、Ultralytics、COCO 2017 与 Wikimedia Commons 开源社区。
+
+</details>

@@ -2,7 +2,9 @@
 
 > 所属总平台：[江岸街区公安视觉安防总平台（SAIG #01–#10）](../README.md)
 
-本平台所有模型均坚持 **100% 公开合法非监控数据集训练、严格零泄漏留出盲测、全链条可复现脚本落盘、单模型 ≤ 400 MB 且支持 ≤ 20 MB 纯 CPU 兜底** 四项工程原则。
+[数据集与下载状态](DATASETS.md) · [交互训练曲线](https://37chengshan.github.io/saig-police-vision-suite/#mod-06)
+
+以下区分已交付版本和实验候选。单模型按未压缩文件 400,000,000 字节核对，查找模型除外。
 
 ---
 
@@ -10,7 +12,7 @@
 
 | 模块 | 使用数据集 | 开源/学术许可 | 用途与脱敏处理 |
 | :--- | :--- | :---: | :--- |
-| **#01 大客流** | **JHU-CROWD++** · Supervisely Pedestrian · Intel IoT DevKit | Academic Open / MIT / Apache-2.0 | 仅使用人头点标注生成密度真值图；严格按文件名与 SHA-256 剔除 30 张留出盲测图 |
+| **#01 大客流** | **JHU-CROWD++** · Supervisely Pedestrian · Intel IoT DevKit | Academic Open / MIT / Apache-2.0 | 仅使用人头点标注生成密度真值图；严格按文件名与 SHA-256 剔除 30 张选模图 |
 | **#02 车流测速** | **MS-COCO 2017** (Flickr CC-BY 2.0) | CC-BY 4.0 / CC-BY 2.0 | 仅保留 6 类交通目标（行人/自行车/摩托/轿车/公交/货车），禁采车牌与人脸 |
 | **#03 跌倒守护** | **UR Fall Detection** (70 组) · **CAUCAFall** (S6–10 留出) | Academic Open / CC-BY 4.0 | 推理与训练均物理剔除 COCO `0..4` 面部关键点，仅使用 `5..16` 躯干四肢 12 关节 |
 | **#04 激烈冲突** | **AIRTLab** (按原场景严格隔离) + 420 张 COCO/市场人群硬负样本 | MIT / Academic Open / CC-BY | 按原始拍摄场景切分 27 个完全未见场景作留出测试集，加入户外嘈杂人群硬负样本降误报 |
@@ -34,11 +36,17 @@
 ### 2. `#01` 高密人群密度网络 `LiteCrowdFPN`（6.80 MB FP16）
 - **源码**：[`services/01-crowd-flow/train.py`](../services/01-crowd-flow/train.py)
 - **网络结构**：`MobileNetV3-Large (IM1K_V2)` 多尺度特征提取（stride 8/16/32）+ 轻量自顶向下 FPN 融合头。
-- **严格零泄漏划分**：按人数区间 `[10,40)`、`[40,200)`、`[200,+∞)` 各用 `SHA-256("T01-blind-" + filename)` 哈希锁定 10 张（共 30 张）永久冻结留出集，训练前按文件名与内容 SHA-256 双重剔除。
+- **分层选模**：按人数区间 `[10,40)`、`[40,200)`、`[200,+∞)` 各用 `SHA-256("T01-blind-" + filename)` 哈希锁定 10 张（共 30 张）固定验证集，不参与梯度训练，但每 5 轮据此选模，不能视作独立测试。
 - **复合损失函数**：`密度图 MSE + 多尺度 Patch L1 + 直接相对计数误差 L1`（直击 `≤10%` 相对误差验收指标），35 Epochs 约 4 分钟收敛，相对 82 MB 原基线体积缩小 **12 倍**，高密段（≥200 人）中位误差降至 **5.0%**。
 
 ### 3. `#04` 激烈肢体冲突 3D 时空网络 `S3D`（15.91 MB FP16）
 - **方法**：以 Kinetics-400 预训练 3D 可分离时空卷积 `S3D` 为主干，在 AIRTLab 场景隔离训练集上混入 420 张菜市场/拥挤街景构造的伪静态时序硬负样本联合微调，FP16 导出仅 15.91 MB（126 MB `R(2+1)D-18` 教师模型的 1/8），在 27 个未见场景上实现 **86.11% 召回 / 0.00% 误报**。
+
+### #06 D-FINE-XL 检测器（实验候选，未发布）
+
+SOHAS 与 COCO 混合训练，4,744 张训练、528 张验证。以原图和模拟远景的“召回率 − 2 × 误报率”按 60% 和 40% 加权选模。[六轮记录](06-training.csv)中，第 5 轮验证得分最高（0.8437），权重 125,908,736 字节。
+
+固定阈值 0.45，在相同的 748 张 SOHAS 测试图上，原图召回 449/452、误报 4/296；缩小贴入背景并退化后召回 427/452、误报 22/296。按图判断是否出现刀具，不测定位。第二阶段复核和长条物专项测试尚未完成。
 
 ### 4. `#06` 管制刀具两阶段级联精检（7.34 MB + 2.99 MB）
 - **源码**：[`services/06-knife-detection/training/train_06_nano_v2_bundle.py`](../services/06-knife-detection/training/train_06_nano_v2_bundle.py) · 元数据：[`training_meta.json`](../services/06-knife-detection/models/dfine_nano_knife/training_meta.json)
@@ -49,18 +57,18 @@
 ### 5. `#09` 跨模态语图双塔知识蒸馏（13.64 MB 学生 vs 359 MB 主战）
 - **源码**：[`services/09-visual-search/train_tiny_siglip_student.py`](../services/09-visual-search/train_tiny_siglip_student.py)
 - **蒸馏架构**：以 1.44 GB `SigLIP2-Base` 为离线教师，在 18,000 条中英文衣物/随身物件描述与 COCO 无头脸裁片上，用余弦对齐 + 对比蒸馏损失训练 **MobileNetV3-Large 图像塔（8.5 MB）+ 中文字符/二元组哈希残差 MLP 文本塔（5.7 MB）**，输出同维 768-d 语义向量：
-  - 线上主战：`Chinese-CLIP ViT-B/16 FP16`（359.55 MB，通过 Release 一键下载）实现强泛化零样本中文查图；
+  - 线上主战：`Chinese-CLIP ViT-B/16 FP16`（359.55 MiB，通过 Release 一键下载）实现强泛化零样本中文查图；
   - 纯 CPU 兜底：13.64 MB 蒸馏学生模型单次检索仅 **2.02 ms**，Top-5 命中率仍达 **80%（8/10）**。
 
 ---
 
 ## 三、全套可复现评测脚本清单
 
-评委克隆仓库后，可直接运行各单自带的评测脚本复现真实指标：
+下载源码后，可直接运行各单自带的评测脚本复现真实指标：
 
 ```bash
 # #01 大客流密度与人数评测
-python3 services/01-crowd-flow/eval.py
+python3 services/01-crowd-flow/eval.py --data-dir ./jhu-crowd
 
 # #02 车流双档对比评测
 python3 services/02-traffic-speed/item46-vision/evaluate.py

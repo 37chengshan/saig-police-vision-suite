@@ -1,5 +1,15 @@
 # 平安街区 · 跨摄像头轨迹溯源（#07）
 
+**[项目说明](DELIVERY.md)** · [五张关键截图](docs/screenshots/) · [训练与评测图表](https://37chengshan.github.io/saig-police-vision-suite/#mod-07)
+
+给出一张行李或衣物图片，查看相似物品在四个点位出现的时间与路线。
+
+支持轨迹回放与按时段筛选。相似度阈值可调，降低阈值会增加候选数量。
+
+<details>
+<summary>查看安装步骤、模型说明与详细测试</summary>
+
+
 面向走失人员衣着外观与遗落物件的本地离线跨摄像头轨迹溯源工具，上传任意实拍目标图即可自动去头脸提取衣着/物件外观，在 4 点位抓拍库中毫秒级找回并按时间顺序绘制街区平面轨迹。
 
 ![跨摄像头实景外观轨迹主界面](docs/screenshots/01-跨摄像头实景外观轨迹主界面.png)
@@ -128,3 +138,5 @@ docker compose up --build
 - **技术栈**：Python 3.12、PyTorch、TorchVision、safetensors、OpenCV DNN、Flask。
 - **许可证**：代码 MIT；`appearance_shufflenet_fp16.safetensors` BSD-3-Clause；`yolox_s_int8bq.onnx` Apache-2.0；界面参考 `shadcn-admin`（MIT）。
 - **致谢**：YCB Benchmarks、COCO、PyTorch/TorchVision、OpenCV Zoo、shadcn-admin。
+
+</details>

@@ -1,5 +1,11 @@
 # #05 异常聚集识别与驻留聚簇分析 · 技术实现、评测与部署说明
 
+**本地交付**：[程序源码](../../services/05-crowd-gathering/) · [安装与运行](../DEPLOYMENT.md) · [项目总览与截图](../../one-pager.md) · [数据来源](../DATASETS.md)
+
+- 建议硬件：4 核 CPU、8 GB 内存、10 GB 可用磁盘；Python 3.12。轻量演示无需独显。
+- 从总仓根目录按部署手册准备依赖后运行：`(cd services/05-crowd-gathering && PORT=3175 python app.py)`。打开 http://127.0.0.1:3175/ 。
+- 现场 5 分钟：对比突增与围聚，开启白名单再试。
+
 > 所属总平台：[江岸街区公安视觉安防总平台（SAIG #01–#10）](../../README.md)（难度 **B · 60 分**）  
 > 核心代码：[`services/05-crowd-gathering/`](../../services/05-crowd-gathering/) · 总控台联动：[`core/vms-rust/`](../../core/vms-rust/) & [`core/web-v2/`](../../core/web-v2/)  
 > 访问入口：生产级总控台 `http://127.0.0.1:3000/cameras/CAM-DEMO-01` · 独立监测台 `http://127.0.0.1:3175/`

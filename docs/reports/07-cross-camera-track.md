@@ -1,5 +1,11 @@
 # #07 人与物图片轨迹溯源（跨摄像头无头脸 ReID） · 技术实现、评测与部署说明
 
+**本地交付**：[程序源码](../../services/07-cross-camera-track/) · [安装与运行](../DEPLOYMENT.md) · [项目总览与截图](../../one-pager.md) · [数据来源](../DATASETS.md)
+
+- 建议硬件：4 核 CPU、8 GB 内存、10 GB 可用磁盘；Python 3.12。轻量演示无需独显。
+- 从总仓根目录按部署手册准备依赖后运行：`(cd services/07-cross-camera-track && PORT=3177 python app.py)`。打开 http://127.0.0.1:3177/ 。
+- 现场 5 分钟：换物品图，按点位和时间检查轨迹。
+
 > 所属总平台：[江岸街区公安视觉安防总平台（SAIG #01–#10）](../../README.md)（难度 **S · 100 分**）  
 > 核心代码：[`services/07-cross-camera-track/`](../../services/07-cross-camera-track/) · 总控台联动：[`core/vms-rust/`](../../core/vms-rust/) & [`core/web-v2/`](../../core/web-v2/)  
 > 访问入口：生产级总控台 `http://127.0.0.1:3000/track` · 独立寻踪台 `http://127.0.0.1:3177/`

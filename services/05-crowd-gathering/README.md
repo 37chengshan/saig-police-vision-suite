@@ -1,5 +1,15 @@
 # 平安街区 · 异常聚集识别（#05）
 
+**[项目说明](DELIVERY.md)** · [五张关键截图](docs/screenshots/) · [训练与评测图表](https://37chengshan.github.io/saig-police-vision-suite/#mod-05)
+
+区分短时间聚起的人群和长时间停留的人群，让排队区、表演区按时段免于提示。
+
+过滤快速路过的人群；复核记录和人数曲线可回看，台账支持 CSV 导出。
+
+<details>
+<summary>查看安装步骤、模型说明与详细测试</summary>
+
+
 面向街区与广场的本地离线实时视频异常聚集监测工具，支持真实连续视频流逐帧检测、平滑渐变累计热力图、聚集包围圈标注、白名单屏蔽及人工复核闭环。
 
 ![聚集实景实时监测与累计热力图](docs/screenshots/01-聚集实景视频实时监测与累计热力图.png)
@@ -139,3 +149,5 @@ docker compose up --build
 - **技术栈**：Python 3.12、Flask、OpenCV DNN、NumPy、原生 HTML/CSS/Canvas。
 - **许可证**：代码 MIT；`yolox_s_int8bq.onnx` Apache-2.0（OpenCV Zoo）；界面参考 `shadcn-admin`（MIT）与 Kubai 图标库。
 - **致谢**：OpenCV Model Zoo、Supervisely、Intel IoT DevKit、COCO、AIRTLab、CAUCAFall、shadcn-admin。
+
+</details>

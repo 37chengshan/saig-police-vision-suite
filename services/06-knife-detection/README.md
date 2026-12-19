@@ -1,5 +1,15 @@
 # #06 管制刀具类物品识别（本地离线双段轻量版 · 10.32 MiB）
 
+**[项目说明](DELIVERY.md)** · [五张关键截图](docs/screenshots/) · [训练与评测图表](https://37chengshan.github.io/saig-police-vision-suite/#mod-06)
+
+发现疑似露出的刀具时，放大局部，让值班人员看清它是刀具、雨伞还是其他长条物。
+
+保留 2.2 倍放大图，支持 CSV 导出及送到统一复核看板。
+
+<details>
+<summary>查看安装步骤、模型说明与详细测试</summary>
+
+
 面向步行街区与公共场所安防人工复核场景的纯本地离线刀具提示工具：在 10.32 MiB 极小体积内实现单图、批量、视频流及多路摄像头中露出刀具的实时框选、2.2× 局部放大复核、常见长条物误报压制与画面异常监测，全链路离线运行、不上传云端、不做人脸识别。
 
 | 空白即用工作台 | 实时检出 + 2.2× 局部放大 + 推看板 | 雨伞/球棒等常见长条物零误报 |
@@ -270,3 +280,5 @@ saig-06-knife-detection/
 
 - **技术栈**：Python 3.10+、FastAPI、Uvicorn、PyTorch、TorchVision、Transformers (D-FINE)、ONNXRuntime、OpenVINO、OpenCV、原生 HTML/CSS/JS（零重型前端构建依赖）。
 - **开源许可与致谢**：本仓库代码采用 **Apache-2.0** 许可；感谢 [D-FINE](https://github.com/Peterande/D-FINE)（Apache-2.0）、[TorchVision MobileNetV3](https://github.com/pytorch/vision)（BSD-3-Clause）、[shadcn-admin](https://github.com/satnaing/shadcn-admin)（MIT 界面骨架参考）、SOHAS / COCO 2017 / Open Images V7 公开数据集贡献者。
+
+</details>

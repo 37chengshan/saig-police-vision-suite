@@ -1,5 +1,15 @@
 # 语图快搜（#09 一句话查抓拍图片 · 359.55 MiB 中文图文离线检索台）
 
+**[项目说明](DELIVERY.md)** · [五张关键截图](docs/screenshots/) · [训练与评测图表](https://37chengshan.github.io/saig-police-vision-suite/#mod-09)
+
+输入“下午三点后背黑色双肩包的人”，按时间和点位缩小范围，导出需要复核的图片。
+
+支持高精与轻量模式切换、批量导出和送审。导出移除 EXIF。
+
+<details>
+<summary>查看安装步骤、模型说明与详细测试</summary>
+
+
 面向街区治安值班复核场景的纯本地离线自然语言画面检索工具：默认内置 **Chinese-CLIP ViT-B/16 FP16（359.55 MiB ≤ 400 MB，Apache-2.0）** 高精度中文图文模型，同时支持顶栏一键切换 **13.64 MiB 轻量蒸馏档**；内置 **240 张完整公开授权街景与人物实景图库**（COCO-CN v1.1 MIT / MS-COCO 2014 CC-BY 4.0），输入一句中文描述（颜色、衣着、随身物品、车辆、动作及点位时段），毫秒级返回排序图墙（`#1 高度匹配 / 较匹配 / 相关候选`），支持一键导出无 EXIF 候选 ZIP 与推送至 `#10` 联合看板人工复核。
 
 | 穿红衣服的行人（中文高精检索） | 撑雨伞的行人（全排命中） | 拖行李箱（新词召回 + 送审看板） |
@@ -104,3 +114,5 @@ docker compose up --build
 - **健康检查**：`GET /health`
 - **硬件建议**：Apple Silicon（MPS 自动加速）或 4 核 CPU + 4 GB 内存即可流畅运行（约 30–100 ms/次）；配 NVIDIA GPU 可进一步降至 <15 ms/次。
 - **许可与致谢**：代码采用 **Apache-2.0** 许可；感谢 `OFA-Sys/Chinese-CLIP`（Apache-2.0）、COCO-CN（MIT）与 MS-COCO 2014（CC-BY 4.0）开源社区。
+
+</details>

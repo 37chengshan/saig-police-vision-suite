@@ -1,94 +1,72 @@
-# 区域 Demo 与私有化生产部署手册
+# 本地运行与硬件要求
 
-> 所属总平台：[江岸街区公安视觉安防总平台（SAIG #01–#10）](../README.md)
+## 硬件与本地程序
 
-本手册涵盖**本机快速 Demo 演示、街区派出所内网私有化部署、双网口物理无图投屏隔离以及 Docker 容器化编排**四种落地形态，全程 100% 离线、零外网依赖。
+[下载源码 ZIP](https://github.com/37chengshan/saig-police-vision-suite/archive/refs/heads/main.zip) · [项目总览与 50 张关键截图](../one-pager.md) · [数据集](DATASETS.md) · [模型权重](../models/README.md)
 
----
+交付的是 **可在本机运行的源码程序**。GitHub Pages 只展示评测和架构，不接收图片。无需 Docker；仓内 Compose 为编排示例，不是可直接加载的成品镜像。以下配置为演示建议，不是最低配置或并发承诺。
 
-## 一、硬件环境与推荐档位
+| 用途 | 处理器和内存 | 可用磁盘 | 显卡与软件 |
+|---|---|---|---|
+| #01–09 单项 | 64 位 4 核、8 GB | 10 GB | 轻量档无需独显；Python 3.12，#02 另需 Node.js 24 LTS |
+| #10 独立看板 | 64 位双核、4 GB | 2 GB | 无需显卡；Node.js 24 LTS、现代浏览器。仅看板无需 Python |
+| 全套本地运行 | 8 核、32 GB | 30 GB | Python 3.12、Node.js 24 LTS、Rust stable、C/C++ 编译工具、Bash、curl、lsof |
+| 高精度推理 | 在相应档位上增加加速设备 | 另留 2 GB 供分卷合并 | Apple Silicon（建议 16 GB 以上统一内存）或 NVIDIA CUDA（建议 ≥8 GB 显存），安装匹配的 PyTorch |
 
-| 部署形态 | 推荐配置 | 模型运行档位 | 单帧实测耗时 | 适用场景 |
-| :--- | :--- | :--- | :---: | :--- |
-| **Apple Silicon 工作站（推荐演示）** | Mac M1/M2/M3/M4 · ≥16 GB 统一内存 | **240 MB `D-FINE-XL` FP16 (MPS)** + 359 MB Chinese-CLIP | `134–310 ms` | 比赛现场演示、移动指挥车、派出所单机 |
-| **Linux GPU 服务器（生产推荐）** | NVIDIA L4 / RTX 4060+ (≥8 GB 显存) · 32 GB RAM | **240 MB `D-FINE-XL` FP16 (CUDA)** + 359 MB Chinese-CLIP | `35–90 ms` | 8–32 路实时街区监控流并发接入 |
-| **纯 CPU 轻量边缘盒（兜底）** | 4 核 x86/ARM CPU · 8 GB RAM（无独显） | 自动回退随库内置 ≤20 MB ONNX/FP16 权重 (`USE_TINY_ONNX=1`) | `85–440 ms` | 断网低功耗点位盒、无 GPU 评审机 |
+**运行环境示例**：Apple M1 Pro，8 核、16 GB，macOS 27.3，Node.js 24.14。已安装依赖后，十个工作台分别启动，首页和健康检查均能访问。#06 在不启动 USB 后台任务的图片模式加载 Nano 与复核器；#09 使用轻量模型。这项检查不代表十路并发性能，识别效果请用现场换图验证。
 
----
+## 第一次安装（联网准备）
 
-## 二、快速安装与区域 Demo 一键起服（3 分钟落地）
+以下为 macOS / Linux 的 Bash 命令。解压后进入包含 `start.sh` 的根目录；也可使用 Git 克隆。只演示 #10 可跳过 Python 部分。安装前先检查端口空闲，使用独立演示目录，勿覆盖已有数据。
 
-### 1. 基础环境要求
-- **Python 3.12**（`torch`, `torchvision`, `transformers`, `opencv-python`, `pillow`, `safetensors`, `flask`, `fastapi`, `uvicorn`, `onnxruntime`）
-- **Node.js 22+ / 24+**（构建 `web-v2`、`bigscreen-v2` 与运行 `#02`/`#10` Node 服务）
-- **Rust 1.80+**（编译高性能中枢 `core/vms-rust`）
-
-### 2. 一键拉取高精度模型并启动全部服务
-```bash
+~~~bash
 git clone https://github.com/37chengshan/saig-police-vision-suite.git
 cd saig-police-vision-suite
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install torch torchvision 'transformers>=4.46,<6' safetensors opencv-python-headless pillow numpy 'flask>=3.1' fastapi 'uvicorn[standard]' python-multipart onnx onnxruntime pyyaml httpx sentencepiece
+npm ci --prefix services/02-traffic-speed/item47-board
+npm ci --prefix services/10-alert-review-board
+~~~
 
-# 安装 Python 公共推理依赖
-pip install torch torchvision transformers safetensors opencv-python pillow flask fastapi uvicorn onnxruntime httpx
+#10 单独安装只需运行上面的最后一行 npm 命令。单项依赖详见各目录的 requirements.txt 或 package-lock.json。高精档须在联网时运行 `bash scripts/download-models.sh`；轻量档使用仓内权重。完整平台首次启动还会下载 npm 与 Cargo 依赖并编译，须在演示前完成。保留 .venv、node_modules、dist、Rust 构建结果和模型，断网后重启再换图确认。部分独立 start.sh 每次都会尝试 pip 安装，断网请用下表直接启动。
 
-# 拉取 240MB D-FINE-XL + 359MB Chinese-CLIP（带 SHA-256 校验）并一键启动全套 10 路 + 双端界面
-bash scripts/setup-and-run.sh
-```
+## 单项启动与现场换图
 
-> 若评审机器无独显或带宽受限，可直接运行纯 CPU 超轻模式（免下载大权重，开箱即用）：
-> ```bash
-> bash scripts/setup-and-run.sh --tiny
-> ```
+每次新开终端从仓库根目录执行。#01–09 先运行以下命令；#10 直接用表中命令。每行在独立终端运行，按 Ctrl+C 停止。浏览器访问 `http://127.0.0.1:端口/`，#02 使用 `/vision.html`。健康路径附在端口后，例如 `curl -f http://127.0.0.1:3146/health`。
 
-### 3. 启动后核心访问入口与端口规划
+~~~bash
+source .venv/bin/activate
+export USE_TINY_ONNX=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+~~~
 
-| 服务 / 页面 | 监听端口 | 访问地址 | 职责说明 |
-| :--- | :---: | :--- | :--- |
-| **生产级总控台（主入口）** | `3000` | `http://127.0.0.1:3000/` | 平台总览、7 路摄像头实景直推、人工复核台、跨镜轨迹、语图快搜、算力模型启停 |
-| **物理无图公共大屏（编辑器）** | `3147` | `http://127.0.0.1:3147/` | 磁吸网格 / 自由画布双模拖拽、实时江岸区离线地图、翻页钟客流态势（零抓拍图） |
-| **物理无图纯净投屏模式** | `3147` | `http://127.0.0.1:3147/?kiosk=1` | 隐藏全部工具栏与边框，16:9 等比铺满指挥厅大屏 |
-| `#01` 大客流引擎 | `3171` | `127.0.0.1:3171/health` | `D-FINE-XL` + `LiteCrowdFPN` 区域人数、热力图与 10 分钟预测 |
-| `#02` 车流测速引擎 | `3048` | `127.0.0.1:3048/api/health` | `D-FINE-XL` 6 类人车识别、禁行区占道与透视测速 |
-| `#03` 跌倒守护引擎 | `4303` | `127.0.0.1:4303/api/health` | `D-FINE-XL` + 12 关节纯躯干 `RTMPose` 倒地判别 |
-| `#04` 激烈冲突引擎 | `4304` | `127.0.0.1:4304/api/health` | `S3D` 3D 时空动作网络 + 前后 11 帧取证 |
-| `#05` 异常聚集引擎 | `3175` | `127.0.0.1:3175/health` | `D-FINE-XL` 透视聚簇、快步过滤与白名单时段 |
-| `#06` 管制刀具引擎 | `3046` | `127.0.0.1:3046/api/health` | `D-FINE-Nano` + `MV3` 级联检出 + 2.2× 放大镜 |
-| `#07` 跨镜轨迹引擎 | `3177` | `127.0.0.1:3177/health` | 物理裁除头脸 `ShuffleNetV2` 外观 ReID 轨迹串并 |
-| `#08` 遮面大件引擎 | `4308` | `127.0.0.1:4308/api/health` | 默认关闭限时提示 + 同帧 1.7m 人体标尺箱包分级 |
-| `#09` 语图快搜引擎 | `3146` | `127.0.0.1:3146/api/health` | `Chinese-CLIP ViT-B/16` 离线中文语义搜图 |
+| 任务 | 从根目录运行 | 端口与健康路径 | 演示检查 |
+|---|---|---|---|
+| [01 客流统计](reports/01-crowd-flow.md) | `(cd services/01-crowd-flow && PORT=3171 python app.py)` | `3171/health` | 换三张已知人数图片，核对计数、热力图并调整阈值 |
+| [02 车流与禁行区](reports/02-traffic-speed.md) | `(cd services/02-traffic-speed && BOARD_PORT=3048 DISABLE_LEGACY_SCREEN=1 PYTHON="$VIRTUAL_ENV/bin/python" node item47-board/server.js)` | `3048/api/health` | 切换车型，划定禁行区，核对穿行记录 |
+| [03 跌倒提示](reports/03-fall-detection.md) | `(cd services/03-fall-detection && PORT=4303 python app.py)` | `4303/api/health` | 比较倒地和蹲坐序列，查看时间与点位 |
+| [04 冲突提示](reports/04-fight-detection.md) | `(cd services/04-fight-detection && PORT=4304 python app.py)` | `4304/api/health` | 对比冲突和日常互动，检查前后各五帧 |
+| [05 异常聚集](reports/05-crowd-gathering.md) | `(cd services/05-crowd-gathering && PORT=3175 python app.py)` | `3175/health` | 对比突增与围聚，开启白名单再试 |
+| [06 刀具提示](reports/06-knife-detection.md) | `(cd services/06-knife-detection && python -m uvicorn server.app:app --host 127.0.0.1 --port 3046 --lifespan off)` | `3046/api/health` | 换道具刀和雨伞，检查置信度与局部放大 |
+| [07 跨镜外观检索](reports/07-cross-camera-track.md) | `(cd services/07-cross-camera-track && PORT=3177 python app.py)` | `3177/health` | 换物品图，按点位和时间检查轨迹 |
+| [08 遮挡与包裹](reports/08-mask-parcel.md) | `(cd services/08-mask-parcel && PORT=4308 python app.py)` | `4308/api/health` | 确认默认关闭，设置时段后对照面具、行李和日常衣着 |
+| [09 中文查图](reports/09-visual-search.md) | `(cd services/09-visual-search && PORT=3146 RETRIEVAL_MODE=tiny python app.py)` | `3146/health` | 更换中文描述，查看前五候选并导出图片 |
+| [10 预警复核看板](reports/10-alert-review-board.md) | `(cd services/10-alert-review-board && BOARD_ONLY=1 BOARD_PORT=3047 node server.js)` | `3047/api/health` | 使用模拟提示，核对地图、列表、截图，复核后查看日报 |
 
----
+#06 的 `--lifespan off` 跳过启动预热与 USB 监听，首次健康请求加载模型。仅用单图接口，不启用视频流。#09 高精模式需先下载权重，再将 tiny 改为 chinese_clip。#10 的独立看板在 3047，无图页在 3147；与全套平台二选一，避免占用同一端口。
 
-## 三、区域 Demo 真实摄像头 RTSP / ONVIF 接入方案
+## 全套程序（可选）
 
-1. 打开主控台 `http://127.0.0.1:3000/cameras` 点击「接入新点位」；
-2. 填入局域网海康/大华/宇视摄像机标准流地址（例：`rtsp://admin:pass@192.168.10.21:554/Streaming/Channels/101`），或在「跨镜与大屏地图」中手动拖动落位并锁定该点位经纬度；
-3. 在摄像头详情页「本路开启的 AI 算法」折叠栏中，勾选该点位需启用的能力（如路口开启 `#01 大客流 + #02 车流测速`，广场开启 `#05 异常聚集 + #03 跌倒守护`），或切换「**多模型融合并发**」同时运行多路推理；
-4. 所有超阈值警报自动入队 `/review` 人工复核台并保留前后 11 帧证据，值班人员确认/误报留痕后方可结案。
+~~~bash
+source .venv/bin/activate
+PYTHON_BIN="$VIRTUAL_ENV/bin/python" RETRIEVAL_MODE=tiny bash start.sh --tiny
+~~~
 
----
+高精模式请新开终端、激活环境，取消轻量环境变量后执行 `bash start.sh`。主控台 3000，无图大屏 3147，独立看板 3047。#01、#05、#07 单独执行子目录 start.sh 时默认端口为 3051、3055、3057，上表显式指定为总平台端口。脚本会跳过已有监听端口，须逐一核对返回内容。检查 /tmp/saig-police-suite-logs 下对应日志。仅当所有这些端口都属于本次运行时，才可用 `bash scripts/stop-all.sh`（按端口停止进程）。
 
-## 四、内网双端口物理无图隔离部署（生产合规方案）
+全套启动会启用 #06 USB 接收端口 3049，监听所有网卡。只在隔离演示环境使用；仅需图片测试请用单项启动。不要使用真实监控、开启外网地图或上传图片到第三方。使用公开授权、生成或已获同意的图片及图片序列；提示必须人工复核，公共投屏只用无图页。
 
-指挥中心大厅通常面向来访人员或非涉密岗，须严防人员/车辆实景抓拍外泄：
+## 容器说明
 
-- **业务内网网卡（仅值班席可达）**：暴露 `:3000` 主控台，包含视频流、抓拍证据与人工复核写接口；
-- **公共大屏隔离端口（只读脱敏）**：独立监听器 `:3147` 仅开放 3 个无图接口：
-  - `GET /api/bigscreen/snapshot`（仅返回各点位客流数字、状态灯与脱敏告警统计）
-  - `GET /api/bigscreen/events`（SSE 脱敏事件流，物理剔除 `jpeg / evidence / assetId` 字段）
-  - `GET / PUT /api/bigscreen/layouts`（仅读写自由画布布局 JSON）
-- 前端 `bigscreen-v2` 离线内置 123 张武汉江岸区黎黄陂路街区瓦片并通过 Canvas 渲染，**全站 DOM 零 `<video>`、零抓拍 `<img>`、零消警操作按钮**，满足公安公共投屏硬隔离要求。
-
----
-
-## 五、Docker Compose 容器化部署
-
-```bash
-# 1. 先拉取高精度模型到 ./models/
-bash scripts/download-models.sh
-
-# 2. 启动容器编排（Rust VMS 中枢 + 前端 + 核心 AI 引擎）
-docker compose up -d --build
-```
-
-详见根目录 [`docker-compose.yml`](../docker-compose.yml)。
+[Compose 示例](../docker-compose.yml) 依赖源码挂载、预构建前端和网络安装，未覆盖独立 #10 服务，不作为完整镜像交付。

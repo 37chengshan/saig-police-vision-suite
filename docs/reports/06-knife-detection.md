@@ -1,5 +1,11 @@
 # #06 管制刀具类物品识别 · 技术实现与评测报告
 
+**本地交付**：[程序源码](../../services/06-knife-detection/) · [安装与运行](../DEPLOYMENT.md) · [项目总览与截图](../../one-pager.md) · [数据来源](../DATASETS.md)
+
+- 建议硬件：4 核 CPU、8 GB 内存、10 GB 可用磁盘；Python 3.12。轻量演示无需独显。
+- 从总仓根目录按部署手册准备依赖后运行：`(cd services/06-knife-detection && python -m uvicorn server.app:app --host 127.0.0.1 --port 3046 --lifespan off)`。打开 http://127.0.0.1:3046/ 。
+- 现场 5 分钟：换道具刀和雨伞，检查置信度与局部放大。本地程序为 Nano 两阶段版，不含 XL 候选。
+
 > 所属总平台：[江岸街区公安视觉安防总平台（SAIG #01–#10）](../../README.md) · 服务源码：[`services/06-knife-detection/`](../../services/06-knife-detection/) · 默认端口：`:3046`
 
 ## 1. 业务目标与核心功能
@@ -20,9 +26,6 @@
   - 261 张雨伞/球棒/手机/餐具专项长条物误报：**4.60%（12/261，≤ 5% 达标）**
 - **实景联动**：主控台内置实景刀具演示视频并直接回传 2.2× 放大框至 `#10` 人工复核台（置信 83%），四项合规红线全部通过。
 
-## 4. 独立启动与接口验证
-```bash
-cd services/06-knife-detection
-PORT=3046 uvicorn server.app:app --host 127.0.0.1 --port 3046
-curl http://127.0.0.1:3046/api/health
-```
+## 4. 图片模式验证
+
+按文首命令启动，在另一个终端执行 `curl -f http://127.0.0.1:3046/api/health`。首次请求加载权重，检查 `ok` 和 `tiny_verifier_enabled`。仅使用公开授权的道具图片。
